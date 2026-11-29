@@ -193,6 +193,14 @@ secret após a tentativa, inclusive falha; preservar a chave local protege a
 cópia cifrada até sua expiração. Não reutilizar essa identidade como chave dos
 backups humanos. [API oficial de secrets](https://docs.github.com/en/rest/actions/secrets).
 
+O secret pertence ao environment exclusivo `aegis-recovery29-<workflow_run>`
+do job de destino, criado/preparado durante a espera e removido com o secret
+após a tentativa. Não usar secret de repositório criado depois do dispatch:
+o GitHub lê secrets de repositório quando enfileira o workflow; secrets de
+environment são lidos quando o job começa. Essa diferença foi reproduzida na
+primeira tentativa autorizada, que falhou antes de qualquer restore.
+[Semântica oficial de carregamento](https://docs.github.com/en/actions/reference/security/secrets#when-github-actions-reads-secrets).
+
 Fluxo aprovado, limitado a recursos novos na VM hospedada:
 
 1. **Origem:** PostgreSQL17 tmpfs/sem rede externa ou portas; Alembic explícito

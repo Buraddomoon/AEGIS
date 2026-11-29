@@ -77,6 +77,8 @@ jobs:
     needs: source
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    environment:
+      name: aegis-recovery29-${{ github.run_id }}
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:

@@ -35,6 +35,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / ".local/recovery29-private"
 PUBLIC = ROOT / ".local/recovery29-public"
 TRANSFER = ROOT / ".local/recovery29-transfer"
+PHASE = "entry"
+
+
+def mark(phase):
+    global PHASE
+    PHASE = phase
+    print("RECOVERY29_PHASE=" + phase, flush=True)
 
 
 def now():
@@ -572,6 +579,7 @@ class LimitedWriter:
 
 def destination():
     run, _, commit = context()
+    mark("destination-envelope")
     with incoming(TRANSFER / "envelope.json", 1024 * 1024) as stream:
         envelope = json.load(stream)
     contract.validate_envelope(
@@ -583,6 +591,7 @@ def destination():
         host=host(),
     )
     plan = envelope["plan"]
+    mark("destination-identity")
     identity = pyrage.x25519.Identity.from_str(os.environ.pop("RECOVERY29_IDENTITY"))
     if str(identity.to_public()) != plan["recipient"] or datetime.now(UTC) >= contract.timestamp(
         plan["expires_at"]
@@ -591,6 +600,7 @@ def destination():
     native.write_json(PRIVATE / "destination-attempt.json", {"at": now()})
     assert_absent()
     archive_path = PRIVATE / "authenticated.tar.gz"
+    mark("destination-authenticate")
     cipher = TRANSFER / "bundle.age"
     with incoming(cipher, contract.MAX_BYTES) as stream:
         if (
@@ -607,6 +617,7 @@ def destination():
     archive_path.chmod(0o600)
     identity = None
     folder = PRIVATE / "authenticated"
+    mark("destination-unpack")
     native.private_directory(folder)
     with tarfile.open(archive_path, "r:gz") as archive:
         members = []
@@ -634,6 +645,7 @@ def destination():
     for name, expected_hash in bundle["files"].items():
         if native.file_hash(folder / name) != expected_hash:
             raise ValueError("Decrypted file drift")
+    mark("destination-image-identity")
     # Image archives were saved by ID, with no tag to overwrite on the new host.
     with vault.private_file(folder / "images.tar", maximum=contract.MAX_BYTES) as stream:
         if vault.hash_stream(stream) != bundle["files"]["images.tar"]:
@@ -650,6 +662,7 @@ def destination():
             if ids != {item["id"] for item in plan["images"].values()}:
                 raise ValueError("Image archive identity mismatch")
         stream.seek(0)
+        mark("destination-image-load")
         native.docker("image", "load", stdin=stream, timeout=240)
     for value in plan["images"].values():
         if image(value["id"]) != value:
@@ -667,6 +680,7 @@ def destination():
         native.docker("image", "tag", redis_id, "redis:8-alpine")
     native.APPLICATION_IMAGE = plan["images"]["application"]["id"]
     backup_id = json.loads((folder / "manifest.json").read_text())["id"]
+    mark("destination-quarantine")
     quarantine = native.rehearse(backup_id, application=True, _archive_folder=folder)
     assert_absent()
     original_reconcile = native.clone_reconciliation
@@ -686,6 +700,7 @@ def destination():
         raise ValueError("Stale reconciliation unexpectedly applied")
 
     native.clone_reconciliation = rollback
+    mark("destination-rollback")
     try:
         try:
             native.rehearse(
@@ -708,6 +723,7 @@ def destination():
         return result
 
     native.docker = observed_docker
+    mark("destination-new-cycle")
     try:
         cycle = native.rehearse(
             backup_id,
@@ -719,6 +735,7 @@ def destination():
     finally:
         native.docker = docker
     assert_absent()
+    mark("destination-closure")
     if len(accepted) != 1 or not cycle["demo_cycle"]["closure"]["historical_rows_unchanged"]:
         raise ValueError("Destination flow unconfirmed")
     proof = {
@@ -772,6 +789,7 @@ def main():
                 {
                     "status": "FAILED_NOT_VERIFIED",
                     "stage": action,
+                    "phase": PHASE,
                     "error_class": type(error).__name__,
                 },
             )

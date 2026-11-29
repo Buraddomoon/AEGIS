@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pyrage
 import pytest
+import yaml
 from aegis.operations import operational_recovery as recovery
 
 NOW = datetime(2026, 11, 28, tzinfo=UTC)
@@ -253,3 +254,23 @@ def test_preparation_binds_one_clock_and_starts_no_runtime(plan, tmp_path, monke
         prepared["prepared_at"]
     ) == timedelta(minutes=45)
     assert recovery.validate_plan(prepared) is prepared
+
+
+def test_destination_secret_is_loaded_at_job_start_after_approval():
+    # Repository secrets are snapshotted when the workflow is queued. This
+    # identity is provisioned later, while source waits for exact approval.
+    path = Path(__file__).resolve().parents[1] / ".github/workflows/operational-recovery.yml"
+    workflow = yaml.safe_load(path.read_text())
+    source, destination = workflow["jobs"]["source"], workflow["jobs"]["destination"]
+    assert "environment" not in source
+    assert destination["needs"] == "source"
+    assert destination["environment"]["name"] == "aegis-recovery29-${{ github.run_id }}"
+    assert "RECOVERY29_IDENTITY" not in source["env"]
+    recipients = [
+        step for step in destination["steps"] if "RECOVERY29_IDENTITY" in step.get("env", {})
+    ]
+    assert len(recipients) == 1
+    assert (
+        recipients[0]["env"]["RECOVERY29_IDENTITY"]
+        == "${{ secrets[format('AEGIS_RECOVERY29_{0}', github.run_id)] }}"
+    )

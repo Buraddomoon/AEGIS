@@ -137,3 +137,48 @@ código/testes/workflow da fonte validada. Na conclusão dessa CI, a run nativa
 runtime de origem/destino. Aceite solicitado sobre o pacote concreto, porque
 a #121 exige ensaio próprio após escolha do destino/aprovação específica.
 Não converter esta CI em prova de transporte, restore entre hosts ou cutover.
+
+## Retomada autorizada em29/11 e falha de carregamento do secret
+
+O responsável respondeu “continue” em29/11 após a proposta delimitada de duas
+VMs, transporte cifrado, secret temporário,3restores/1runDemo/4testes e cleanup.
+A run46183684773 expirou no gate em28/11 20:22:08 UTC, destino SKIPPED, sem
+efeitos. Não alterar/reutilizar aquele candidato. A continuidade foi registrada
+[na #121](https://github.com/Buraddomoon/AEGIS/issues/121#issuecomment-7250751024)
+como autorização corrente do mesmo procedimento/budget em tentativa nova,
+sem ampliar para dados, serviço ou laboratório humanos.
+
+[Run46225528346](https://github.com/Buraddomoon/AEGIS/actions/runs/46225528346),
+fonte300f7b5 (somente documentação diferente da fonte1503fc2 validada), chave
+de ensaio nova/ACL privada, pacote
+`0058ef8a6ca85e25586883e9c13267632b482c73336942fe4914e647b6f939b7`.
+[Aceite literal registrado](https://github.com/Buraddomoon/AEGIS/issues/121#issuecomment-7250771988)
+após conferência do manifesto, antes dos efeitos; secret exclusivo cadastrado.
+
+Origem job141229616010 **SUCCESS**: API/SPA/login/coverage/logout normais,
+zero workers de origem, fixture não vazia **36tabelas/787linhas**, fence e
+inventários antes/depois do dump iguais. Fonte própria removida, três imagens
+salvas por ID, conjunto cifrado e upload concluído. Artefato público sanitizado
+15296315248: `SYNTHETIC_SOURCE_FENCED_EXPORTED_CLEANED`; transporte cifrado
+15296305360 (ZIP244.383.403bytes, retenção1dia). Imagens PostgreSQLfa7e2700e906
+e Redis78195281e51d iguais às preparações anteriores; aplicação nova0783a2fe8feb,
+sem afirmar identidade binária com rebuild anterior.
+
+Destino job141230441522 **FAILURE/IdentityError** em29/11 04:40:41 UTC,
+antes de decriptar/carregar imagens/criar clone ou executar restore/run.
+Artefato15295977351 contém somente falha sanitizada. O secret de repositório
+foi criado durante a espera, mas esse tipo é lido pelo GitHub ao enfileirar o
+workflow; portanto não estava disponível no destino. Secret removido depois
+da tentativa e ausência confirmada pela API; recibo de cleanup privado no
+controlador, chave local preservada para o ciphertext próprio. Nenhum sucesso
+de recuperação/cutover/RPO/RTO declarado e nenhuma issue fechada.
+
+Correção: environment exclusivo do job destino, cujos secrets são lidos no
+início desse job. Cadastro durante a espera, sem sobrescrever recurso/secret
+existente; secret e environment próprios removidos após a tentativa.
+[Fonte oficial](https://docs.github.com/en/actions/reference/security/secrets#when-github-actions-reads-secrets).
+Adicionado teste de regressão do vínculo environment/job/secrets e marcos de
+fase constantes sem dados sensíveis para diagnóstico. Local, mesmo conjunto
+de contratos/guardas/probe: **51passed/1aviso/0,76s**, Ruff/formato aprovados.
+Usar run nova e recursos/dados sintéticos novos, sem replay de estado antigo;
+mantém3restores/1run de destino, nenhum dos quais começou nessa falha.
