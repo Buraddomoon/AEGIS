@@ -23,8 +23,10 @@ Linux opt-in: seguir [escopo e instalação](../../labs/linux/README.md), usando
 
 
 Backup e ensaio de recuperação: [procedimento operacional](backup-recovery.md).
-A recuperação em outro ambiente tem [inventário e gates próprios da #29](operational-demo-recovery.md),
-com boot compatível e autorização de destino/cutover ainda pendentes.
+A recuperação em outro ambiente tem [inventário e gates próprios da #29](operational-demo-recovery.md).
+O ensaio autorizado entre duas VMs novas comprovou boot compatível, transição
+e cutover interno sintético; foi encerrado. Não promove serviço permanente
+nem autoriza recuperação do Demo humano ou novo ensaio.
 A ferramenta host-only precisa do acesso administrativo loopback de desenvolvimento;
 ela nunca é exposta à API e não publica portas no clone. Não usar um dump para
 iniciar workers sem revisar jobs/agendamentos e efeitos externos do snapshot.

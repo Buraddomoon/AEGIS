@@ -314,10 +314,12 @@ sintéticos,2.885linhas anteriores intactas, relatórios e cleanup confirmados.
 
 ## Recuperação operacional completa permanece manual
 
-A [preparação da #29](operational-demo-recovery.md) define o conjunto de
-configuração/imagens/privilégios e os gates de transição/cutover. Ainda não
-comprova recuperação entre hosts; conferir os bloqueios no
-[checkpoint](../development/operational-recovery-checkpoint.md).
+O [procedimento da #29](operational-demo-recovery.md) define o conjunto de
+configuração/imagens/privilégios e os gates de transição/cutover. Seu ensaio
+próprio entre duas VMs foi verificado e encerrado em29/11/2026, com transporte
+cifrado das imagens e snapshot sintético, rollback e novo ciclo Demo. Conferir
+[aceite e limites](../evidence/operational-recovery-2026-11-28/ACCEPTANCE-29.md).
+Isso não implanta serviço permanente nem recupera automaticamente backup humano.
 
 Dumps contêm hashes de senha, sessões, scopes e evidências. Guardar criptografados,
 fora do host e com acesso restrito;0600 não é criptografia. Hashes detectam mudança

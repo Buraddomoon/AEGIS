@@ -281,3 +281,16 @@ sincronização. Atualizar checkpoint curto quando necessário. Não fabricar /c
   interpretativo anterior corrigido, histórico preservado; não é autorização real.
   Ver docs/development/history-retention-checkpoint.md e
   docs/evidence/history-retention-2026-11-27/ACCEPTANCE-116.md. Parar nesta entrega.
+
+- #29 com aceite conjunto em29/11: #119/#120/#121 atendidas no perfil próprio
+  two-host-synthetic-demo/1. Fonte574ca81/CI46226416375 SUCCESS:4.336Python/
+  9skips existentes,186React/24arquivos e21glob; quatro partições conferidas.
+  Ensaio autorizado46226448119 SUCCESS, pacotea74d2040: dois hosts novos,
+  dump/configuração/três imagens cifrados,36tabelas/787linhas, quarentena,
+  rollback real sem mudança de linhas e1run/4testes sintéticos novos; histórico
+  preservado/sem replay. RPO0s somente após fence, RTO179,956s até fluxo interno
+  verificado, sem SLA/perda inesperada/serviço contínuo. Cleanup confirmado,
+  secret/environment próprios removidos; backup/serviço/labs humanos preservados.
+  Tentativas/falhas anteriores retidas. Provas e ACCEPTANCE-29.md em
+  docs/evidence/operational-recovery-2026-11-28/; checkpoint operational-recovery.
+  Pacote e autorização consumidos; parar, sem replay/reativação/próxima entrega.

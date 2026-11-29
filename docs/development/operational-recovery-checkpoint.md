@@ -1,9 +1,29 @@
 # Recuperação operacional — checkpoint #29
 
-Retomada para concluir o ensaio nativo entre hosts: implementação e registro de
-tentativas em [provas #29](../evidence/operational-recovery-2026-11-28/README.md).
-As fases antigas abaixo continuam históricas; não confundir CI com aceite do
-novo ensaio. Pai/filhos permanecem abertos até aprovação, execução e cleanup.
+## Estado atual — 29/11/2026
+
+Critérios de #119→#120→#121 e aceite conjunto da #29 atendidos no perfil próprio
+`two-host-synthetic-demo/1`. [Provas e tentativas](../evidence/operational-recovery-2026-11-28/README.md)
+e [matriz de aceite](../evidence/operational-recovery-2026-11-28/ACCEPTANCE-29.md).
+Run46226448119, fonte574ca81: dois hosts distintos,36tabelas/787linhas,
+quarentena, rollback real,1run/4testes sintéticos novos, histórico preservado e
+cleanup confirmado. RPO observado0s após fence; RTO179,956s até fluxo normal
+interno verificado, sem SLA/perda inesperada/endpoint humano. Secret e environment
+temporários removidos, ausência confirmada. Autorização/pacote consumidos.
+
+CI46226416375 **SUCCESS na mesma fonte**:4.336Python/9skips existentes,
+186React/24arquivos e21glob, quatro partições e React conferidos. Local51casos
+aprovados; auditoria Python1finding revisado e npm zero. Commit final documental
+não altera o executável validado. Detalhes, duração e falhas nas provas.
+
+O estado final das issues e hash documental constam nos comentários de
+encerramento do GitHub. Nenhuma implantação contínua, backup humano ou operação
+Lab/Wazuh. Parar nesta entrega, sem replay/reativação ou próxima feature.
+
+## Histórico anterior — preservado
+
+As observações de bloqueio e issues abertas abaixo descrevem suas datas;
+foram superadas pelas provas atuais, sem reescrever tentativas antigas.
 
 Atualização após a retomada dos testes: [CI integral46112721312](https://github.com/Buraddomoon/AEGIS/actions/runs/46112721312)
 **SUCCESS**, fonte `287ed69`, 4.304Python/9skips existentes e186React. Conjunto de

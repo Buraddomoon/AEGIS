@@ -1,11 +1,13 @@
-# Recuperação operacional do Demo — preparação #29
+# Recuperação operacional do Demo — #29
 
 Escopo: [#119](https://github.com/Buraddomoon/AEGIS/issues/119) →
 [#120](https://github.com/Buraddomoon/AEGIS/issues/120) →
 [#121](https://github.com/Buraddomoon/AEGIS/issues/121). Este documento define o
-conjunto e os gates; não comprova transporte, boot, transição persistente ou
-cutover. Estado e provas da sessão no
-[checkpoint](../development/operational-recovery-checkpoint.md).
+conjunto e os gates. O perfil próprio entre duas VMs foi verificado e encerrado
+em29/11/2026: [provas](../evidence/operational-recovery-2026-11-28/README.md) e
+[aceite conjunto](../evidence/operational-recovery-2026-11-28/ACCEPTANCE-29.md).
+Estado resumido no [checkpoint](../development/operational-recovery-checkpoint.md).
+O ensaio não implanta serviço permanente nem recupera o backup humano.
 
 As dependências #11 e #28 estão concluídas. A #11 comprovou restore/boot em
 quarentena e reconciliação de cópias compatíveis; a #28 aceitou custódia externa
@@ -43,7 +45,7 @@ reconciliação exigem correspondência exata; não migrar o backup nem remover 
 guarda para fazê-lo passar. Escolher a combinação compatível e registrar a
 decisão antes do ensaio. Ver [compatibilidade anterior](backup-recovery.md).
 
-### Preservação e exportação de imagens, ainda não executadas
+### Preservação e exportação de imagens
 
 1. Em host autorizado, identificar por ID a imagem efetiva da aplicação e as
    imagens PostgreSQL/Redis necessárias. Registrar OS/arquitetura, revisão,
@@ -61,9 +63,10 @@ decisão antes do ensaio. Ver [compatibilidade anterior](backup-recovery.md).
    Se houver conflito ou ID ausente, parar. Não usar pull/rebuild como prova de
    identidade com a imagem preservada.
 
-Nesta sessão nenhuma imagem foi inspecionada, retaggeada, exportada, importada
-ou construída. A lista de imagens concretas e a verificação após transporte
-permanecem pendentes; não há alegação de conjunto completo já disponível.
+O ensaio próprio46226448119 inspecionou, exportou por ID, transportou cifradas
+e importou as três imagens em outro host, sem pull/rebuild no destino. IDs e
+integridade constam nas provas. Imagens e backups humanos não foram acessados;
+seu uso futuro exige outro inventário compatível e autorização específica.
 
 ## Destino vazio e privilégios
 
@@ -104,9 +107,10 @@ TLS/proxy/publicação além do loopback exigem revisão específica do destino.
 
 Reutilizar `recovery.py`, `reconciliation.py`, `recovered_demo.py`,
 `scripts/demo_backup.py` e `scripts/recovery_cycle_runtime.py`. O código atual
-ensaia um ciclo **descartável**, remove o clone e não oferece promoção persistente
-ou cutover. Uma futura transição operacional deve ter procedimento/implementação
-e validação próprios; sucesso do ciclo não abre esse gate.
+ensaia um ciclo **descartável** e remove o clone. O perfil entre duas VMs abaixo
+acrescenta origem parada, transporte e cutover interno limitado ao ensaio, já
+verificados. Uma promoção persistente ou mudança do endpoint humano exige
+procedimento/validação e autorização próprios; sucesso do ciclo não abre esse gate.
 
 1. **Restore fiel:** verificar cifra, origem, imagem/schema e inventários antes
    de boot. SQL é executável: arquivo confiável é requisito. Divergência bloqueia.
@@ -160,7 +164,8 @@ Preencher em registro privado e publicar somente resumo sanitizado para decisão
   e limites aceitos; não apagar arquivos humanos ou imagens anteriores.
 
 Sem conjunto compatível validado, destino e aprovação específica, parar antes
-do transporte/start/cutover. A #121 continua bloqueada e #29 não fecha.
+do transporte/start/cutover. Esses gates foram atendidos para a tentativa
+46226448119; sua autorização está consumida e não libera nova execução.
 Após autorização, medir separadamente snapshot, início da indisponibilidade,
 início/fim do restore, gates, ciclo e eventual serviço aceito. RPO observado
 depende do snapshot e do fence da origem; RTO observado inclui o intervalo de
