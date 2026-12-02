@@ -137,4 +137,7 @@ conexões TLS. A configuração de destino precisa de revisão própria e de
 autorização específica antes de publicação ou cutover.
 
 O [registro de verificação](../evidence/tls-deployment-2026-12-02/README.md)
-documenta o ensaio em loopback, as amostras de recursos e o bloqueio do destino.
+documenta a primeira verificação em loopback. O
+[aceite em VM privada](../evidence/tls-deployment-2026-12-02/VM-148.md)
+registra o destino aprovado para a #148, as medições de recursos, a verificação
+de backup e rollback e o encerramento da VM.
