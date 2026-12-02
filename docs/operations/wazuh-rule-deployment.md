@@ -1,9 +1,8 @@
 # Revisão de uma regra Wazuh de laboratório
 
 Em 10/11/2026, o ÆGIS gerenciava versões Sigma e vínculos de planejamento. A
-conversão offline em Lucene e o ensaio de consulta da #17 vieram depois. Este
-procedimento define o contrato offline da #90. A validação pelo motor e a
-implantação da #91 seguem pendentes.
+conversão offline em Lucene e o ensaio de consulta da #17 vieram depois. A #18
+acrescenta revisão e implantação de uma regra por vez em um Manager descartável.
 
 ## Pacote candidato
 
@@ -39,10 +38,11 @@ O contrato revalida as identidades, os papéis, a janela, o destino, o hash do p
 e a referência à evidência. Os registros precisam vir de sessão autenticada e
 armazenamento confiável, com revisão independente do inventário. O hash
 garante vínculo aos dados revisados. A autenticidade depende desses controles.
-O contrato offline tem apenas modelos e verificações. API, armazenamento de
-aprovações, journal de consumo e execução pertencem à integração futura.
+O adaptador recebe esses registros de um chamador host-only confiável. O ensaio
+usa identidades distintas de teste e vincula a confirmação humana ao SHA-256 do
+pacote. A API e o worker ficam fora da execução e das permissões de escrita.
 
-## Validação e rollback pendentes
+## Validação, implantação e rollback
 
 - Revisar um Manager descartável e autorizar explicitamente a sessão de
   validação. No clone autorizado, conferir arquivo ausente, ID livre e
@@ -52,20 +52,38 @@ aprovações, journal de consumo e execução pertencem à integração futura.
   `{"aegis_lab_review_probe":"issue-18-v2"}`. A saída negativa deve comprovar
   que o engine processou a amostra e a regra `100201` não correspondeu. Um erro
   de execução seria uma falha do ensaio. [Ferramenta oficial](https://documentation.wazuh.com/current/user-manual/reference/tools/wazuh-logtest.html).
-- A integração da #91 precisa usar privilégio restrito à criação e retirada do
-  arquivo dedicado e ao reinício do Manager descartável revisado.
-  Aplicação e worker ficam fora da custódia dessas permissões. O efeito exige
-  autorização operacional específica além da aprovação do pacote.
-- Antes da escrita, registrar intenção exclusiva e durável, vincular operação ao
-  inventário e revalidar a ausência do arquivo. Após a escrita, conferir bytes e
-  estado carregado. Em erro ambíguo, preservar journal e reservar o alvo. Para
-  rollback, retirar apenas o candidato que ainda possuir o hash aplicado,
-  reiniciar e verificar a configuração anterior. Se houver drift, suspender
-  nova escrita e preservar os dados para conciliação. Uma recuperação de efeito
-  já registrado continua necessária após o vencimento da aprovação inicial.
-- O aceite do pai exige evidência autorizada de efeito e rollback. A validação
-  de configuração e as amostras da sandbox têm alcance limitado ao ruleset e
-  ficam separadas de um alerta obtido pelo pipeline defensivo do laboratório.
+- O [adaptador](../../apps/api/aegis/operations/wazuh_rule_deployment.py) grava
+  a intenção em SQLite sob lock exclusivo antes da publicação atômica do arquivo.
+  Confere o inventário do Manager, os bytes e o estado carregado. O registro da
+  intenção impede replay e mantém a reserva em caso de falha. O journal registra
+  fases, hash do pacote, aprovador e hashes das evidências.
+- O rollback retira somente o arquivo dedicado que conserva o SHA-256 aprovado,
+  reinicia o mesmo Manager e verifica a configuração anterior. Em caso de drift,
+  a etapa de escrita para e o journal conserva a reserva para conciliação. A
+  intenção autoriza recuperação do efeito mesmo após vencer a janela de aplicação.
+- O [comando host-only de ensaio](../../scripts/wazuh_rule_assay.py) usa a imagem
+  já disponível fixada em `labs/wazuh/images.json`, sem pull. O contêiner próprio
+  opera sem rede, sem portas e com os arquivos de configuração e regras montados
+  somente para leitura. O script atua por ID e label exclusivos, com mount e
+  argumentos fixos. O Manager carrega uma regra de controle própria (`100202`)
+  e o perfil de teste. Os arquivos originais dos laboratórios ficam fora da operação.
+- O ensaio injeta três amostras sintéticas pelo socket local do motor. Antes e
+  depois do rollback, o alerta de controle prova processamento do lote. Com a
+  regra instalada, o Manager grava o alerta `100201` para a amostra positiva e o
+  controle `100202`. O logtest verifica positiva e negativa em sessões novas.
+  As evidências se restringem ao engine e ao lote sintético desse Manager.
+
+Em uma nova sessão especificamente autorizada, use UUID inédito para preparar
+o Manager e receber o manifesto e o hash. Confirme esse hash com o revisor antes
+de `finish`. O comando aplica, verifica, reverte e remove o contêiner ao terminar.
+Em caso de interrupção, use `recover` com o mesmo UUID para concluir a recuperação
+do efeito registrado. Os comandos mantêm provas no diretório privado `.local`.
+
+```sh
+.venv/bin/python scripts/wazuh_rule_assay.py prepare --attempt <UUID> --confirm-disposable-manager
+.venv/bin/python scripts/wazuh_rule_assay.py finish --attempt <UUID> --confirm-package-sha256 <SHA-256>
+.venv/bin/python scripts/wazuh_rule_assay.py recover --attempt <UUID>
+```
 
 ## Verificação offline de 02/12/2026
 
@@ -79,5 +97,4 @@ A execução com PostgreSQL 17 e Redis 8 descartáveis teve 137 testes aprovados
 Os dois contêineres de teste foram removidos. Na primeira execução, 114 testes
 passaram e 23 pararam na preparação por falha de autenticação no PostgreSQL
 local. O ambiente descartável permitiu repetir a mesma seleção integralmente.
-Lint e formatação passaram. O aceite oficial no Wazuh `4.14.9` aguarda destino
-descartável revisado e autorização própria.
+Lint e formatação passaram nessa etapa inicial.
