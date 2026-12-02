@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from aegis import db
 from aegis.domain.states import TERMINAL
+from aegis.workspace_db import SET_SCOPE, SYSTEM
 
 FORMAT = "aegis-recovery-review/1"
 # Large-object writes live in pg_catalog, outside the restored table inventory.
@@ -76,6 +77,8 @@ def review(expected_reconciliation=None):
     with db.engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
         with connection.begin():
             revision = database_guard(connection)
+            # Only the authenticated installation-wide offline review sees all workspaces.
+            connection.execute(SET_SCOPE, {"workspace": SYSTEM})
 
             def count(sql):
                 return connection.scalar(text(sql))

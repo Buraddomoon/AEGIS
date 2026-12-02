@@ -104,5 +104,7 @@ def test_composite_constraints_and_immutable_ownership(admin):
             with pytest.raises(IntegrityError, match=constraint):
                 db.execute(text(sql), params)
             db.rollback()
-    with pytest.raises(DBAPIError, match="Additional workspaces exist"):
+    with pytest.raises(
+        DBAPIError, match="Additional workspaces exist|Workspace authorizations would change"
+    ):
         command.downgrade(Config("alembic.ini"), PREVIOUS)

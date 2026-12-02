@@ -418,7 +418,7 @@ def test_full_schema_cli_apply_keeps_hold_minimum_source_and_recoverable_history
                 "--key-id",
                 key["key_id"],
             )
-            assert verified["recovery"]["tables"] == len(models.Base.metadata.tables) + 1 == 36
+            assert verified["recovery"]["tables"] == len(models.Base.metadata.tables) + 1
             assert verified["recovery"]["clone_removed"] is True
         before = backup.inventory(query)
         assert before["tables"]["scheduled_reports"]["rows"] == 2
@@ -535,7 +535,8 @@ def test_full_schema_cli_apply_keeps_hold_minimum_source_and_recoverable_history
             key["key_id"],
         )
         assert (
-            recovered["recovery"]["tables"] == 36 and recovered["recovery"]["clone_removed"] is True
+            recovered["recovery"]["tables"] == len(models.Base.metadata.tables) + 1
+            and recovered["recovery"]["clone_removed"] is True
         )
         assert not list((root / "work").iterdir())
         print(

@@ -141,6 +141,7 @@ def test_concurrent_import_is_idempotent(db_ready):
 
 
 def test_populated_b7_upgrade_preserves_all_existing_rows(db_ready, pg_engine):
+    from aegis.models import LEGACY_WORKSPACE_ID
     from alembic import command
     from alembic.config import Config
     from sqlalchemy import inspect
@@ -153,7 +154,8 @@ def test_populated_b7_upgrade_preserves_all_existing_rows(db_ready, pg_engine):
                 table: list(
                     conn.scalars(
                         text(
-                            f'SELECT to_jsonb(t)::text FROM "{table}" t ORDER BY to_jsonb(t)::text'
+                            f'''SELECT (to_jsonb(t) - 'workspace_id')::text FROM "{table}" t
+                            ORDER BY (to_jsonb(t) - 'workspace_id')::text'''
                         )
                     )
                 )
@@ -171,6 +173,8 @@ def test_populated_b7_upgrade_preserves_all_existing_rows(db_ready, pg_engine):
         after = inventory()
         for table in ("atomic_documents", "atomic_entries", "atomic_reviews"):
             assert after.pop(table) == []
+        assert [json.loads(row)["id"] for row in after.pop("workspaces")] == [LEGACY_WORKSPACE_ID]
+        assert len(after.pop("workspace_memberships")) == len(before["users"])
         assert after == before
     finally:
         command.upgrade(config, "head")

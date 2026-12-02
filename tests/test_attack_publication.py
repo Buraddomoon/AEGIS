@@ -14,6 +14,7 @@ from aegis.catalog import store
 from aegis.catalog.document import BASE, Document, normalize
 from aegis.db import Base
 from aegis.models import (
+    LEGACY_WORKSPACE_ID,
     AttackCatalogRelease,
     AttackCatalogState,
     AuditEvent,
@@ -22,6 +23,7 @@ from aegis.models import (
     Laboratory,
     Schedule,
     User,
+    Workspace,
     now,
 )
 from aegis.seed import seed
@@ -61,6 +63,8 @@ def catalog_db(pg_engine):
     for technique in baseline["techniques"]:
         technique["dataset_version"] = "19.2"
     with Session(pg_engine) as db:
+        db.add(Workspace(id=LEGACY_WORKSPACE_ID, name="Workspace legado"))
+        db.flush()
         store.initialize(db, json.dumps(baseline).encode(), LICENSE)
         seed(db)  # Must not overwrite an initialized catalog with bundled 20.0.
         actor = User(

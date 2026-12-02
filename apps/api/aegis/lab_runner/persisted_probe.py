@@ -248,6 +248,7 @@ def _require_schema(connection, namespace):
     from sqlalchemy.dialects import postgresql
 
     from aegis.models import (
+        LEGACY_WORKSPACE_ID,
         Asset,
         CampaignRun,
         Laboratory,
@@ -278,13 +279,16 @@ def _require_schema(connection, namespace):
         }
         for model in models
     }
-    # The journal /1 reader also supports preserved b7/d446 bindings. Registry
-    # selection is additive and is not read by this probe (ORM defers it with
-    # raiseload). Validate its shape when present, without requiring a migration
-    # merely to read the original immutable journal prerequisites.
+    # The journal /1 reader still accepts preserved b7/d446 schemas. Registry
+    # and workspace columns are additive. If present they must have the exact
+    # expected type, and the reviewed workspace policy is fixed to the legacy
+    # workspace used by native profiles.
     optional = {
-        "linux_lab_bindings": {"registry_id": required["linux_lab_bindings"].pop("registry_id")}
+        name: {"workspace_id": fields.pop("workspace_id")} for name, fields in required.items()
     }
+    optional["linux_lab_bindings"]["registry_id"] = required["linux_lab_bindings"].pop(
+        "registry_id"
+    )
     expected_types = {
         name: {**columns, **optional.get(name, {})} for name, columns in required.items()
     }
@@ -295,7 +299,7 @@ def _require_schema(connection, namespace):
             SELECT c.relname::text, a.attname::text,
                    pg_catalog.has_table_privilege(c.oid, 'SELECT'),
                    pg_catalog.format_type(a.atttypid,a.atttypmod), a.attnotnull,
-                   c.relrowsecurity OR c.relforcerowsecurity,
+                   c.relrowsecurity, c.relforcerowsecurity,
                    EXISTS (SELECT 1 FROM pg_catalog.pg_inherits i
                            WHERE i.inhparent=c.oid OR i.inhrelid=c.oid),
                    tn.nspname::text
@@ -313,11 +317,12 @@ def _require_schema(connection, namespace):
     if len(rows) > 2048:
         raise ContinuityError("persisted_probe_schema_unsupported")
     columns = {name: set() for name in required}
-    for name, column, readable, data_type, not_null, rls, inherited, type_namespace in rows:
+    protected = set()
+    for name, column, readable, data_type, not_null, rls, forced, inherited, type_namespace in rows:
         if (
             name not in columns
             or readable is not True
-            or rls is not False
+            or rls != forced
             or inherited is not False
             or type_namespace != "pg_catalog"
         ):
@@ -327,6 +332,32 @@ def _require_schema(connection, namespace):
         ):
             raise ContinuityError("persisted_probe_schema_unsupported")
         columns[name].add(column)
+        if rls:
+            protected.add(name)
+    if protected:
+        from aegis.workspace_db import SET_SCOPE
+
+        if protected != set(required) or any(
+            "workspace_id" not in fields for fields in columns.values()
+        ):
+            raise ContinuityError("persisted_probe_schema_unsupported")
+        setting = "NULLIF(current_setting('aegis.workspace_id'::text, true), ''::text)"
+        check = f"((workspace_id)::text = COALESCE({setting}, '{LEGACY_WORKSPACE_ID}'::text))"
+        use = f"({check} OR ({setting} = '*'::text))"
+        policies = connection.execute(
+            text("""
+                SELECT tablename, policyname, permissive, roles, cmd, qual, with_check
+                FROM pg_catalog.pg_policies
+                WHERE schemaname=:namespace AND tablename::text=ANY(:names)
+            """),
+            {"namespace": namespace, "names": sorted(required)},
+        ).all()
+        if len(policies) != len(required) or any(
+            tail != ["workspace_boundary", "PERMISSIVE", ["public"], "ALL", use, check]
+            for _name, *tail in policies
+        ):
+            raise ContinuityError("persisted_probe_schema_unsupported")
+        connection.execute(SET_SCOPE, {"workspace": LEGACY_WORKSPACE_ID})
     if any(not set(expected) <= columns[name] for name, expected in required.items()):
         raise ContinuityError("persisted_probe_schema_unsupported")
 

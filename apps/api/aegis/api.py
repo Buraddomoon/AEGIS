@@ -24,6 +24,8 @@ from aegis import (
     services,
     telemetry,
     worker_heartbeat,
+    workspace_db,
+    workspaces,
 )
 from aegis.analytics_api import Scope as AnalyticsScope
 from aegis.analytics_api import deliver as deliver_analysis
@@ -40,6 +42,7 @@ from aegis.integrations.sigma_analysis import analyze as analyze_sigma
 from aegis.integrations.sigma_index import IndexMismatch
 from aegis.integrations.yaml_import import parse_sigma
 from aegis.models import (
+    LEGACY_WORKSPACE_ID,
     Asset,
     AttackTechnique,
     AuditEvent,
@@ -72,7 +75,6 @@ from aegis.security import (
     create_session,
     current_user,
     hasher,
-    operator,
     rate_limit,
     redis_client,
     token_hash,
@@ -84,10 +86,13 @@ router.include_router(catalog_router)
 router.include_router(atomic_router)
 router.include_router(analytics_router)
 router.include_router(scheduled_report_router)
+router.include_router(workspaces.router)
 DB = Annotated[Session, Depends(get_db)]
-Viewer = Annotated[User, Depends(current_user)]
-Operator = Annotated[User, Depends(operator)]
-Admin = Annotated[User, Depends(administrator)]
+Account = Annotated[User, Depends(current_user)]
+InstallationAdmin = Annotated[User, Depends(administrator)]
+Viewer = Annotated[User, Depends(workspaces.selected)]
+Operator = Annotated[User, Depends(workspaces.operator)]
+Admin = Annotated[User, Depends(workspaces.administrator)]
 Offset = Annotated[int, Query(ge=0)]
 Limit = Annotated[int, Query(ge=1, le=1000)]
 
@@ -144,12 +149,12 @@ def login(data: schemas.Login, request: Request, response: Response, db: DB) -> 
 
 
 @router.get("/auth/me", response_model=schemas.UserRead, tags=["Identity"])
-def me(user: Viewer):
+def me(user: Account):
     return user
 
 
 @router.post("/auth/logout", status_code=204, tags=["Identity"])
-def logout(user: Viewer, request: Request, response: Response, db: DB):
+def logout(user: Account, request: Request, response: Response, db: DB):
     db.delete(request.state.session)
     audit(db, user.id, "auth.logout", user.id)
     db.commit()
@@ -158,7 +163,7 @@ def logout(user: Viewer, request: Request, response: Response, db: DB):
 
 
 @router.get("/users", tags=["Identity"])
-def users(user: Admin, db: DB, offset: Offset = 0, limit: Limit = 50) -> dict:
+def users(user: InstallationAdmin, db: DB, offset: Offset = 0, limit: Limit = 50) -> dict:
     items = db.scalars(select(User).order_by(User.username).offset(offset).limit(limit)).all()
     return {
         "items": [schemas.UserRead.model_validate(u).model_dump() for u in items],
@@ -167,7 +172,7 @@ def users(user: Admin, db: DB, offset: Offset = 0, limit: Limit = 50) -> dict:
 
 
 @router.post("/users", response_model=schemas.UserRead, status_code=201, tags=["Identity"])
-def create_user(data: schemas.UserCreate, user: Admin, request: Request, db: DB):
+def create_user(data: schemas.UserCreate, user: InstallationAdmin, request: Request, db: DB):
     user = identities.actor(db, request, admin=True)
     rate_limit("user-create:" + user.id, 30, 3600)
     if db.scalar(select(User).where(User.username == data.username.lower())):
@@ -183,7 +188,9 @@ def create_user(data: schemas.UserCreate, user: Admin, request: Request, db: DB)
 
 
 @router.patch("/users/{user_id}", response_model=schemas.UserRead, tags=["Identity"])
-def update_user(user_id: str, data: schemas.UserUpdate, user: Admin, request: Request, db: DB):
+def update_user(
+    user_id: str, data: schemas.UserUpdate, user: InstallationAdmin, request: Request, db: DB
+):
     user = identities.actor(db, request, admin=True)
     item = identities.target(db, user_id)
     identities.update(db, user, item, data.role, data.active)
@@ -192,7 +199,7 @@ def update_user(user_id: str, data: schemas.UserUpdate, user: Admin, request: Re
 
 
 @router.post("/auth/password", status_code=204, tags=["Identity"])
-def change_password(data: schemas.PasswordChange, user: Viewer, request: Request, db: DB):
+def change_password(data: schemas.PasswordChange, user: Account, request: Request, db: DB):
     user = identities.actor(db, request)
     identities.password(db, user, user, data.new_password, data.current_password)
     db.commit()
@@ -200,7 +207,7 @@ def change_password(data: schemas.PasswordChange, user: Viewer, request: Request
 
 @router.post("/users/{user_id}/password", status_code=204, tags=["Identity"])
 def reset_password(
-    user_id: str, data: schemas.PasswordReset, user: Admin, request: Request, db: DB
+    user_id: str, data: schemas.PasswordReset, user: InstallationAdmin, request: Request, db: DB
 ):
     user = identities.actor(db, request, admin=True)
     if user_id == user.id:
@@ -210,7 +217,7 @@ def reset_password(
 
 
 @router.get("/users/{user_id}/sessions", tags=["Identity"])
-def user_sessions(user_id: str, user: Viewer, request: Request, db: DB) -> dict:
+def user_sessions(user_id: str, user: Account, request: Request, db: DB) -> dict:
     if user.id != user_id and user.role != "administrator":
         raise HTTPException(403, "Seu papel não permite esta operação.")
     identities.target(db, user_id)
@@ -232,7 +239,7 @@ def user_sessions(user_id: str, user: Viewer, request: Request, db: DB) -> dict:
 
 
 @router.post("/users/{user_id}/sessions/revoke", status_code=204, tags=["Identity"])
-def revoke_sessions(user_id: str, data: schemas.Confirm, user: Viewer, request: Request, db: DB):
+def revoke_sessions(user_id: str, data: schemas.Confirm, user: Account, request: Request, db: DB):
     user = identities.actor(db, request)
     if user.id != user_id and user.role != "administrator":
         raise HTTPException(403, "Seu papel não permite esta operação.")
@@ -304,7 +311,8 @@ def authorize_lab(lab_id: str, data: schemas.LabAuthorization, user: Admin, db: 
 
 
 @router.get("/labs/linux/connections", tags=["Laboratories"])
-def linux_connections(user: Admin, offset: Offset = 0, limit: Limit = 25) -> dict:
+def linux_connections(user: Admin, db: DB, offset: Offset = 0, limit: Limit = 25) -> dict:
+    workspaces.require_host_profile(db)
     if settings().linux_runner_registry is None:
         return {"mode": "legacy", "items": [], "total": 0, "offset": offset, "limit": limit}
     try:
@@ -322,6 +330,7 @@ def linux_connections(user: Admin, offset: Offset = 0, limit: Limit = 25) -> dic
 
 @router.post("/labs/linux/register", status_code=201, tags=["Laboratories"])
 def register_linux(data: schemas.LinuxRegistration, user: Admin, db: DB) -> dict:
+    workspaces.require_host_profile(db)
     rate_limit("linux-register:" + user.id, 10, 3600)
     try:
         return queries.record(linux_labs.register(db, data, user))
@@ -1041,6 +1050,7 @@ def validate_rule_query(
     db: DB,
 ) -> dict:
     saved = checked_rule_version(db, rule_id, version_id)
+    workspaces.require_host_profile(db)
     rate_limit("sigma-validation:" + user.id, 2, 60)
     try:
         return sigma_validation.validate_query(
@@ -1136,9 +1146,12 @@ def report(run_id: str, user: Viewer, db: DB, format: Literal["json", "html", "p
 
 
 @router.get("/connectors", tags=["Integrations"])
-def connectors(user: Viewer) -> dict:
+def connectors(user: Viewer, db: DB) -> dict:
     worker = worker_heartbeat.read()["status"] == "recent"
-    if settings().linux_runner_registry is not None:
+    host_profiles = workspace_db.current(db) == LEGACY_WORKSPACE_ID
+    if not host_profiles:
+        configured = False
+    elif settings().linux_runner_registry is not None:
         try:
             configured = bool(lab_registry.load().entries)
         except (ValueError, OSError):
@@ -1159,12 +1172,12 @@ def connectors(user: Viewer) -> dict:
                 "name": "Wazuh Indexer",
                 "synthetic": False,
                 "status": "configured_unverified"
-                if settings().wazuh_url and settings().defensive_profiles is None
+                if host_profiles and settings().wazuh_url and settings().defensive_profiles is None
                 else "disconnected",
                 "description": "Somente leitura. Conexão externa ainda não validada.",
             },
         ],
-        "profiles_enabled": settings().defensive_profiles is not None,
+        "profiles_enabled": host_profiles and settings().defensive_profiles is not None,
         "worker_online": worker,
         "scheduling": "approved_demo_only",
         "lab_mode": "linux_opt_in" if configured else "not_configured",
@@ -1181,6 +1194,7 @@ def operational_diagnostics(request: Request, user: Operator, db: DB) -> dict:
 
 @router.post("/connectors/wazuh/test", tags=["Integrations"])
 def test_wazuh(user: Admin, db: DB) -> dict:
+    workspaces.require_host_profile(db)
     from aegis.integrations.wazuh import configured_provider
 
     rate_limit("wazuh-test:" + user.id, 5, 60)
@@ -1207,7 +1221,14 @@ def test_wazuh(user: Admin, db: DB) -> dict:
 
 
 @router.get("/audit", tags=["Audit"])
-def audit_events(user: Admin, db: DB, offset: Offset = 0, limit: Limit = 50) -> dict:
-    return queries.page(
-        db, select(AuditEvent).order_by(AuditEvent.created_at.desc()), offset, limit
-    )
+def audit_events(
+    user: Admin, account: Account, db: DB, offset: Offset = 0, limit: Limit = 50
+) -> dict:
+    query = select(AuditEvent).order_by(AuditEvent.created_at.desc())
+    if account.role != "administrator":
+        query = query.where(
+            ~AuditEvent.action.startswith("auth."),
+            ~AuditEvent.action.startswith("user."),
+            ~AuditEvent.action.startswith("recovery."),
+        )
+    return queries.page(db, query, offset, limit)

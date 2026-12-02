@@ -9,7 +9,7 @@
 | Autorizar/revogar laboratório e rever cleanup | sim | não | não |
 | Gerenciar usuários, testar Wazuh e consultar auditoria | sim | não | não |
 
-Aplicação de workspace único: autenticação permite consulta ao conjunto compartilhado. Não há promessa de isolamento por dono de campanha. RBAC é executado em cada endpoint; controles de frontend apenas refletem permissões.
+O backend verifica papel e associação antes de consultar dados privados. Usuários com acesso ao mesmo workspace compartilham as campanhas desse workspace. Os controles de interface refletem as permissões verificadas no servidor.
 
 Aprovação referencia uma solicitação, hash do escopo, aprovador, expiração e duração 10–300s; validade 1–60min. A UI oferece 15min por padrão. Start consome a aprovação e reserva o laboratório na mesma transação. Worker revalida aprovação/ambiente ao reclamar o job; expiração na fila rejeita o job. Duração inclui espera na fila. Mudanças de versão de ambiente, testes ou regras invalidam revisão anterior. Campanhas não são editáveis na versão inicial.
 
@@ -78,3 +78,47 @@ permanecem compartilhados. Um downgrade é recusado com workspaces adicionais.
 O provisionamento de outro workspace depende da autorização de API e worker
 da #126. A migração é explícita e deve ser verificada em uma cópia antes de
 qualquer implantação.
+
+
+## Seleção e autorização de workspace — #126
+
+`GET /api/v1/workspaces` lista as associações da conta autenticada. O cliente
+envia o UUID selecionado em `X-Aegis-Workspace`. A API valida a associação no
+banco a cada requisição. Sem cabeçalho, ela usa o Workspace legado se a conta
+for membro. Uma associação ausente retorna HTTP 403. Um identificador privado
+de outro workspace recebe o mesmo tratamento que um recurso inexistente.
+
+O papel local determina as permissões de campanhas, evidências, Sigma,
+metadados Atomic, agendamentos, relatórios e auditoria. Contas, sessões e o
+catálogo oficial ATT&CK são serviços da instalação. O administrador da instalação
+gerencia as contas, inclusive redefinição de senha. O administrador do workspace
+adiciona contas existentes por nome e gerencia seus papéis locais, com proteção
+do último administrador ativo. Em uma instalação só com o Workspace legado,
+contas novas recebem a associação padrão. Depois que existe outro workspace,
+associações de contas novas são explícitas. Alterações do papel de conta
+sincronizam uma associação legada existente e as demais preservam seu papel local.
+
+As políticas PostgreSQL da revisão `f5326407bf8a` usam contexto local à
+transação. API, exportações, agregações e snapshots somente leitura preservam
+esse contexto, inclusive após devolução da conexão ao pool. A fila descobre
+trabalhos em âmbito de instalação e fixa o workspace persistido antes de
+validar aprovação, processar, recuperar ou gerar relatório. Os limites globais
+de agendamentos e a sinalização de saúde do worker são da instalação. Aprovações
+e agendamentos revalidam conta ativa e papel local antes de efeitos. A revogação
+impede novas fases e a limpeza do original continua obrigatória.
+
+Para habilitar outro workspace, aplique as migrações explicitamente, atualize
+API e worker juntos e confira que ambos usam o papel restrito de runtime, com
+RLS ativa. O provisionamento é host-only, com uma conta ativa existente, e
+inicializa um laboratório sintético independente.
+
+```sh
+.venv/bin/python -m aegis.cli workspace-create --name "Equipe de validação" --administrator conta-existente
+```
+
+O catálogo de perfis de host e as operações reais ficam no Workspace legado e
+dependem dos controles e autorizações já exigidos. O backup inclui os metadados
+das políticas de workspace no inventário e recusa inventariar com um papel
+filtrado pelo RLS. A reconciliação de clone mantém o workspace original das
+etapas geradas. A revisão de recuperação é global somente na aplicação em
+quarentena, com o token próprio e a conexão restrita em leitura.

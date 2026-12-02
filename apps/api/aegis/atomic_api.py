@@ -12,11 +12,12 @@ from aegis import atomic_catalog
 from aegis.catalog.store import lifecycle
 from aegis.db import get_db
 from aegis.models import AtomicDocument, AtomicEntry, AtomicReview, AttackTechnique, User
-from aegis.security import administrator, audit, current_user, rate_limit
+from aegis.security import audit, rate_limit
+from aegis.workspaces import administrator, selected
 
 router = APIRouter(prefix="/catalog/atomic", tags=["Atomic metadata"])
 DB = Annotated[Session, Depends(get_db)]
-Viewer = Annotated[User, Depends(current_user)]
+Viewer = Annotated[User, Depends(selected)]
 Admin = Annotated[User, Depends(administrator)]
 LIMITATION = "Metadados não confiáveis; origem declarada pelo operador, sem autenticação upstream. Revisão não autoriza execução, instalação ou campanha. Risco operacional não avaliado."
 

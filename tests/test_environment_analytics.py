@@ -214,7 +214,9 @@ def test_result_drift_and_origin_mismatch_refuse_cached_export_and_rate(admin):
         from aegis.models import TestExecution as Execution
 
         result = db.scalar(
-            select(ValidationResult).join(Execution).where(Execution.run_id == second["id"])
+            select(ValidationResult)
+            .join(Execution, ValidationResult.execution_id == Execution.id)
+            .where(Execution.run_id == second["id"])
         )
         result.synthetic = False
         db.commit()

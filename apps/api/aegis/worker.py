@@ -8,8 +8,9 @@ from datetime import timedelta
 
 from redis.exceptions import RedisError
 from sqlalchemy import select
+from sqlalchemy.orm import undefer
 
-from aegis import linux_labs, telemetry, worker_heartbeat
+from aegis import linux_labs, telemetry, worker_heartbeat, workspace_db
 from aegis.catalog import store as catalog
 from aegis.config import require_normal_operation, settings
 from aegis.db import session_factory
@@ -19,6 +20,7 @@ from aegis.domain.validation import LOGIC_VERSION, digest, validate
 from aegis.integrations.demo import DemoExecutionAdapter, DemoTelemetryProvider
 from aegis.integrations.linux_runner import LinuxMarkerAdapter
 from aegis.models import (
+    LEGACY_WORKSPACE_ID,
     Approval,
     CampaignRun,
     DetectionEvidence,
@@ -26,6 +28,7 @@ from aegis.models import (
     TelemetryEvent,
     TestExecution,
     ValidationResult,
+    Workspace,
     now,
 )
 from aegis.operations.diagnostics import RUN_STALE_SECONDS
@@ -46,15 +49,19 @@ class Interrupted(Exception):
 def claim_next() -> str | None:
     require_normal_operation()
     with session_factory()() as db:
-        run = db.scalar(
+        scoped = workspace_db.scan(db)
+        query = (
             select(CampaignRun)
             .where(CampaignRun.state == State.QUEUED)
             .order_by(CampaignRun.created_at)
             .with_for_update(skip_locked=True)
             .limit(1)
         )
+        run = db.scalar(query.options(undefer(CampaignRun.workspace_id)) if scoped else query)
         if not run:
             return None
+        if scoped:
+            workspace_db.scope(db, run.workspace_id)
         approval = db.scalar(select(Approval).where(Approval.run_id == run.id))
         lab = db.get(Laboratory, run.laboratory_id)
         if (
@@ -107,8 +114,8 @@ def claim_next() -> str | None:
         return run.id
 
 
-def guard(run_id: str) -> None:
-    with session_factory()() as db:
+def guard(run_id: str, workspace_id: str = LEGACY_WORKSPACE_ID) -> None:
+    with workspace_db.session_in(workspace_id) as db:
         run = db.scalar(select(CampaignRun).where(CampaignRun.id == run_id).with_for_update())
         if not run or run.state not in ACTIVE:
             raise Interrupted(State.FAILED, "Execução perdeu a posse ou já foi finalizada.")
@@ -147,9 +154,9 @@ def guard(run_id: str) -> None:
         db.commit()
 
 
-def set_phase(run_id: str, state: State, message: str) -> None:
-    guard(run_id)
-    with session_factory()() as db:
+def set_phase(run_id: str, state: State, message: str, workspace_id: str) -> None:
+    guard(run_id, workspace_id)
+    with workspace_db.session_in(workspace_id) as db:
         run = db.scalar(select(CampaignRun).where(CampaignRun.id == run_id).with_for_update())
         move(db, run, state, message)
         for item in db.scalars(select(TestExecution).where(TestExecution.run_id == run_id)):
@@ -176,9 +183,14 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
     require_normal_operation()
     # Fence duplicate deliveries before entering cleanup's finally block.
     with session_factory()() as db:
-        owned = db.scalar(select(CampaignRun).where(CampaignRun.id == run_id).with_for_update())
+        scoped = workspace_db.scan(db)
+        query = select(CampaignRun).where(CampaignRun.id == run_id).with_for_update()
+        owned = db.scalar(query.options(undefer(CampaignRun.workspace_id)) if scoped else query)
         if not owned or owned.state != State.PREPARING or owned.processing_started:
             return
+        workspace_id = owned.workspace_id if scoped else LEGACY_WORKSPACE_ID
+        if scoped:
+            workspace_db.scope(db, workspace_id)
         owned.processing_started = True
         db.commit()
     remote = None
@@ -186,7 +198,7 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
     collections = {}
     target, error = State.COMPLETED, None
     try:
-        with session_factory()() as db:
+        with workspace_db.session_in(workspace_id) as db:
             run = db.get(CampaignRun, run_id)
             if not run or run.state != State.PREPARING:
                 return
@@ -198,25 +210,25 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
             ).all()
             for item in items:
                 contexts[item.id] = context_for(run, item, tests[item.test_id])
-        guard(run_id)
+        guard(run_id, workspace_id)
         if not run.synthetic:
             if run.scope["runner"] != linux_labs.deployment_descriptor(run.laboratory_id):
                 raise ValueError("Configuração Linux mudou antes da preparação.")
             remote = linux_labs.scoped_client(run)
             adapter = LinuxMarkerAdapter(
-                remote, run.deadline_at, run.scope_hash, lambda: guard(run_id)
+                remote, run.deadline_at, run.scope_hash, lambda: guard(run_id, workspace_id)
             )
-            with session_factory()() as db:
+            with workspace_db.session_in(workspace_id) as db:
                 for item in items:
                     linux_labs.ensure_dispatch(db, run, item)
                 db.commit()  # Before ANY prepare RPC.
         else:
             adapter = adapter or DemoExecutionAdapter()
         for context in contexts.values():
-            guard(run_id)
+            guard(run_id, workspace_id)
             adapter.prepare(context)
             if not run.synthetic:
-                with session_factory()() as db:
+                with workspace_db.session_in(workspace_id) as db:
                     linux_labs.persist_view(
                         db, context.execution_id, adapter.jobs[context.execution_id]
                     )
@@ -227,39 +239,47 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
             "Executando simulações em memória; dados sintéticos."
             if run.synthetic
             else "Executando marcador Linux revisado no runner isolado.",
+            workspace_id,
         )
         for item in items:
-            guard(run_id)
-            with session_factory()() as db:
+            guard(run_id, workspace_id)
+            with workspace_db.session_in(workspace_id) as db:
                 persisted = db.get(TestExecution, item.id)
                 persisted.started_at = now()
                 db.commit()
                 context = context_for(run, persisted, tests[item.test_id])
             executed = adapter.execute(context)
             if not run.synthetic:
-                with session_factory()() as db:
+                with workspace_db.session_in(workspace_id) as db:
                     linux_labs.persist_view(db, item.id, adapter.jobs[item.id])
                     db.commit()
-            guard(run_id)
-            with session_factory()() as db:
+            guard(run_id, workspace_id)
+            with workspace_db.session_in(workspace_id) as db:
                 persisted = db.get(TestExecution, item.id)
                 persisted.executed = executed
                 if run.synthetic:
                     persisted.ended_at = now()
                 contexts[item.id] = context_for(run, persisted, tests[item.test_id])
                 db.commit()
-        set_phase(run_id, State.COLLECTING, "Coletando eventos pelo contrato TelemetryProvider.")
+        set_phase(
+            run_id,
+            State.COLLECTING,
+            "Coletando eventos pelo contrato TelemetryProvider.",
+            workspace_id,
+        )
         for item in items:
-            guard(run_id)
+            guard(run_id, workspace_id)
             collection = (
                 DemoTelemetryProvider(tests[item.test_id]["demo_outcome"]).collect(
                     contexts[item.id]
                 )
                 if run.synthetic
-                else telemetry.collect_real(run_id, contexts[item.id], lambda: guard(run_id))
+                else telemetry.collect_real(
+                    run_id, contexts[item.id], lambda: guard(run_id, workspace_id)
+                )
             )
             collections[item.id] = collection
-            with session_factory()() as db:
+            with workspace_db.session_in(workspace_id) as db:
                 for event in collection.events:
                     db.add(
                         TelemetryEvent(
@@ -279,10 +299,11 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
             run_id,
             State.VALIDATING,
             "Correlacionando marcador, ativo, comportamento, regra e tempo.",
+            workspace_id,
         )
         for item in items:
-            guard(run_id)
-            with session_factory()() as db:
+            guard(run_id, workspace_id)
+            with workspace_db.session_in(workspace_id) as db:
                 executed = db.get(TestExecution, item.id).executed
                 collection = collections[item.id]
                 verdict = validate(
@@ -327,7 +348,7 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
             "Falha interna no adaptador; consulte os logs locais do worker.",
         )
     finally:
-        with session_factory()() as db:
+        with workspace_db.session_in(workspace_id) as db:
             current = db.scalar(
                 select(CampaignRun).where(CampaignRun.id == run_id).with_for_update()
             )
@@ -353,7 +374,7 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
                 if adapter is not None:
                     adapter.cleanup(context)
                 if not run.synthetic and isinstance(adapter, LinuxMarkerAdapter):
-                    with session_factory()() as db:
+                    with workspace_db.session_in(workspace_id) as db:
                         view = adapter.jobs.get(context.execution_id)
                         if view:
                             linux_labs.persist_view(db, context.execution_id, view)
@@ -370,7 +391,7 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
                 if run.synthetic
                 else "Cleanup Linux não confirmado; reserva retida. Solicite recuperação verificada do job original, sem replay."
             )
-        with session_factory()() as db:
+        with workspace_db.session_in(workspace_id) as db:
             current = db.scalar(
                 select(CampaignRun).where(CampaignRun.id == run_id).with_for_update()
             )
@@ -416,8 +437,17 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
 def recover_abandoned() -> int:
     """Demo recovery and real quarantine; never replay unknown remote effects."""
     require_normal_operation()
-    recovered = 0
     with session_factory()() as db:
+        if workspace_db.scan(db):
+            workspaces = db.scalars(select(Workspace.id).order_by(Workspace.id)).all()
+        else:
+            workspaces = [LEGACY_WORKSPACE_ID]
+    return sum(recover_workspace(workspace_id) for workspace_id in workspaces)
+
+
+def recover_workspace(workspace_id: str) -> int:
+    recovered = 0
+    with workspace_db.session_in(workspace_id) as db:
         stale = db.scalars(
             select(CampaignRun)
             .where(

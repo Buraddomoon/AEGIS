@@ -6,6 +6,7 @@ import uuid
 from psycopg import sql
 
 from aegis.domain.validation import LOGIC_VERSION
+from aegis.models import LEGACY_WORKSPACE_ID
 from aegis.operations import reconciliation
 from aegis.operations.runtime_grants import RUNTIME_PERMISSIONS
 from aegis.seed import DEMO_TESTS
@@ -98,6 +99,8 @@ def prepare_sql(token, plan_hash, account_hash, runtime_password):
       {";".join(RUNTIME_PERMISSIONS)};
       INSERT INTO public.users (id,created_at,username,password_hash,role,active)
         VALUES ({user},now(),{literal(data["username"])},{literal(account_hash)},'administrator',true);
+      INSERT INTO public.workspace_memberships (workspace_id,user_id,role)
+        VALUES ('{LEGACY_WORKSPACE_ID}',{user},'administrator') ON CONFLICT DO NOTHING;
       INSERT INTO public.laboratories (id,created_at,name,description,kind,authorized,owner,environment_version,isolation)
         VALUES ({lab},now(),{literal("Recovered Demo " + token)},'Novo ambiente sintético após reconciliação.',
           'demo',false,'Ensaio local de recuperação',1,'Adaptadores sintéticos, sem alvos externos.');

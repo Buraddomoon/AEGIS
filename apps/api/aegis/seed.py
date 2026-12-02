@@ -1,10 +1,18 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from aegis import workspace_db
 from aegis.catalog.store import initialize, reference
 from aegis.config import settings
 from aegis.lab_runner import atomic_policy, behavior_policy
-from aegis.models import Asset, AttackTechnique, Laboratory, TestDefinition, uid
+from aegis.models import (
+    LEGACY_WORKSPACE_ID,
+    Asset,
+    AttackTechnique,
+    Laboratory,
+    TestDefinition,
+    uid,
+)
 
 DEMO_TESTS = [
     {
@@ -42,35 +50,45 @@ DEMO_TESTS = [
 ]
 
 
+def create_demo_lab(db: Session, workspace_id: str = LEGACY_WORKSPACE_ID) -> Laboratory:
+    lab = Laboratory(
+        id=uid(),
+        name="Demo Lab",
+        kind="demo",
+        authorized=True,
+        owner="Administrador local",
+        environment_version=1,
+        description="Ambiente fictício. Nenhuma máquina externa é acessada.",
+        isolation="Adaptadores em memória; sem subprocessos, rede ou acesso ao host.",
+    )
+    db.add(lab)
+    db.flush()
+    db.add(
+        Asset(
+            laboratory_id=lab.id,
+            name="endpoint-demo-01",
+            platform="Synthetic",
+            external_id="aegis-demo-01"
+            if workspace_id == LEGACY_WORKSPACE_ID
+            else f"demo-{workspace_id}",
+            synthetic=True,
+        )
+    )
+    return lab
+
+
 def seed(db: Session) -> dict:
     directory = settings().fixtures_path / "attack"
     initialize(
         db, (directory / "enterprise.json").read_bytes(), (directory / "LICENSE.txt").read_bytes()
     )
     catalog = reference(db)
-    lab = db.scalar(select(Laboratory).where(Laboratory.kind == "demo"))
+    labs = select(Laboratory).where(Laboratory.kind == "demo")
+    if workspace_db.installed(db):
+        labs = labs.where(Laboratory.workspace_id == LEGACY_WORKSPACE_ID)
+    lab = db.scalar(labs.limit(1))
     if not lab:
-        lab = Laboratory(
-            id=uid(),
-            name="Demo Lab",
-            kind="demo",
-            authorized=True,
-            owner="Administrador local",
-            environment_version=1,
-            description="Ambiente fictício. Nenhuma máquina externa é acessada.",
-            isolation="Adaptadores em memória; sem subprocessos, rede ou acesso ao host.",
-        )
-        db.add(lab)
-        db.flush()
-        db.add(
-            Asset(
-                laboratory_id=lab.id,
-                name="endpoint-demo-01",
-                platform="Synthetic",
-                external_id="aegis-demo-01",
-                synthetic=True,
-            )
-        )
+        lab = create_demo_lab(db)
     for item in DEMO_TESTS:
         if not db.get(TestDefinition, item["id"]):
             db.add(

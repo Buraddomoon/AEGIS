@@ -4,7 +4,15 @@ from fastapi import HTTPException, Request
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from aegis.models import Approval, CampaignRun, LoginSession, User
+from aegis import workspace_db
+from aegis.models import (
+    LEGACY_WORKSPACE_ID,
+    Approval,
+    CampaignRun,
+    LoginSession,
+    User,
+    WorkspaceMembership,
+)
 from aegis.security import audit, current_user, hasher, rate_limit, verify_password
 
 
@@ -36,6 +44,24 @@ def revoke(db: Session, user: User) -> int:
     return result.rowcount
 
 
+def preserve_workspace_admin(db: Session, workspace_id: str, user_id: str) -> None:
+    if not db.get(User, user_id).active:
+        return
+    other = db.scalar(
+        select(WorkspaceMembership.user_id)
+        .join(User, User.id == WorkspaceMembership.user_id)
+        .where(
+            WorkspaceMembership.workspace_id == workspace_id,
+            WorkspaceMembership.role == "administrator",
+            WorkspaceMembership.user_id != user_id,
+            User.active,
+        )
+        .limit(1)
+    )
+    if not other:
+        raise HTTPException(409, "O último administrador ativo do workspace deve ser preservado.")
+
+
 def update(db: Session, user: User, item: User, role: str, active: bool) -> None:
     if item.role == role and item.active == active:
         return
@@ -45,6 +71,21 @@ def update(db: Session, user: User, item: User, role: str, active: bool) -> None
         )
         if admins <= 1:
             raise HTTPException(409, "O último administrador ativo deve ser preservado.")
+    if workspace_db.installed(db):
+        if item.active and not active:
+            for workspace_id in db.scalars(
+                select(WorkspaceMembership.workspace_id).where(
+                    WorkspaceMembership.user_id == item.id,
+                    WorkspaceMembership.role == "administrator",
+                )
+            ):
+                preserve_workspace_admin(db, workspace_id, item.id)
+        if item.role != role:
+            legacy = db.get(WorkspaceMembership, (LEGACY_WORKSPACE_ID, item.id))
+            if legacy:
+                if legacy.role == "administrator" and role != "administrator" and item.active:
+                    preserve_workspace_admin(db, LEGACY_WORKSPACE_ID, item.id)
+                legacy.role = role
     before = {"role": item.role, "active": item.active}
     item.role, item.active = role, active
     count = revoke(db, item)
@@ -79,11 +120,8 @@ def password(db: Session, user: User, item: User, value: str, current: str | Non
 def approval_identities_valid(db: Session, run: CampaignRun, approval: Approval | None) -> bool:
     requester = db.get(User, run.requested_by)
     approver = db.get(User, approval.approved_by) if approval else None
-    return bool(
-        requester
-        and requester.active
-        and requester.role in ("operator", "administrator")
-        and approver
-        and approver.active
-        and approver.role == "administrator"
+    workspace_id = workspace_db.current(db)
+    return (
+        workspace_db.role(db, requester, workspace_id, lock=True) in ("operator", "administrator")
+        and workspace_db.role(db, approver, workspace_id, lock=True) == "administrator"
     )

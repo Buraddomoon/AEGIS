@@ -386,7 +386,7 @@ def test_row_hiding_or_incompatible_schema_is_rejected_with_real_catalogs_and_ro
         assert namespace.startswith("aegis_test_") and namespace.isidentifier()
         table = f'"{namespace}".laboratories'
         if change == "rls":
-            connection.exec_driver_sql(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+            connection.exec_driver_sql(f"CREATE POLICY unreviewed ON {table} USING (true)")
         elif change == "nullable":
             connection.exec_driver_sql(f"ALTER TABLE {table} ALTER COLUMN name DROP NOT NULL")
         elif change == "type":

@@ -404,6 +404,11 @@ def approval_valid(db: Session, run: CampaignRun, approval: Approval | None) -> 
         return False
     if run.synthetic:
         return True
+    from aegis import workspace_db
+    from aegis.models import LEGACY_WORKSPACE_ID
+
+    if workspace_db.current(db) != LEGACY_WORKSPACE_ID:
+        return False
     if run.schedule_id:
         from aegis.scheduling import authorization_valid
 

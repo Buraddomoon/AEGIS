@@ -7,6 +7,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, load_only
 
+from aegis import workspace_db
 from aegis.catalog import review, store
 from aegis.db import get_db, session_factory
 from aegis.models import AttackCatalogRelease, AttackTechnique, User
@@ -24,6 +25,7 @@ def review_db():
         db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
         db.execute(text("SET LOCAL statement_timeout = '10s'"))
         db.execute(text("SET LOCAL lock_timeout = '1s'"))
+        workspace_db.scan(db)
         yield db
 
 

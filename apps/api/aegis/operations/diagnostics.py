@@ -3,10 +3,10 @@
 import math
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, literal, or_, select, text, union_all
+from sqlalchemy import func, literal, or_, select, union_all
 from sqlalchemy.orm import Session
 
-from aegis import worker_heartbeat
+from aegis import analytics, worker_heartbeat
 from aegis.domain.states import ACTIVE, State
 from aegis.models import (
     Approval,
@@ -221,10 +221,9 @@ def read(db: Session) -> dict:
     # Authentication used the same session for reads. Start a fresh, bounded
     # snapshot and release the connection before making the one Redis read.
     db.rollback()
-    with db.begin():
-        db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
-        db.execute(text(f"SET LOCAL statement_timeout = {DB_STATEMENT_TIMEOUT_MS}"))
-        db.execute(text(f"SET LOCAL lock_timeout = {DB_LOCK_TIMEOUT_MS}"))
-        result = _snapshot(db, now())
+    with analytics.read_snapshot(
+        db, statement_timeout_ms=DB_STATEMENT_TIMEOUT_MS, lock_timeout_ms=DB_LOCK_TIMEOUT_MS
+    ) as snapshot:
+        result = _snapshot(snapshot, now())
     result["worker"] = worker_heartbeat.read()
     return result

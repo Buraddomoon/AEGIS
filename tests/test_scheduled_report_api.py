@@ -142,6 +142,7 @@ def test_document_hash_and_context_guard_refuse_corrupted_detached_snapshot_with
     schedule, identifier = completed(admin)
     with session_factory()() as db:
         row = db.get(ScheduledReport, identifier)
+        db.refresh(row, attribute_names=["workspace_id"])
         fields = {column.key: getattr(row, column.key) for column in row.__table__.columns}
     source = fields["document"]
     for replacement in (

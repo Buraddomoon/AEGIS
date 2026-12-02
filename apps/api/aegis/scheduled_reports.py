@@ -6,9 +6,9 @@ import threading
 from datetime import datetime, timedelta
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
-from aegis import analytics, queries
+from aegis import analytics, queries, workspace_db
 from aegis.config import require_normal_operation
 from aegis.db import session_factory
 from aegis.domain.states import TERMINAL
@@ -178,7 +178,8 @@ def process_one(at: datetime | None = None) -> bool:
     require_normal_operation()
     instant = at or now()
     with session_factory()() as db:
-        item = db.scalar(
+        scoped = workspace_db.scan(db)
+        query = (
             select(ScheduledReport)
             .join(CampaignRun, ScheduledReport.run_id == CampaignRun.id)
             .where(
@@ -190,8 +191,11 @@ def process_one(at: datetime | None = None) -> bool:
             .with_for_update(of=ScheduledReport, skip_locked=True)
             .limit(1)
         )
+        item = db.scalar(query.options(undefer(ScheduledReport.workspace_id)) if scoped else query)
         if not item:
             return False
+        if scoped:
+            workspace_db.scope(db, item.workspace_id)
         item.attempts += 1
         try:
             with analytics.read_snapshot(db) as snapshot:

@@ -67,6 +67,14 @@ class Confirm(Input):
     confirm: Literal[True]
 
 
+class WorkspaceMemberRole(Confirm):
+    role: Literal["administrator", "operator", "viewer"]
+
+
+class WorkspaceMemberAdd(WorkspaceMemberRole):
+    username: str = Field(min_length=3, max_length=80, pattern=r"^[a-zA-Z0-9_.@-]+$")
+
+
 class LabAuthorization(Input):
     authorized: bool
 

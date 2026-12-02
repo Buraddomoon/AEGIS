@@ -13,11 +13,12 @@ from aegis.domain.validation import digest
 from aegis.models import CampaignRun, Schedule, ScheduledReport, User
 from aegis.report_downloads import pdf_download
 from aegis.reporting import HTMLReportExporter, export_analysis_html
-from aegis.security import audit, current_user, rate_limit
+from aegis.security import audit, rate_limit
+from aegis.workspaces import selected
 
 router = APIRouter(prefix="/schedules", tags=["Reports"])
 DB = Annotated[Session, Depends(get_db)]
-Viewer = Annotated[User, Depends(current_user)]
+Viewer = Annotated[User, Depends(selected)]
 
 
 def metadata(item: ScheduledReport, synthetic: bool = True) -> dict:

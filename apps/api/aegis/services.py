@@ -4,11 +4,12 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aegis import linux_labs, rule_links, telemetry
+from aegis import linux_labs, rule_links, telemetry, workspace_db
 from aegis.catalog import store as catalog
 from aegis.domain.states import TERMINAL, State, check_transition
 from aegis.domain.validation import LOGIC_VERSION, digest
 from aegis.models import (
+    LEGACY_WORKSPACE_ID,
     Approval,
     Asset,
     Campaign,
@@ -67,6 +68,8 @@ def snapshot_scope(db: Session, campaign: Campaign) -> dict:
     if not tests or any(not t.approved for t in tests):
         raise HTTPException(409, "Campanha vazia ou teste fora da allowlist.")
     synthetic = lab.kind == "demo"
+    if not synthetic and workspace_db.current(db) != LEGACY_WORKSPACE_ID:
+        raise HTTPException(409, "Operações reais exigem o workspace legado.")
     if any(t.execution_kind != ("demo" if synthetic else "linux_marker") for t in tests):
         raise HTTPException(409, "Teste incompatível com o modo do laboratório.")
     try:

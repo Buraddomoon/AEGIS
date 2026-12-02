@@ -10,9 +10,10 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from aegis import workspace_db
 from aegis.catalog import store as catalog
 from aegis.domain.validation import digest
-from aegis.models import AttackCatalogRelease, CampaignRun
+from aegis.models import LEGACY_WORKSPACE_ID, AttackCatalogRelease, CampaignRun
 
 MAX_RUNS = 5000
 RELEASE_PATTERN = r"^(all|current|legacy|[a-f0-9]{64})$"
@@ -53,13 +54,24 @@ class Selection(BaseModel):
 
 
 @contextmanager
-def read_snapshot(db: Session):
+def read_snapshot(db: Session, *, statement_timeout_ms=15000, lock_timeout_ms=None):
     # Authentication already queried its transaction; use a separate one with
     # isolation selected before the first statement, on the same trusted bind.
     with Session(db.get_bind(), expire_on_commit=False) as snapshot:
         snapshot.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         snapshot.execute(text("SET TRANSACTION READ ONLY"))
-        snapshot.execute(text("SET LOCAL statement_timeout='15s'"))
+        snapshot.execute(
+            text("SELECT set_config('statement_timeout', :value, true)"),
+            {"value": str(statement_timeout_ms)},
+        )
+        if lock_timeout_ms is not None:
+            snapshot.execute(
+                text("SELECT set_config('lock_timeout', :value, true)"),
+                {"value": str(lock_timeout_ms)},
+            )
+        if db.info.get(workspace_db.CONTEXT):
+            workspace_db.assert_isolation(snapshot)
+            workspace_db.scope(snapshot, workspace_db.current(db))
         yield snapshot
 
 
@@ -98,6 +110,9 @@ def resolve(db: Session, selection: Selection):
         "time_basis": "CampaignRun.created_at",
         "interval": "[requested_from, requested_before)",
     }
+    workspace_id = workspace_db.current(db)
+    if workspace_id != LEGACY_WORKSPACE_ID:
+        scope["workspace_id"] = workspace_id
     return scope, digest(scope), current, active
 
 

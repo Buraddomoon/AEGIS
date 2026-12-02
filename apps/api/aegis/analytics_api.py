@@ -18,11 +18,12 @@ from aegis.reporting import (
     build_report,
     export_analysis_html,
 )
-from aegis.security import audit, current_user, rate_limit
+from aegis.security import audit, rate_limit
+from aegis.workspaces import selected
 
 router = APIRouter(prefix="/coverage", tags=["Coverage"])
 DB = Annotated[Session, Depends(get_db)]
-Viewer = Annotated[User, Depends(current_user)]
+Viewer = Annotated[User, Depends(selected)]
 
 
 def selection(

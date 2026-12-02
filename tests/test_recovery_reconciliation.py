@@ -254,12 +254,14 @@ def test_reconciliation_fences_pending_reports_and_preserves_finished_snapshots(
         db.add(request)
         db.commit()
         identifier = request.id
+        db.refresh(request, attribute_names=["workspace_id"])
         before = {column.key: getattr(request, column.key) for column in request.__table__.columns}
     plan = get_plan(writer)
     assert plan["counts"]["pending_scheduled_reports"] == int(state == "PENDING")
     run_sql(writer, reconcile.apply_sql(plan["snapshot_sha256"], RECOVERY_ID))
     with Session(writer) as db:
         restored = db.get(ScheduledReport, identifier)
+        db.refresh(restored, attribute_names=["workspace_id"])
         after = {column.key: getattr(restored, column.key) for column in restored.__table__.columns}
         if state in {"READY", "FAILED"}:
             assert after == before
@@ -563,3 +565,40 @@ def test_recovery_identity_cannot_be_reused_for_another_plan(recovered_work):
     with pytest.raises(Exception, match="identity already used"):
         run_sql(writer, reconcile.apply_sql("f" * 64, RECOVERY_ID))
     assert get_inventory(writer) == before
+
+
+def test_offline_reconciliation_retains_ownership_of_added_steps(recovered_work):
+    from aegis import workspace_db
+    from aegis.cli import create_workspace
+
+    writer, _ = recovered_work
+    with Session(writer) as db:
+        workspace_id = create_workspace(db, "Clone sintético adicional", "restored-admin")
+        lab = db.scalar(select(Laboratory).where(Laboratory.workspace_id == workspace_id))
+        actor = db.scalar(select(User).where(User.username == "restored-admin"))
+        assert workspace_db.current(db) == workspace_id
+        campaign = Campaign(
+            name="Second restored Demo",
+            objective="Exercise multi-workspace offline recovery.",
+            laboratory_id=lab.id,
+            created_by=actor.id,
+        )
+        db.add(campaign)
+        db.flush()
+        db.add(CampaignTest(campaign_id=campaign.id, test_id="demo-shell"))
+        db.flush()
+        run = request_run(db, campaign.id, actor, "recovery-workspace-2")
+        run_id = run.id
+
+    plan = get_plan(writer)
+    assert not any(plan["blockers"].values())
+    run_sql(writer, reconcile.apply_sql(plan["snapshot_sha256"], RECOVERY_ID))
+    with Session(writer) as db:
+        assert db.get(CampaignRun, run_id).state == "CANCELLED"
+        rows = db.execute(
+            select(ExecutionStep.state, ExecutionStep.workspace_id).where(
+                ExecutionStep.run_id == run_id
+            )
+        ).all()
+        assert rows and all(owner == workspace_id for _, owner in rows)
+        assert ("CANCELLED", workspace_id) in rows

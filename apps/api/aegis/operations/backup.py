@@ -45,9 +45,9 @@ def identifier(value: str) -> str:
     return '"' + value + '"'
 
 
-def structure_queries(schema: str) -> dict[str, str]:
+def structure_queries(schema: str, *, workspace_policies: bool = False) -> dict[str, str]:
     identifier(schema)
-    return {
+    queries = {
         "table_properties": f"""SELECT to_jsonb(x)::text FROM (
           SELECT c.relname, c.relpersistence, c.relreplident, c.reloptions,
             c.relrowsecurity, c.relforcerowsecurity FROM pg_class c
@@ -99,6 +99,13 @@ def structure_queries(schema: str) -> dict[str, str]:
             COLLATE "C") x""",
     }
 
+    if workspace_policies:
+        queries["policies"] = f"""SELECT to_jsonb(x)::text FROM (
+          SELECT tablename, policyname, permissive, roles, cmd, qual, with_check
+          FROM pg_policies WHERE schemaname='{schema}'
+          ORDER BY tablename COLLATE "C", policyname COLLATE "C") x"""
+    return queries
+
 
 def fingerprint(rows: Iterable[str], table: str | None = None) -> dict[str, Any]:
     hasher = hashlib.sha256()
@@ -137,10 +144,9 @@ def inventory(query: Query, schema: str = "public") -> dict[str, Any]:
     if unsupported:
         raise ValueError("Unsupported relation types in backup schema")
     unsupported_features = [
-        f"""SELECT to_jsonb(tablename)::text FROM pg_policies WHERE schemaname='{schema}'""",
         f"""SELECT to_jsonb(c.relname)::text FROM pg_class c
           JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='{schema}'
-          AND (c.relrowsecurity OR c.relforcerowsecurity OR c.reloftype<>0 OR c.relispartition)""",
+          AND (c.reloftype<>0 OR c.relispartition OR row_security_active(c.oid))""",
         f"""SELECT to_jsonb(p.proname)::text FROM pg_proc p
           JOIN pg_namespace n ON n.oid=p.pronamespace
           WHERE n.nspname='{schema}' AND p.prokind<>'f'""",
@@ -161,6 +167,28 @@ def inventory(query: Query, schema: str = "public") -> dict[str, Any]:
     ]
     if not tables or "alembic_version" not in tables:
         raise ValueError("Missing AEGIS migration schema")
+    policy_query = structure_queries(schema, workspace_policies=True)["policies"]
+    policies = [json.loads(row) for row in query(policy_query)]
+    protected = {
+        json.loads(row)
+        for row in query(f"""SELECT to_jsonb(c.relname)::text FROM pg_class c
+          JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='{schema}'
+          AND (c.relrowsecurity OR c.relforcerowsecurity)""")
+    }
+    if policies or protected:
+        expected = {
+            json.loads(row)
+            for row in query(f"""SELECT to_jsonb(table_name)::text FROM information_schema.columns
+              WHERE table_schema='{schema}' AND column_name='workspace_id'
+                AND table_name<>'workspace_memberships'""")
+        }
+        if (
+            protected != expected
+            or {row["tablename"] for row in policies} != expected
+            or len(policies) != len(expected)
+            or any(row["policyname"] != "workspace_boundary" for row in policies)
+        ):
+            raise ValueError("Unsupported database features in backup schema")
     qualified = identifier(schema)
     return {
         "format": INVENTORY_FORMAT,
@@ -176,7 +204,7 @@ def inventory(query: Query, schema: str = "public") -> dict[str, Any]:
         },
         "structure": {
             name: fingerprint(constraint_rows(query(sql)) if name == "constraints" else query(sql))
-            for name, sql in structure_queries(schema).items()
+            for name, sql in structure_queries(schema, workspace_policies=bool(policies)).items()
         },
         "structure_comparison": STRUCTURE_COMPARISON,
         "migration": [

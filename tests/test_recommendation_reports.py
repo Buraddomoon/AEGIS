@@ -118,6 +118,7 @@ def http_fixture(monkeypatch, detail):
         assert _db is db
         yield db
 
+    monkeypatch.setattr(api.workspace_db, "installed", lambda _: False)
     monkeypatch.setattr(api.analytics, "read_snapshot", read_snapshot)
     monkeypatch.setattr(api.queries, "execution_detail", lambda snapshot, run_id: deepcopy(detail))
     monkeypatch.setattr(api, "rate_limit", lambda *args: None)
@@ -126,7 +127,7 @@ def http_fixture(monkeypatch, detail):
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[current_user] = lambda: SimpleNamespace(
-        id="fixture-viewer", role="viewer"
+        id="fixture-viewer", role="viewer", active=True, username="fixture-viewer"
     )
     with TestClient(app) as client:
         yield client, detail, app

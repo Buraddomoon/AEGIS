@@ -3,20 +3,34 @@ import getpass
 import os
 import re
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
+from aegis import identities, workspace_db
 from aegis.config import require_normal_operation
 from aegis.db import session_factory
-from aegis.models import User
+from aegis.models import User, Workspace, WorkspaceMembership
 from aegis.security import audit, hasher
-from aegis.seed import seed
+from aegis.seed import create_demo_lab, seed
 
 
 def main():
     require_normal_operation()
     parser = argparse.ArgumentParser(description="Administração local ÆGIS")
-    parser.add_argument("command", choices=["bootstrap", "seed", "grant-runtime"])
+    parser.add_argument(
+        "command", choices=["bootstrap", "seed", "grant-runtime", "workspace-create"]
+    )
+    parser.add_argument("--name")
+    parser.add_argument("--administrator")
     args = parser.parse_args()
+    if args.command == "workspace-create":
+        name = (args.name or "").strip()
+        if not 3 <= len(name) <= 120 or not args.administrator:
+            parser.error("Informe --name (3–120 caracteres) e --administrator (conta existente).")
+        with session_factory()() as db:
+            print(create_workspace(db, name, args.administrator.strip().lower()))
+        return
+    if args.name or args.administrator:
+        parser.error("--name e --administrator são opções de workspace-create.")
     if args.command == "grant-runtime":
         grant_runtime()
         return
@@ -44,6 +58,31 @@ def main():
         print("Administrador criado. Senha não foi registrada em arquivos ou logs.")
 
 
+def create_workspace(db, name: str, username: str) -> str:
+    if not workspace_db.installed(db) or not db.scalar(
+        text("SELECT relrowsecurity FROM pg_class WHERE oid='campaign_runs'::regclass")
+    ):
+        raise SystemExit(
+            "Aplique explicitamente a migração de isolamento antes de criar um workspace."
+        )
+    identities.lock(db)
+    db.execute(text("SELECT pg_advisory_xact_lock(16490873)"))
+    actor = db.scalar(select(User).where(User.username == username, User.active))
+    if not actor:
+        raise SystemExit("Conta ativa não encontrada.")
+    if db.scalar(select(Workspace.id).where(Workspace.name == name)):
+        raise SystemExit("Nome de workspace já utilizado.")
+    workspace = Workspace(name=name)
+    db.add(workspace)
+    db.flush()
+    workspace_db.scope(db, workspace.id)
+    db.add(WorkspaceMembership(workspace_id=workspace.id, user_id=actor.id, role="administrator"))
+    create_demo_lab(db, workspace.id)
+    audit(db, None, "workspace.create", workspace.id, administrator_id=actor.id, synthetic=True)
+    db.commit()
+    return workspace.id
+
+
 def grant_runtime():
     """Deployment-only grants; runtime containers never receive owner credentials."""
     require_normal_operation()
@@ -64,7 +103,7 @@ def grant_runtime():
             cursor.execute(
                 sql.SQL(
                     verb
-                    + " ROLE aegis_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD {}"
+                    + " ROLE aegis_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}"
                 ).format(sql.Literal(password))
             )
             from aegis.operations.runtime_grants import RUNTIME_PERMISSIONS

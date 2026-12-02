@@ -45,7 +45,10 @@ def snapshot_sql():
         ("table:" + table, f"SELECT to_jsonb(t)::text FROM public.{identifier(table)} t")
         for table in TABLES
     ]
-    sources.extend(("structure:" + name, sql) for name, sql in structure_queries("public").items())
+    sources.extend(
+        ("structure:" + name, sql)
+        for name, sql in structure_queries("public", workspace_policies=True).items()
+    )
     parts = []
     for name, query in sources:
         parts.append(f"""SELECT '{name}' AS name,
@@ -158,15 +161,15 @@ def apply_sql(expected_hash, recovery_id):
         )
         transitions.append(f"""WITH changed AS (
           UPDATE public.campaign_runs SET state='{target}' {ending}
-          WHERE state IN ({literals(old_states)}) RETURNING id)
-          INSERT INTO public.execution_steps (id,created_at,run_id,state,message)
-          SELECT gen_random_uuid()::text,now(),id,'{target}','{REASON}' FROM changed;""")
+          WHERE state IN ({literals(old_states)}) RETURNING id,workspace_id)
+          INSERT INTO public.execution_steps (id,created_at,run_id,state,message,workspace_id)
+          SELECT gen_random_uuid()::text,now(),id,'{target}','{REASON}',workspace_id FROM changed;""")
         test_ending = ", ended_at=COALESCE(ended_at,now())" if target == State.CANCELLED else ""
         transitions.append(f"""WITH changed AS (
           UPDATE public.test_executions SET state='{target}' {test_ending}
-          WHERE state IN ({literals(old_states)}) RETURNING id,run_id)
-          INSERT INTO public.execution_steps (id,created_at,run_id,execution_id,state,message)
-          SELECT gen_random_uuid()::text,now(),run_id,id,'{target}','{REASON}' FROM changed;""")
+          WHERE state IN ({literals(old_states)}) RETURNING id,run_id,workspace_id)
+          INSERT INTO public.execution_steps (id,created_at,run_id,execution_id,state,message,workspace_id)
+          SELECT gen_random_uuid()::text,now(),run_id,id,'{target}','{REASON}',workspace_id FROM changed;""")
     before = projected_rows("SELECT name,row FROM recovery_original")
     after = projected_rows(all_rows_sql())
     return f"""BEGIN;

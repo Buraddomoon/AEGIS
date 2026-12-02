@@ -7,9 +7,9 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import func, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
-from aegis import linux_labs, scheduled_reports, services
+from aegis import linux_labs, scheduled_reports, services, workspace_db
 from aegis.config import require_normal_operation, settings
 from aegis.db import session_factory
 from aegis.domain.states import TERMINAL
@@ -65,6 +65,19 @@ def real_scope_allowed(scope: dict) -> bool:
     )
 
 
+def global_count(db: Session, states: tuple[str, ...]) -> int:
+    # This count runs under the installation-wide scheduling lock. Use the
+    # same connection and restore the selected scope before any domain query.
+    query = select(func.count()).select_from(Schedule).where(Schedule.state.in_(states))
+    if not workspace_db.installed(db):
+        return db.scalar(query)
+    connection = db.connection()
+    connection.execute(workspace_db.SET_SCOPE, {"workspace": workspace_db.SYSTEM})
+    count = connection.scalar(query)
+    connection.execute(workspace_db.SET_SCOPE, {"workspace": workspace_db.current(db)})
+    return count
+
+
 def create(db: Session, data: ScheduleCreate, actor: User) -> Schedule:
     instant = now()
     if not instant <= data.starts_at <= instant + timedelta(days=30):
@@ -73,9 +86,7 @@ def create(db: Session, data: ScheduleCreate, actor: User) -> Schedule:
         raise HTTPException(422, "Validade máxima: 90 dias a partir da criação.")
     # Serialize global capacity checks, never acquired by worker or pause paths.
     db.execute(text("SELECT pg_advisory_xact_lock(16490871)"))
-    count = db.scalar(
-        select(func.count()).select_from(Schedule).where(Schedule.state.in_(OPEN_STATES))
-    )
+    count = global_count(db, OPEN_STATES)
     if count >= 64:
         raise HTTPException(409, "Limite global de 64 agendamentos abertos atingido.")
     campaign = services.get_or_404(db, Campaign, data.campaign_id)
@@ -144,13 +155,10 @@ def identities_valid(db: Session, item: Schedule, grant: ScheduleAuthorization) 
     creator = people.get(item.created_by)
     approver = people.get(grant.approved_by)
     return bool(
-        creator
-        and creator.active
-        and creator.role in ("administrator", "operator")
-        and approver
-        and approver.active
-        and approver.role == "administrator"
-        and (item.scope.get("mode") == "demo" or approver.id != creator.id)
+        workspace_db.role(db, creator, workspace_db.current(db), lock=True)
+        in ("administrator", "operator")
+        and workspace_db.role(db, approver, workspace_db.current(db), lock=True) == "administrator"
+        and (item.scope.get("mode") == "demo" or grant.approved_by != item.created_by)
     )
 
 
@@ -165,7 +173,7 @@ def approve(
         raise HTTPException(409, "Agendamento não permite aprovação ou sua validade acabou.")
     if not secrets.compare_digest(item.plan_hash, confirmed_hash) or not fresh_scope(db, item):
         raise HTTPException(409, "Plano ou escopo mudou; crie novo agendamento.")
-    count = db.scalar(select(func.count()).select_from(Schedule).where(Schedule.state == "ACTIVE"))
+    count = global_count(db, ("ACTIVE",))
     if count >= 16:
         raise HTTPException(409, "Limite global de 16 agendamentos ativos atingido.")
     grant = ScheduleAuthorization(
@@ -263,7 +271,8 @@ def dispatch_one(at: datetime | None = None) -> bool:
     require_normal_operation()
     instant = at or now()
     with session_factory()() as db:
-        item = db.scalar(
+        scoped = workspace_db.scan(db)
+        query = (
             select(Schedule)
             .where(
                 ((Schedule.state == "ACTIVE") & (Schedule.next_due_at <= instant))
@@ -276,8 +285,11 @@ def dispatch_one(at: datetime | None = None) -> bool:
             .with_for_update(skip_locked=True)
             .limit(1)
         )
+        item = db.scalar(query.options(undefer(Schedule.workspace_id)) if scoped else query)
         if not item:
             return False
+        if scoped:
+            workspace_db.scope(db, item.workspace_id)
         grant = db.scalar(
             select(ScheduleAuthorization).where(
                 ScheduleAuthorization.schedule_id == item.id,

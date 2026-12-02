@@ -26,7 +26,7 @@ from aegis.models import (
 )
 from aegis.services import move, request_run
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 
 def create_report_fixture(db: Session) -> dict:
@@ -154,5 +154,9 @@ def create_report_fixture(db: Session) -> dict:
 def report_rows(db: Session) -> dict:
     return {
         item.id: {column.key: getattr(item, column.key) for column in item.__table__.columns}
-        for item in db.scalars(select(ScheduledReport).order_by(ScheduledReport.id))
+        for item in db.scalars(
+            select(ScheduledReport)
+            .options(undefer(ScheduledReport.workspace_id))
+            .order_by(ScheduledReport.id)
+        )
     }

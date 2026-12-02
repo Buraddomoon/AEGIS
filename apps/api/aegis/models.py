@@ -68,7 +68,10 @@ class WorkspaceOwned:
     __mapper_args__ = {"eager_defaults": False}
     workspace_id: Mapped[str] = mapped_column(
         ForeignKey("workspaces.id"),
-        server_default=LEGACY_WORKSPACE_ID,
+        server_default=text(
+            "COALESCE(NULLIF(current_setting('aegis.workspace_id', true), ''), "
+            f"'{LEGACY_WORKSPACE_ID}')"
+        ),
         index=True,
         deferred=True,
         deferred_raiseload=True,
