@@ -6,6 +6,10 @@ Nova importação do mesmo UUID cria versão imutável; conteúdo idêntico é i
 
 Sintaxe válida não comprova semântica, cobertura ou compatibilidade Wazuh. Validação de consulta no índice exige prova num laboratório autorizado, independente da geração offline. Associação revisada regra/teste é operacional como metadado de planejamento, com versões fixas, retirada e histórico. [Operação e API](../operations/rule-test-reviews.md). Análise estática parcial está disponível abaixo; semântica no índice e implantação continuam em entregas próprias.
 
+A preparação da #90 fixa um pacote offline para uma única regra escrita em XML
+nativo do Wazuh. A validade no motor, a implantação e o rollback dependem de um
+Manager descartável revisado e de autorização específica. [Contrato da regra de laboratório](../operations/wazuh-rule-deployment.md).
+
 ## Gate físico de consulta — #87
 
 `integrations/sigma_index.py` acrescenta o perfil `aegis-marker-keyword/1`.

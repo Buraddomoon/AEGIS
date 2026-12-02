@@ -15,6 +15,10 @@ Aprovação referencia uma solicitação, hash do escopo, aprovador, expiração
 
 Demo permite que um administrador solicite e aprove sua própria simulação, para instalação local mínima. Linux exige administrador ativo diferente do solicitante ativo e confirm_real_execution=true. Registro de binding, revisão de isolamento, preflight mTLS vigente e autorização administrativa do laboratório também são obrigatórios; worker revalida usuários/allowlist/identidade/configuração antes do efeito. Não há execução real habilitada por uma simples variável de ambiente.
 
+O contrato offline da #90 exige administrador ativo diferente do solicitante,
+confirmação explícita do hash do pacote e referência à sua validação oficial.
+A janela máxima é de 15 minutos. O destino, a evidência e as contas são
+revalidados antes de qualquer uso futuro da aprovação. [Revisão da regra Wazuh de laboratório](../operations/wazuh-rule-deployment.md).
 
 ## Contas, senhas e sessões — #24
 
