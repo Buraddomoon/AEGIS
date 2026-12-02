@@ -90,9 +90,51 @@ integral `npm audit --audit-level=high` falhou pelo advisory
 [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
 O `ws@8.22.0` vem do `puppeteer-core@25.15.0` de desenvolvimento e já consta
 no lock da base `0e6c7d1`. A verificação complementar com `--omit=dev` apontou
-zero achados. O gate integral continua aplicável e bloqueia o aceite conjunto
-da #30. A atualização de dependências está fora do escopo desta sessão.
+zero achados. O resultado da auditoria integral bloqueou o aceite conjunto
+da #30 naquela rodada.
 
 O [workflow anterior](https://github.com/Buraddomoon/AEGIS/actions/runs/46906899665)
 já tinha registrado a mesma falha da auditoria Web. Foi cancelado pela
 concorrência da CI após a publicação da revisão final.
+
+## Correção da dependência e nova validação
+
+A retomada autorizada atualizou a única cópia de desenvolvimento de
+`ws@8.22.0` para `8.23.1` em `9dbeb66`
+(`fix(web): update transitive ws to 8.23.1`). O Puppeteer `25.15.0` declara
+a faixa `^8.22.0`, que aceita a revisão instalada. A atualização
+alterou somente versão, tarball e integridade no lockfile.
+[Advisory](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) ·
+[Release de `ws@8.23.1`](https://github.com/websockets/ws/releases/tag/8.23.1)
+
+| Arquivo | SHA-256 |
+|---|---|
+| Lockfile anterior do commit `29acd02` | `1d33bc1d80a1c92554ac38e3dcdad4aef9f7a0959097e387c1a3d8ad42334588` |
+| Lockfile corrigido do commit `9dbeb66` | `7b005810123772970fb87c27045735efeb1205d1ed2d055316f6fa75a6fc030a` |
+
+A instalação limpa com `npm ci` e a inspeção `npm ls ws --all` confirmaram
+`puppeteer-core@25.15.0 → ws@8.23.1`. A auditoria integral
+`npm audit --audit-level=high` encontrou zero vulnerabilidades. Passaram
+lint, formatação, 190 testes React, 21 verificações glob e build. Os cinco
+arquivos do bundle gerado eram idênticos byte a byte aos da imagem do
+ensaio anterior.
+
+O novo ensaio Firefox usou o Puppeteer instalado com o lockfile corrigido
+e a imagem Demo descartável já verificada. Houve um único claim para quatro
+testes sintéticos e oito leituras concorrentes bem-sucedidas. A reserva por
+falha de limpeza foi preservada, Redis e PostgreSQL voltaram a responder e
+o relatório permaneceu idêntico após a retomada. O navegador registrou zero
+erros JavaScript. O ensaio encerrou sem containers, volumes ou rede próprios
+remanescentes. O resultado bruto sanitizado
+`artifacts/validation/issue-30-ws-8.23.1-firefox.json` foi retido no
+armazenamento local de evidências, com SHA-256
+`5b8c6c2db39876353035d97227b89514bb6b53264726c1f84d0e390600655646`.
+
+O [workflow integral de `9dbeb66`](https://github.com/Buraddomoon/AEGIS/actions/runs/46912498349)
+concluiu com sucesso. As quatro partições Python tiveram 1.016, 1.096, 1.113
+e 1.124 testes aprovados, respectivamente, para um total de 4.349 e nove skips.
+O [job Web](https://github.com/Buraddomoon/AEGIS/actions/runs/46912498349/job/143571418434)
+passou lint, formatação, 190 testes React, 21 verificações glob, build e
+auditoria integral com zero vulnerabilidades. Com esse resultado e as três
+subissues fechadas, o aceite conjunto da #30 foi concluído. A correção foi
+publicada na fonte e verificada com instalação limpa, CI e Demo descartável.
