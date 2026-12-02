@@ -98,3 +98,6 @@ Os dois contêineres de teste foram removidos. Na primeira execução, 114 teste
 passaram e 23 pararam na preparação por falha de autenticação no PostgreSQL
 local. O ambiente descartável permitiu repetir a mesma seleção integralmente.
 Lint e formatação passaram nessa etapa inicial.
+
+O ensaio autorizado posterior confirmou a validação oficial, uma aplicação, um
+alerta da regra candidata e rollback verificado. [Provas e limites do aceite #18](../evidence/wazuh-rule-deployment-2026-12-02/README.md).
