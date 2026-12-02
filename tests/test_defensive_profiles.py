@@ -102,6 +102,16 @@ def test_profile_cannot_bypass_destination_policy(profile_registry, ip):
         descriptor(entry["id"])
 
 
+@pytest.mark.parametrize("section", ["profile", "policy"])
+def test_profile_rejects_disabling_tls_verification(profile_registry, section):
+    path, entry = profile_registry
+    target = entry if section == "profile" else entry["policy"]
+    target["verify"] = False
+    save(path, entry)
+    with pytest.raises(ValueError):
+        descriptor(entry["id"])
+
+
 def test_duplicate_profile_ids_and_json_keys_rejected(profile_registry):
     path, entry = profile_registry
     path.write_text(json.dumps({"format": "aegis-defensive-profiles/1", "entries": [entry, entry]}))

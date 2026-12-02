@@ -1,0 +1,53 @@
+services:
+  migrate:
+    environment: &tls-env
+      PUBLIC_ORIGIN: https://aegis.localhost:18784
+      SECURE_COOKIES: "true"
+      WAZUH_URL: ""
+      WAZUH_ALLOWED_IP: ""
+      WAZUH_USERNAME: ""
+      WAZUH_PASSWORD: ""
+      WAZUH_CA_BUNDLE: ""
+      WAZUH_COLLECTION_CONFIG: ""
+      DEFENSIVE_PROFILES: ""
+  api:
+    environment: *tls-env
+    ports: !reset []
+    command: [uvicorn, aegis.main:app, --host, 0.0.0.0, --port, '8080', --no-proxy-headers, --no-access-log]
+  worker:
+    environment: *tls-env
+  proxy:
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    user: "${AEGIS_TLS_UID:?Set certificate reader UID}:${AEGIS_TLS_GID:?Set certificate reader GID}"
+    entrypoint: [nginx, -c, /etc/nginx/aegis.conf, -g, 'daemon off;']
+    ports: ['127.0.0.1:18784:8443']
+    networks: [ingress]
+    volumes:
+      - type: bind
+        source: ./infra/nginx-tls.conf
+        target: /etc/nginx/aegis.conf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${AEGIS_TLS_CERT:?Set TLS certificate path}
+        target: /run/aegis-tls/cert.pem
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${AEGIS_TLS_KEY:?Set TLS private key path}
+        target: /run/aegis-tls/key.pem
+        read_only: true
+        bind: {create_host_path: false}
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -T, '3', -O, /dev/null, 'http://127.0.0.1:8081/ready']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    read_only: true
+    tmpfs: [/tmp:size=16m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    restart: unless-stopped

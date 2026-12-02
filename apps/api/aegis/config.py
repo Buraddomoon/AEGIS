@@ -2,12 +2,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import AnyHttpUrl, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", env_ignore_empty=True, hide_input_in_errors=True
+    )
     database_url: str = "postgresql+psycopg://aegis@localhost:18782/aegis"
     redis_url: str = "redis://localhost:18783/0"
     public_origin: str = "http://localhost:18780"
@@ -33,6 +35,23 @@ class Settings(BaseSettings):
     recovery_access_token: SecretStr | None = Field(default=None, repr=False)
     recovery_reconciliation_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     recovery_reconciliation_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+    @model_validator(mode="after")
+    def validate_browser_origin(self) -> "Settings":
+        origin = AnyHttpUrl(self.public_origin)
+        if (
+            "*" in self.public_origin
+            or origin.path != "/"
+            or origin.query is not None
+            or origin.fragment is not None
+            or origin.username is not None
+            or origin.password is not None
+            or str(origin).removesuffix("/") != self.public_origin
+        ):
+            raise ValueError("PUBLIC_ORIGIN must be one exact HTTP(S) origin")
+        if self.secure_cookies != (origin.scheme == "https"):
+            raise ValueError("SECURE_COOKIES must be enabled for HTTPS and disabled for HTTP")
+        return self
 
 
 @lru_cache
