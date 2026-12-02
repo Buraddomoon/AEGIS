@@ -62,3 +62,19 @@ em memória; a identidade também é consultada a cada30s e ao recuperar o foco.
 Mudança própria de senha/papel/situação ou revogação própria retorna ao login.
 A manutenção não implica implantação, alteração de contas humanas do Demo ou
 autorização de operação Linux/Wazuh.
+
+## Propriedade relacional — #125
+
+A revisão Alembic `1f64a7d88c20` atribui os registros preexistentes ao
+Workspace legado e copia os papéis das contas para associações locais.
+A coluna obrigatória preserva os IDs, payloads, hashes e documentos congelados.
+Chaves estrangeiras compostas exigem o mesmo workspace nos vínculos entre
+laboratórios, ativos, campanhas, escopos persistidos nas execuções, aprovações,
+trabalhos, evidências, regras e relatórios. As versões de regras e os ativos
+também continuam sujeitos às restrições compostas de regra e laboratório.
+A propriedade é imutável. Contas, sessões e catálogos oficiais de referência
+permanecem compartilhados. Um downgrade é recusado com workspaces adicionais.
+
+O provisionamento de outro workspace depende da autorização de API e worker
+da #126. A migração é explícita e deve ser verificada em uma cópia antes de
+qualquer implantação.

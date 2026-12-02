@@ -32,7 +32,9 @@ from aegis.services import get_or_404
 def record(entity) -> dict:
     # Never use on User or LoginSession: explicit DTOs omit credential material.
     return {
-        column.key: getattr(entity, column.key) for column in inspect(entity).mapper.column_attrs
+        column.key: getattr(entity, column.key)
+        for column in inspect(entity).mapper.column_attrs
+        if column.key != "workspace_id"
     }
 
 

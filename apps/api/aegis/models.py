@@ -20,6 +20,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from aegis.db import Base
 
+LEGACY_WORKSPACE_ID = "00000000-0000-0000-0000-000000000001"
+
 
 def now() -> datetime:
     return datetime.now(UTC)
@@ -45,6 +47,34 @@ class User(Entity, Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class Workspace(Entity, Base):
+    __tablename__ = "workspaces"
+    name: Mapped[str] = mapped_column(String(120), unique=True)
+
+
+class WorkspaceMembership(Base):
+    __tablename__ = "workspace_memberships"
+    __table_args__ = (
+        CheckConstraint("role in ('administrator','operator','viewer')", name="role"),
+    )
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True, index=True)
+    role: Mapped[str] = mapped_column(String(20))
+
+
+class WorkspaceOwned:
+    # The additive column is deliberately absent from legacy report projections
+    # and from the selected columns of offline readers of older Lab schemas.
+    __mapper_args__ = {"eager_defaults": False}
+    workspace_id: Mapped[str] = mapped_column(
+        ForeignKey("workspaces.id"),
+        server_default=LEGACY_WORKSPACE_ID,
+        index=True,
+        deferred=True,
+        deferred_raiseload=True,
+    )
+
+
 class LoginSession(Base):
     __tablename__ = "sessions"
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -53,9 +83,10 @@ class LoginSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
-class Laboratory(Entity, Base):
+class Laboratory(Entity, WorkspaceOwned, Base):
     __tablename__ = "laboratories"
-    name: Mapped[str] = mapped_column(String(120), unique=True)
+    __table_args__ = (UniqueConstraint("workspace_id", "name"),)
+    name: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(String(20), default="demo")
     authorized: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -65,7 +96,7 @@ class Laboratory(Entity, Base):
     active_run_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 
-class Asset(Entity, Base):
+class Asset(Entity, WorkspaceOwned, Base):
     __tablename__ = "assets"
     __table_args__ = (UniqueConstraint("id", "laboratory_id", name="uq_assets_id_laboratory_id"),)
     laboratory_id: Mapped[str] = mapped_column(ForeignKey("laboratories.id"), index=True)
@@ -155,7 +186,7 @@ class TestDefinition(Base):
     execution_kind: Mapped[str] = mapped_column(String(20), default="demo")
 
 
-class LinuxLabBinding(Base):
+class LinuxLabBinding(WorkspaceOwned, Base):
     __tablename__ = "linux_lab_bindings"
     # Legacy journal/rotation readers must not require the additive registry column.
     registry_id: Mapped[str | None] = mapped_column(
@@ -168,7 +199,7 @@ class LinuxLabBinding(Base):
     isolation_review: Mapped[str] = mapped_column(Text)
 
 
-class LabVerification(Entity, Base):
+class LabVerification(Entity, WorkspaceOwned, Base):
     __tablename__ = "lab_verifications"
     laboratory_id: Mapped[str] = mapped_column(ForeignKey("laboratories.id"), index=True)
     checked_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
@@ -179,7 +210,7 @@ class LabVerification(Entity, Base):
     reason: Mapped[str] = mapped_column(Text)
 
 
-class Campaign(Entity, Base):
+class Campaign(Entity, WorkspaceOwned, Base):
     __tablename__ = "campaigns"
     __table_args__ = (
         ForeignKeyConstraint(
@@ -195,15 +226,15 @@ class Campaign(Entity, Base):
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
 
 
-class CampaignTest(Base):
+class CampaignTest(WorkspaceOwned, Base):
     __tablename__ = "campaign_tests"
     campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), primary_key=True)
     test_id: Mapped[str] = mapped_column(ForeignKey("test_definitions.id"), primary_key=True)
 
 
-class CampaignRun(Entity, Base):
+class CampaignRun(Entity, WorkspaceOwned, Base):
     __tablename__ = "campaign_runs"
-    __table_args__ = (UniqueConstraint("requested_by", "idempotency_key"),)
+    __table_args__ = (UniqueConstraint("workspace_id", "requested_by", "idempotency_key"),)
     campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
     laboratory_id: Mapped[str] = mapped_column(ForeignKey("laboratories.id"), index=True)
     requested_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
@@ -223,7 +254,7 @@ class CampaignRun(Entity, Base):
     error: Mapped[str | None] = mapped_column(Text)
 
 
-class Approval(Entity, Base):
+class Approval(Entity, WorkspaceOwned, Base):
     __tablename__ = "approvals"
     run_id: Mapped[str] = mapped_column(ForeignKey("campaign_runs.id"), unique=True)
     approved_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
@@ -237,7 +268,7 @@ class Approval(Entity, Base):
     __table_args__ = (CheckConstraint("max_duration_seconds between 10 and 300", name="duration"),)
 
 
-class TestExecution(Entity, Base):
+class TestExecution(Entity, WorkspaceOwned, Base):
     __tablename__ = "test_executions"
     run_id: Mapped[str] = mapped_column(ForeignKey("campaign_runs.id"), index=True)
     test_id: Mapped[str] = mapped_column(ForeignKey("test_definitions.id"))
@@ -251,7 +282,7 @@ class TestExecution(Entity, Base):
     __table_args__ = (UniqueConstraint("run_id", "test_id"),)
 
 
-class RunnerDispatch(Entity, Base):
+class RunnerDispatch(Entity, WorkspaceOwned, Base):
     __tablename__ = "runner_dispatches"
     execution_id: Mapped[str] = mapped_column(ForeignKey("test_executions.id"), unique=True)
     spec: Mapped[dict] = mapped_column(JSONB)
@@ -259,21 +290,21 @@ class RunnerDispatch(Entity, Base):
     generation: Mapped[str | None] = mapped_column(String(36))
 
 
-class RunnerReceipt(Entity, Base):
+class RunnerReceipt(Entity, WorkspaceOwned, Base):
     __tablename__ = "runner_receipts"
     execution_id: Mapped[str] = mapped_column(ForeignKey("test_executions.id"), unique=True)
     content: Mapped[dict] = mapped_column(JSONB)
     sha256: Mapped[str] = mapped_column(String(64))
 
 
-class RunnerCleanup(Entity, Base):
+class RunnerCleanup(Entity, WorkspaceOwned, Base):
     __tablename__ = "runner_cleanups"
     execution_id: Mapped[str] = mapped_column(ForeignKey("test_executions.id"), unique=True)
     content: Mapped[dict] = mapped_column(JSONB)
     sha256: Mapped[str] = mapped_column(String(64))
 
 
-class ExecutionStep(Entity, Base):
+class ExecutionStep(Entity, WorkspaceOwned, Base):
     __tablename__ = "execution_steps"
     run_id: Mapped[str] = mapped_column(ForeignKey("campaign_runs.id"), index=True)
     execution_id: Mapped[str | None] = mapped_column(ForeignKey("test_executions.id"), index=True)
@@ -281,7 +312,7 @@ class ExecutionStep(Entity, Base):
     message: Mapped[str] = mapped_column(Text)
 
 
-class TelemetryEvent(Entity, Base):
+class TelemetryEvent(Entity, WorkspaceOwned, Base):
     __tablename__ = "telemetry_events"
     execution_id: Mapped[str] = mapped_column(ForeignKey("test_executions.id"), index=True)
     source_id: Mapped[str] = mapped_column(String(180))
@@ -295,7 +326,7 @@ class TelemetryEvent(Entity, Base):
     __table_args__ = (UniqueConstraint("execution_id", "source", "source_id"),)
 
 
-class ValidationResult(Entity, Base):
+class ValidationResult(Entity, WorkspaceOwned, Base):
     __tablename__ = "validation_results"
     execution_id: Mapped[str] = mapped_column(ForeignKey("test_executions.id"), unique=True)
     outcome: Mapped[str] = mapped_column(String(40), index=True)
@@ -307,7 +338,7 @@ class ValidationResult(Entity, Base):
     alerts_available: Mapped[bool] = mapped_column(Boolean)
 
 
-class DetectionEvidence(Entity, Base):
+class DetectionEvidence(Entity, WorkspaceOwned, Base):
     __tablename__ = "detection_evidence"
     result_id: Mapped[str] = mapped_column(ForeignKey("validation_results.id"), index=True)
     event_id: Mapped[str] = mapped_column(ForeignKey("telemetry_events.id"))
@@ -315,14 +346,15 @@ class DetectionEvidence(Entity, Base):
     __table_args__ = (UniqueConstraint("result_id", "event_id"),)
 
 
-class DetectionRule(Entity, Base):
+class DetectionRule(Entity, WorkspaceOwned, Base):
     __tablename__ = "detection_rules"
     title: Mapped[str] = mapped_column(String(240))
-    sigma_id: Mapped[str] = mapped_column(String(36), unique=True)
+    __table_args__ = (UniqueConstraint("workspace_id", "sigma_id"),)
+    sigma_id: Mapped[str] = mapped_column(String(36))
     latest_version: Mapped[int] = mapped_column(Integer, default=1)
 
 
-class RuleVersion(Entity, Base):
+class RuleVersion(Entity, WorkspaceOwned, Base):
     __tablename__ = "rule_versions"
     rule_id: Mapped[str] = mapped_column(ForeignKey("detection_rules.id"), index=True)
     version: Mapped[int] = mapped_column(Integer)
@@ -336,7 +368,7 @@ class RuleVersion(Entity, Base):
     )
 
 
-class RuleTestLink(Entity, Base):
+class RuleTestLink(Entity, WorkspaceOwned, Base):
     __tablename__ = "rule_test_links"
     __table_args__ = (
         ForeignKeyConstraint(
@@ -367,7 +399,7 @@ class RuleTestLink(Entity, Base):
     retired_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
 
 
-class AuditEvent(Entity, Base):
+class AuditEvent(Entity, WorkspaceOwned, Base):
     __tablename__ = "audit_events"
     actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True)
     action: Mapped[str] = mapped_column(String(80), index=True)
@@ -375,7 +407,7 @@ class AuditEvent(Entity, Base):
     details: Mapped[dict] = mapped_column(JSONB, default=dict)
 
 
-class Schedule(Entity, Base):
+class Schedule(Entity, WorkspaceOwned, Base):
     __tablename__ = "schedules"
     __table_args__ = (
         CheckConstraint("interval_seconds between 60 and 2592000", name="schedule_interval"),
@@ -406,7 +438,7 @@ class Schedule(Entity, Base):
     reason: Mapped[str | None] = mapped_column(Text)
 
 
-class ScheduleAuthorization(Entity, Base):
+class ScheduleAuthorization(Entity, WorkspaceOwned, Base):
     __tablename__ = "schedule_authorizations"
     schedule_id: Mapped[str] = mapped_column(ForeignKey("schedules.id"), index=True)
     approved_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
@@ -423,7 +455,7 @@ class ScheduleAuthorization(Entity, Base):
     )
 
 
-class ScheduleOccurrence(Entity, Base):
+class ScheduleOccurrence(Entity, WorkspaceOwned, Base):
     __tablename__ = "schedule_occurrences"
     schedule_id: Mapped[str] = mapped_column(ForeignKey("schedules.id"), index=True)
     authorization_id: Mapped[str] = mapped_column(ForeignKey("schedule_authorizations.id"))
@@ -440,7 +472,7 @@ class ScheduleOccurrence(Entity, Base):
     )
 
 
-class ScheduledReport(Entity, Base):
+class ScheduledReport(Entity, WorkspaceOwned, Base):
     __tablename__ = "scheduled_reports"
     schedule_id: Mapped[str] = mapped_column(ForeignKey("schedules.id"), index=True)
     authorization_id: Mapped[str] = mapped_column(ForeignKey("schedule_authorizations.id"))
@@ -487,7 +519,7 @@ class ScheduledReport(Entity, Base):
 Index("ix_runs_state_created", CampaignRun.state, CampaignRun.created_at)
 
 
-class WazuhBinding(Entity, Base):
+class WazuhBinding(Entity, WorkspaceOwned, Base):
     __tablename__ = "wazuh_bindings"
     laboratory_id: Mapped[str] = mapped_column(ForeignKey("laboratories.id"), unique=True)
     asset_id: Mapped[str] = mapped_column(ForeignKey("assets.id"), unique=True)
@@ -499,7 +531,7 @@ class WazuhBinding(Entity, Base):
     review: Mapped[str] = mapped_column(Text)
 
 
-class TelemetryCollection(Entity, Base):
+class TelemetryCollection(Entity, WorkspaceOwned, Base):
     __tablename__ = "telemetry_collections"
     __table_args__ = (CheckConstraint("attempts >= 0", name="collection_attempts"),)
     execution_id: Mapped[str] = mapped_column(ForeignKey("test_executions.id"), unique=True)
@@ -516,10 +548,10 @@ class TelemetryCollection(Entity, Base):
     reason: Mapped[str] = mapped_column(Text)
 
 
-class AtomicDocument(Entity, Base):
+class AtomicDocument(Entity, WorkspaceOwned, Base):
     __tablename__ = "atomic_documents"
     __table_args__ = (
-        UniqueConstraint("source_commit", "technique_id"),
+        UniqueConstraint("workspace_id", "source_commit", "technique_id"),
         CheckConstraint("source_commit ~ '^[a-f0-9]{40}$'", name="atomic_commit"),
         CheckConstraint("source_sha256 ~ '^[a-f0-9]{64}$'", name="atomic_hash"),
         CheckConstraint("technique_id ~ '^T[0-9]{4}(\\.[0-9]{3})?$'", name="atomic_technique"),
@@ -530,7 +562,7 @@ class AtomicDocument(Entity, Base):
     imported_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
 
 
-class AtomicEntry(Entity, Base):
+class AtomicEntry(Entity, WorkspaceOwned, Base):
     __tablename__ = "atomic_entries"
     __table_args__ = (UniqueConstraint("document_id", "guid"),)
     document_id: Mapped[str] = mapped_column(ForeignKey("atomic_documents.id"), index=True)
@@ -540,7 +572,7 @@ class AtomicEntry(Entity, Base):
     metadata_projection: Mapped[dict] = mapped_column(JSONB)
 
 
-class AtomicReview(Entity, Base):
+class AtomicReview(Entity, WorkspaceOwned, Base):
     __tablename__ = "atomic_reviews"
     __table_args__ = (
         CheckConstraint("decision in ('reviewed','rejected')", name="atomic_review_decision"),
@@ -553,3 +585,36 @@ class AtomicReview(Entity, Base):
     decision: Mapped[str] = mapped_column(String(16))
     note: Mapped[str] = mapped_column(Text)
     reviewed_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+
+
+def _workspace_foreign_keys() -> None:
+    # Every relational child/parent pair that is workspace-owned must match
+    # the workspace as well as the parent's ID. Global catalogs and actors
+    # retain their existing foreign keys.
+    tables = Base.metadata.tables
+    owned = {table.name for table in tables.values() if "workspace_id" in table.c}
+    owned.remove("workspace_memberships")
+    targets = set()
+    for name in sorted(owned):
+        table = tables[name]
+        for key in sorted(table.foreign_keys, key=lambda key: key.target_fullname):
+            target_name, target_column = key.target_fullname.split(".")
+            if target_name not in owned or target_column not in {"id", "laboratory_id"}:
+                continue
+            if len(key.constraint.elements) != 1:
+                continue
+            targets.add((target_name, target_column))
+            table.append_constraint(
+                ForeignKeyConstraint(
+                    ["workspace_id", key.parent.name],
+                    [f"{target_name}.workspace_id", key.target_fullname],
+                    name=f"fk_{name}_{key.parent.name}_workspace",
+                )
+            )
+    for name, column in sorted(targets):
+        tables[name].append_constraint(
+            UniqueConstraint("workspace_id", column, name=f"uq_{name}_{column}_workspace")
+        )
+
+
+_workspace_foreign_keys()

@@ -3,7 +3,7 @@ import uuid
 import aegis.db as database
 import pytest
 from aegis.config import settings
-from aegis.models import User
+from aegis.models import LEGACY_WORKSPACE_ID, User, Workspace
 from aegis.security import hasher, redis_client
 from aegis.seed import seed
 from alembic import command
@@ -56,6 +56,7 @@ def db_ready(pg_engine):
     if keys:
         client.delete(*keys)
     with database.session_factory()() as db:
+        db.add(Workspace(id=LEGACY_WORKSPACE_ID, name="Workspace legado"))
         seed(db)
         for role in ["administrator", "operator", "viewer"]:
             db.add(
