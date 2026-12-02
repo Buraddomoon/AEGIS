@@ -49,3 +49,23 @@ locais, sem sondar fontes externas, enviar notificações ou alterar reservas.
 
 Os sinais descrevem condições operacionais e dados ausentes. Os relatórios de
 execução conservam os vereditos e evidências defensivas ou sintéticas originais.
+
+### Reproduzir falhas no Demo descartável
+
+Com Docker, Firefox e as dependências Web do repositório, construa uma imagem
+com etiqueta dedicada. O ensaio usa as imagens locais `postgres:17-alpine` e
+`redis:8-alpine`.
+
+```bash
+aegis_observability_image="aegis-observability-review:$(git rev-parse --short HEAD)"
+docker build --tag "$aegis_observability_image" .
+node apps/web/operational-diagnostics-assay.mjs "$aegis_observability_image"
+```
+
+O [ensaio](../../apps/web/operational-diagnostics-assay.mjs) cria uma rede e um
+banco próprios, inicializa as contas efêmeras e oferece a API só em loopback.
+Ele encerra o worker, aguarda o aviso da fila, inicia dois workers concorrentes,
+simula falha de limpeza no adaptador Demo, interrompe Redis e PostgreSQL e
+verifica a retomada, a reserva e o relatório. O resumo e as capturas ficam no
+diretório privado `.local/aegis30-*/`. O script remove apenas os containers,
+volumes e rede que criou. Execute-o fora de um laboratório real.
