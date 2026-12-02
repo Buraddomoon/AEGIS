@@ -6,6 +6,7 @@ Ativos: senhas/sessões, aprovações, identidade do laboratório, integridade d
 |---|---|---|
 | Sequestro/força bruta de sessão | token opaco aleatório por hash, expiração, Argon2id, limites Redis e cookie HttpOnly/SameSite | Sem MFA; HTTP é somente loopback |
 | CSRF/escalada de privilégio | header login não simples, origem exata, CSRF vinculado à sessão, RBAC backend | Workspace único, sem tenant/ABAC |
+| Host e encaminhamento forjados | O perfil TLS em loopback exige SNI e autoridade fixos, remove cabeçalhos de encaminhamento e desabilita sua interpretação no Uvicorn. Cookies Secure e HSTS no host TLS | A API vê o proxy como um único cliente para o limite por IP. A fronteira do destino externo ainda exige revisão |
 | Execução arbitrária | API não aceita comandos; padrão Demo, Linux opt-in admite somente programa fixo revisado | Não é sandbox para código arbitrário; novos testes exigem revisão/escopo |
 | SSRF/rebinding | destino somente ambiente administrativo, HTTPS, IP fixado, SNI/Host preservados, sem redirect/proxy ambiente | Wazuh validado somente no laboratório4.14.9; não generalizar para outros ambientes |
 | Falso positivo de correlação | identidade completa, marcador, comportamento, regra e janela; indisponibilidade explícita | Instrumentação real precisa transportar marcadores confiáveis |
@@ -18,7 +19,7 @@ Ativos: senhas/sessões, aprovações, identidade do laboratório, integridade d
 
 Não há shell, montagem de Docker socket, payloads ofensivos ou execução de Atomic. Segredos via ambiente, sem persistência em auditoria. Pacotes são travados com hashes; CI identifica novos avisos. O aviso DiskCache herdado é analisado em `dependency-advisories.json`, com teste do caminho de execução; ativar cache/plugins invalida a análise.
 
-Antes de exposição externa: TLS e cookies Secure, proxy revisado, limites operacionais, gerenciamento/rotação de segredos, usuário de migração com menor privilégio, backups testados no ambiente, MFA/SSO se necessário e revisão independente. Esta versão não é declarada pronta para produção empresarial.
+O [perfil TLS](../operations/deployment-tls.md) documenta a fronteira local e as verificações do destino antes de exposição externa, incluindo limites, rotação de segredos, privilégios da migração, restauração e revisão independente.
 
 Revisão de16/11/2026, escopo Demo: [controles,181testes, auditoria e achados](../evidence/release-2026-11-16/SECURITY.md).
 A API do GitHub informou visibilidade pública, divergente da política local de

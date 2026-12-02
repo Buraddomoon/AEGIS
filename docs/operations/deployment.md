@@ -4,7 +4,7 @@
 
 Runtime é usuário UID 10001, filesystem read-only, /tmp temporário, cap_drop ALL e no-new-privileges. Não há montagem do socket Docker nem volumes do host na aplicação. Banco tem volume próprio. API/worker recebem credencial SQL runtime, distinta da credencial de migração; tabela de auditoria/evidências/versões tem privilégios append-only.
 
-`PUBLIC_ORIGIN` deve corresponder à origem exata do browser. Para HTTPS: configurar proxy/TLS fora do escopo da instalação local, `SECURE_COOKIES=true`, origem HTTPS e rede/headers de proxy revisados. Não habilitar confiança genérica em X-Forwarded-*; o comando padrão usa no-proxy-headers. CORS está fechado por padrão.
+`PUBLIC_ORIGIN` usa a origem que o navegador envia, com esquema, host e porta não padrão, sem barra final. A aplicação recusa origens com curingas e combinações HTTP/HTTPS incompatíveis com `SECURE_COOKIES`. CORS segue fechado. O [perfil TLS em loopback](deployment-tls.md) serve o Demo por HTTPS e inclui o roteiro de atualização e rollback.
 
 Health: `/api/v1/health/live` informa processo; `/api/v1/health/ready` verifica PostgreSQL/Redis. Estado de worker usa heartbeat Redis; jobs permanecem no PostgreSQL. `docker compose logs --tail=100 api worker` traz IDs de requests e erros locais, sem bodies/tokens. Observar disco, estado CLEANUP_FAILED e reservas pendentes.
 
