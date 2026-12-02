@@ -408,7 +408,12 @@ export default function App() {
               <Shield size={16} />
               <span>Console</span>
               <ChevronRight size={14} />
-              <strong>{title}</strong>
+              <div className="workspace-breadcrumb">
+                <span className="workspace-mobile-name" title={workspace.name}>
+                  {workspace.name}
+                </span>
+                <strong>{title}</strong>
+              </div>
             </div>
             <div className="topbar-actions">
               <button

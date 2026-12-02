@@ -476,6 +476,12 @@ summary {
 .breadcrumb > svg:first-of-type {
   color: var(--muted);
 }
+.workspace-breadcrumb {
+  min-width: 0;
+}
+.workspace-mobile-name {
+  display: none;
+}
 .demo-pill {
   display: flex;
   align-items: center;
@@ -2973,6 +2979,12 @@ td {
   .topbar {
     min-height: 64px;
     height: auto;
+  }
+  .workspace-mobile-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .dashboard-grid {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);

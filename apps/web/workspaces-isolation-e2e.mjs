@@ -130,6 +130,11 @@ try {
   await has(member, names[1])
   await absent(member, names[0])
   await absent(member, 'Nova campanha')
+  await member.waitForSelector('.workspace-mobile-name', { visible: true })
+  assert.match(
+    await member.$eval('.workspace-mobile-name', (element) => element.textContent),
+    /Segundo laboratório sintético/,
+  )
   await member.screenshot({ path: join(output, 'viewer-mobile.png') })
   stage = 'membership revocation'
   await button(admin, 'Remover viewer')
