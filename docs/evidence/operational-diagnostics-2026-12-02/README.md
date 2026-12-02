@@ -79,7 +79,12 @@ descartável. As operações Linux, Wazuh e SIEM ficaram fora do ensaio.
 
 ## Gate de CI
 
-O [job Web da fonte](https://github.com/Buraddomoon/AEGIS/actions/runs/46906899665/job/143551638760)
+O [workflow da revisão `fd60b23`](https://github.com/Buraddomoon/AEGIS/actions/runs/46908267575)
+terminou com as quatro partições Python aprovadas. Foram 4.349 testes aprovados
+e nove skips. As partições 0 a 3 tiveram 1.016, 1.096, 1.113 e 1.124 testes
+aprovados, respectivamente.
+
+O [job Web final](https://github.com/Buraddomoon/AEGIS/actions/runs/46908267575/job/143556559674)
 passou lint, formatação, 190 testes React, 21 testes glob e build. O comando
 integral `npm audit --audit-level=high` falhou pelo advisory
 [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
@@ -87,3 +92,7 @@ O `ws@8.22.0` vem do `puppeteer-core@25.15.0` de desenvolvimento e já consta
 no lock da base `0e6c7d1`. A verificação complementar com `--omit=dev` apontou
 zero achados. O gate integral continua aplicável e bloqueia o aceite conjunto
 da #30. A atualização de dependências está fora do escopo desta sessão.
+
+O [workflow anterior](https://github.com/Buraddomoon/AEGIS/actions/runs/46906899665)
+já tinha registrado a mesma falha da auditoria Web. Foi cancelado pela
+concorrência da CI após a publicação da revisão final.
