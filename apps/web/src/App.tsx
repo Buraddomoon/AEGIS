@@ -10,6 +10,7 @@ import {
   Search,
   FileChartColumn,
   FlaskConical,
+  Gauge,
   Grid2X2,
   Layers,
   LayoutDashboard,
@@ -28,6 +29,7 @@ import { Catalog, TestLibrary } from './Catalog'
 import { Campaigns, Executions, ExecutionDetail, CoveragePage, Reports } from './Operations'
 import { Laboratories, Rules, Settings } from './Management'
 import { Scheduling } from './Scheduling'
+import OperationalDiagnostics from './OperationalDiagnostics'
 
 import Overview from './Overview'
 import Login from './Login'
@@ -49,6 +51,7 @@ const navigation = [
       { id: 'campaigns', label: 'Campanhas', icon: Layers },
       { id: 'executions', label: 'Execuções', icon: Activity },
       { id: 'schedules', label: 'Agendamentos', icon: CalendarClock },
+      { id: 'operations', label: 'Diagnóstico operacional', icon: Gauge },
     ],
   },
   {
@@ -179,8 +182,16 @@ export default function App() {
         }}
       />
     )
+  const canDiagnose = user.data.role === 'operator' || user.data.role === 'administrator'
+  const visibleNavigation = canDiagnose
+    ? navigation
+    : navigation.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => item.id !== 'operations'),
+      }))
   const page = route.split(/[/?]/)[0],
-    title = navigation.flatMap((g) => g.items).find((n) => n.id === page)?.label ?? 'Execução'
+    title =
+      visibleNavigation.flatMap((g) => g.items).find((n) => n.id === page)?.label ?? 'Execução'
   const logout = async () => {
     await api('/auth/logout', { method: 'POST' })
     cache.clear()
@@ -234,7 +245,7 @@ export default function App() {
             <Shield size={15} className="workspace-lock" aria-hidden="true" />
           </div>
           <nav aria-label="Navegação principal">
-            {navigation.map((group) => (
+            {visibleNavigation.map((group) => (
               <div className="nav-group" key={group.group}>
                 <p>{group.group}</p>
                 {group.items.map((item) => (
@@ -333,6 +344,8 @@ export default function App() {
               <Executions />
             ) : page === 'schedules' ? (
               <Scheduling user={user.data} id={route.split('/')[1]} key={route} />
+            ) : page === 'operations' && canDiagnose ? (
+              <OperationalDiagnostics />
             ) : page === 'coverage' ? (
               <CoveragePage />
             ) : page === 'reports' ? (
@@ -354,7 +367,9 @@ export default function App() {
             <span>Uso exclusivo em ambientes autorizados</span>
           </footer>
         </div>
-        {quickNav && <QuickNavigation groups={navigation} onClose={() => setQuickNav(false)} />}
+        {quickNav && (
+          <QuickNavigation groups={visibleNavigation} onClose={() => setQuickNav(false)} />
+        )}
         {notice && (
           <div className={`toast ${notice.error ? 'danger' : ''}`} role="alert">
             {notice.error ? <Radio size={18} /> : <CheckCircle2 size={18} />}

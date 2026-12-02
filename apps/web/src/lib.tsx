@@ -11,6 +11,19 @@ export function csrf() {
       ?.split('=')[1] ?? ''
   )
 }
+export class ApiError extends Error {
+  readonly requestId: string | null
+
+  constructor(message: string, requestId?: string) {
+    super(message)
+    this.requestId =
+      typeof requestId === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)
+        ? requestId
+        : null
+  }
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     ...options,
@@ -31,7 +44,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       )
     }
     const error = await response.json().catch(() => null)
-    throw new Error(error?.error?.message ?? `A API retornou HTTP ${response.status}`)
+    throw new ApiError(
+      error?.error?.message ?? `A API retornou HTTP ${response.status}`,
+      error?.error?.request_id ?? response.headers?.get('X-Request-ID'),
+    )
   }
   return response.status === 204 ? (undefined as T) : response.json()
 }

@@ -218,13 +218,13 @@ export default function Overview({ user }: { user: User }) {
               <div>
                 <strong>
                   {connectors.data?.worker_online
-                    ? 'Worker disponível'
+                    ? 'Heartbeat recente do worker'
                     : 'Worker sem heartbeat recente'}
                 </strong>
                 <p>
                   {connectors.data?.worker_online
-                    ? 'Aguardando campanhas autorizadas.'
-                    : 'Execuções permanecem na fila até o worker iniciar.'}
+                    ? 'O heartbeat informa a presença do processo.'
+                    : 'O heartbeat está ausente ou a leitura do Redis falhou. A fila é mantida no PostgreSQL.'}
                 </p>
               </div>
             </div>
@@ -232,6 +232,11 @@ export default function Overview({ user }: { user: User }) {
           <div className="panel-footnote">
             Agendamentos Demo exigem aprovação administrativa com validade e limites. Linux real
             exige configuração opt-in e aprovação por outra pessoa.
+            {user.role !== 'viewer' && (
+              <p>
+                <Go to="operations">Abrir diagnóstico operacional</Go>
+              </p>
+            )}
           </div>
         </Panel>
       </div>
