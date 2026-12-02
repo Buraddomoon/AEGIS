@@ -6,10 +6,9 @@ import yaml
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse
-from redis.exceptions import RedisError
 from sigma.exceptions import SigmaError
 from sqlalchemy import func, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from aegis import (
@@ -24,6 +23,7 @@ from aegis import (
     schemas,
     services,
     telemetry,
+    worker_heartbeat,
 )
 from aegis.analytics_api import Scope as AnalyticsScope
 from aegis.analytics_api import deliver as deliver_analysis
@@ -61,6 +61,7 @@ from aegis.models import (
 from aegis.models import (
     now as models_now,
 )
+from aegis.operations import diagnostics
 from aegis.report_downloads import pdf_download
 from aegis.reporting import HTMLReportExporter, build_recommendation_report, build_report
 from aegis.scheduled_report_api import router as scheduled_report_router
@@ -1136,10 +1137,7 @@ def report(run_id: str, user: Viewer, db: DB, format: Literal["json", "html", "p
 
 @router.get("/connectors", tags=["Integrations"])
 def connectors(user: Viewer) -> dict:
-    try:
-        worker = redis_client().get("aegis:worker:heartbeat") is not None
-    except RedisError:
-        worker = False
+    worker = worker_heartbeat.read()["status"] == "recent"
     if settings().linux_runner_registry is not None:
         try:
             configured = bool(lab_registry.load().entries)
@@ -1171,6 +1169,14 @@ def connectors(user: Viewer) -> dict:
         "scheduling": "approved_demo_only",
         "lab_mode": "linux_opt_in" if configured else "not_configured",
     }
+
+
+@router.get("/operations/diagnostics", tags=["Operations"])
+def operational_diagnostics(request: Request, user: Operator, db: DB) -> dict:
+    try:
+        return {**diagnostics.read(db), "request_id": request.state.request_id}
+    except SQLAlchemyError:
+        raise HTTPException(503, "Diagnóstico operacional indisponível no PostgreSQL.") from None
 
 
 @router.post("/connectors/wazuh/test", tags=["Integrations"])

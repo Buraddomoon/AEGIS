@@ -9,7 +9,7 @@ from datetime import timedelta
 from redis.exceptions import RedisError
 from sqlalchemy import select
 
-from aegis import linux_labs, telemetry
+from aegis import linux_labs, telemetry, worker_heartbeat
 from aegis.catalog import store as catalog
 from aegis.config import require_normal_operation, settings
 from aegis.db import session_factory
@@ -28,9 +28,9 @@ from aegis.models import (
     ValidationResult,
     now,
 )
+from aegis.operations.diagnostics import RUN_STALE_SECONDS
 from aegis.scheduled_reports import report_loop
 from aegis.scheduling import authorization_valid, scheduler_loop
-from aegis.security import redis_client
 from aegis.services import move, release_lab
 
 log = logging.getLogger("aegis.worker")
@@ -321,7 +321,7 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
     except Interrupted as exc:
         target, error = exc.state, str(exc)
     except Exception:
-        log.exception("Run %s failed", run_id)
+        log.error("Run failed run_id=%s", run_id)
         target, error = (
             State.FAILED,
             "Falha interna no adaptador; consulte os logs locais do worker.",
@@ -360,7 +360,7 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
                         db.commit()
             except Exception:
                 cleanup_failed = True
-                log.exception("Cleanup failed for execution %s", context.execution_id)
+                log.error("Cleanup failed execution_id=%s", context.execution_id)
         if remote:
             remote.close()
         if cleanup_failed:
@@ -423,7 +423,7 @@ def recover_abandoned() -> int:
             .where(
                 CampaignRun.state.in_(list(ACTIVE)),
                 CampaignRun.deadline_at < now() - timedelta(seconds=30),
-                CampaignRun.heartbeat_at < now() - timedelta(seconds=30),
+                CampaignRun.heartbeat_at < now() - timedelta(seconds=RUN_STALE_SECONDS),
             )
             .with_for_update(skip_locked=True)
         ).all()
@@ -499,6 +499,23 @@ def recover_abandoned() -> int:
     return recovered
 
 
+def publish_heartbeat() -> None:
+    redis_unavailable = False
+    while not stop.is_set():
+        try:
+            with worker_heartbeat.client() as redis:
+                redis.set(worker_heartbeat.KEY, now().isoformat(), ex=worker_heartbeat.TTL_SECONDS)
+        except RedisError:
+            if not redis_unavailable:
+                log.warning("Worker heartbeat unavailable; durable queue remains in PostgreSQL")
+            redis_unavailable = True
+        else:
+            if redis_unavailable:
+                log.info("Worker heartbeat publication restored")
+            redis_unavailable = False
+        stop.wait(worker_heartbeat.INTERVAL_SECONDS)
+
+
 def main() -> None:
     require_normal_operation()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -513,12 +530,10 @@ def main() -> None:
     scheduler.start()
     reporter = threading.Thread(target=report_loop, args=(stop,), name="demo-reports", daemon=True)
     reporter.start()
+    heartbeat = threading.Thread(target=publish_heartbeat, name="worker-heartbeat", daemon=True)
+    heartbeat.start()
     while not stop.is_set():
         try:
-            try:
-                redis_client().set("aegis:worker:heartbeat", now().isoformat(), ex=15)
-            except RedisError:
-                log.warning("Redis unavailable; durable queue remains in PostgreSQL")
             recover_abandoned()
             run_id = claim_next()
             if run_id:
@@ -526,10 +541,11 @@ def main() -> None:
             else:
                 stop.wait(settings().worker_poll_seconds)
         except Exception:
-            log.exception("Worker polling failed")
+            log.error("Worker polling failed")
             stop.wait(2)
     scheduler.join(timeout=5)
     reporter.join(timeout=5)
+    heartbeat.join(timeout=5)
 
 
 if __name__ == "__main__":

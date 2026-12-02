@@ -7,7 +7,7 @@
 | Login HTTP 429 | Aguardar TTL de até 5 minutos; não desativar limite global |
 | Mutação HTTP 403 | Conferir papel, cookie/CSRF e PUBLIC_ORIGIN; usar a mesma origem, não alternar localhost/IP |
 | Campanha permanece na fila | `docker compose logs worker`; banco conserva o job; aprovação/deadline podem expirar antes do claim |
-| Worker offline no dashboard | Ausência de heartbeat recente ou Redis indisponível; não concluir que os jobs foram perdidos |
+| Worker sem heartbeat recente | Abra o diagnóstico operacional para distinguir a falta de heartbeat da indisponibilidade do Redis |
 | Início HTTP 409 | Aprovação vencida, configuração mudou ou laboratório reservado; inspecionar execução anterior e criar nova solicitação quando necessário |
 | CLEANUP_FAILED | Ler erro/instrução e revisar ambiente; Demo permite confirmar revisão em Laboratórios; não apagar a reserva via SQL sem análise |
 | Wazuh desconectado | Configuração ausente é estado esperado no Demo; não criar dados de conexão fictícios |
@@ -17,3 +17,35 @@
 | Novo advisory no audit | Revisar origem, versão e caminho; corrigir ou documentar análise concreta. Não ignorar IDs desconhecidos |
 
 O Redis do host inicial emite aviso sobre overcommit de memória. Não alteramos sysctl do host nem controles de segurança. A demonstração utiliza Redis pequeno, sem persistência necessária; PostgreSQL mantém a fila. Avaliar configuração do host em implantação administrada própria.
+
+## Diagnóstico operacional
+
+Operadores e administradores podem consultar `GET /api/v1/operations/diagnostics`
+com uma sessão válida. A leitura usa PostgreSQL em `REPEATABLE READ, READ ONLY`
+e uma consulta Redis com limites de conexão e I/O de 1 s, sem retry. Cada
+consulta SQL do diagnóstico tem limite de 1 s, incluindo espera de até 250 ms
+por lock. A sessão autenticada é verificada antes do snapshot. Se PostgreSQL
+estiver indisponível ou o snapshot exceder seu limite, a API devolve HTTP 503
+e omite contagens. Em caso de falha no Redis, as contagens do PostgreSQL
+continuam disponíveis e o estado do worker fica inconclusivo.
+
+| Observação | Interpretação e próximo passo |
+|---|---|
+| Heartbeat do worker | O processo renova uma chave compartilhada a cada 5 s, com validade de 15 s. O sinal observa ao menos um processo publicador. Consulte a fila e o heartbeat de cada execução para avaliar progresso. |
+| Espera e pressão na fila | A idade usa o consumo da aprovação, quando conhecido. O painel sinaliza 30 s de espera ou prazo vencido, e avisa a partir de dez jobs. Esses limiares locais orientam a inspeção da fila. Os prazos e a revalidação continuam a cargo do worker. |
+| Execução ativa sem heartbeat recente | O último registro tem 30 s ou mais ou está ausente. Inspecione os passos persistidos e a guarda de recuperação. |
+| Falha de limpeza com reserva | A execução está em `CLEANUP_FAILED` e o laboratório aponta para o mesmo job. Mantenha a reserva e use o procedimento administrativo aplicável. Para Linux, solicite recuperação verificada do job original. |
+| Falha ou timeout | O painel mostra execuções em `FAILED` ou `TIMED_OUT` nas últimas 24 h. Consulte a linha do tempo e o estado da limpeza antes de considerar uma nova solicitação. |
+| Coleta com disponibilidade limitada | Mostra flags persistidas nas últimas 24 h, com tentativas, duração, espera de ingestão aprovada e janela quando registrados. Consulte o binding revisado e o orçamento da execução. Uma janela curta também pode ocorrer quando uma coleta positiva termina antes do horizonte. |
+
+As contagens têm teto de 100 por categoria, sinalizado com `+` quando há mais
+registros, e o painel exibe até cinco detalhes por categoria. A idade da fila
+pode estar indisponível em registros sem timestamp de enfileiramento. A API
+expõe estados e identificadores de laboratório, execução e teste. Os logs de
+falha da API contêm o `X-Request-ID` gerado pelo servidor e o status HTTP para
+correlação local. Nenhum nome de usuário, corpo de requisição, eventos brutos,
+texto livre do coletor ou credenciais entra no diagnóstico. As leituras são
+locais, sem sondar fontes externas, enviar notificações ou alterar reservas.
+
+Os sinais descrevem condições operacionais e dados ausentes. Os relatórios de
+execução conservam os vereditos e evidências defensivas ou sintéticas originais.

@@ -399,5 +399,5 @@ def scheduler_loop(stop: threading.Event) -> None:
                 if stop.is_set() or not dispatch_one():
                     break
         except Exception:
-            log.exception("Scheduler tick failed; transaction rolled back")
+            log.warning("Scheduler tick failed; transaction rolled back")
         stop.wait(0.5)

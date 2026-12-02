@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import OperationalError, TimeoutError
 from starlette.exceptions import HTTPException
 
 from aegis.config import Settings, settings
@@ -70,17 +71,17 @@ async def protections(request: Request, call_next):
         request._body = b"".join(chunks)
     try:
         response = await call_next(request)
+    except (OperationalError, TimeoutError):
+        response = await http_error(
+            request, HTTPException(503, "Banco de dados indisponível para esta solicitação.")
+        )
     except Exception:
-        logging.getLogger("aegis.api").exception("Request failed: %s", request.state.request_id)
-        response = JSONResponse(
-            {
-                "error": {
-                    "code": 500,
-                    "message": "Falha interna.",
-                    "request_id": request.state.request_id,
-                }
-            },
-            status_code=500,
+        response = await http_error(request, HTTPException(500, "Falha interna."))
+    if request.url.path.startswith("/api/") and response.status_code >= 500:
+        logging.getLogger("aegis.api").warning(
+            "API request failed status=%d request_id=%s",
+            response.status_code,
+            request.state.request_id,
         )
     response.headers["X-Request-ID"] = request.state.request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
