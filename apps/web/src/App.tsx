@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Activity,
   BookOpen,
@@ -23,7 +23,19 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { api, Empty, Go, Loading, NoticeContext, useData } from './lib'
+import {
+  api,
+  Empty,
+  Failure,
+  Go,
+  labels,
+  Loading,
+  NoticeContext,
+  suspendWorkspaceRequests,
+  useData,
+  workspaceFromUrl,
+} from './lib'
+import { LEGACY_WORKSPACE, WorkspacePicker, type Workspace } from './Workspaces'
 import type { User } from './types'
 import { Catalog, TestLibrary } from './Catalog'
 import { Campaigns, Executions, ExecutionDetail, CoveragePage, Reports } from './Operations'
@@ -82,6 +94,45 @@ export default function App() {
   const [sessionMessage, setSessionMessage] = useState('')
   const user = useData<User>('/auth/me', 30000),
     cache = useQueryClient()
+  const memberships = useQuery({
+    queryKey: ['/workspaces', user.data?.id],
+    queryFn: ({ signal }) => api<{ items: Workspace[] }>('/workspaces', { signal }),
+    enabled: !!user.data,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: 'always',
+  })
+  const [switching, setSwitching] = useState(false)
+  const [accessDenied, setAccessDenied] = useState(false)
+  const workspaceId = workspaceFromUrl()
+  useEffect(() => {
+    const denied = () => {
+      setAccessDenied(true)
+      setQuickNav(false)
+      setNotice(null)
+      void cache.cancelQueries({ predicate: (query) => query.queryKey[0] !== '/auth/me' })
+      cache.removeQueries({
+        predicate: (query) => !['/auth/me', '/workspaces'].includes(String(query.queryKey[0])),
+      })
+      void cache.invalidateQueries({ queryKey: ['/workspaces'] })
+    }
+    addEventListener('aegis-workspace-denied', denied)
+    return () => removeEventListener('aegis-workspace-denied', denied)
+  }, [cache])
+  function switchWorkspace(identifier: string) {
+    const target = new URL(location.href)
+    target.searchParams.set('workspace', identifier)
+    target.hash = 'overview'
+    setSwitching(true)
+    suspendWorkspaceRequests()
+    void cache.cancelQueries()
+    cache.clear()
+    if (target.search === location.search) {
+      history.replaceState(null, '', target.href)
+      location.reload()
+    } else {
+      location.assign(target.href)
+    }
+  }
   useEffect(() => {
     const ended = (event: Event) => {
       // An anonymous response is not a session transition. Keep the observed
@@ -128,7 +179,9 @@ export default function App() {
     document.body.style.overflow = 'hidden'
     const focusable = () =>
       Array.from(
-        sidebarRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [],
+        sidebarRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), select:not([disabled])',
+        ) ?? [],
       )
     focusable()[0]?.focus()
     const keydown = (event: KeyboardEvent) => {
@@ -164,7 +217,7 @@ export default function App() {
       window.scrollTo({ top: 0 })
     }
   }, [route, user.data?.id])
-  if (user.isLoading)
+  if (user.isLoading || switching)
     return (
       <div className="fullscreen">
         <Loading />
@@ -179,10 +232,67 @@ export default function App() {
           cache.removeQueries({ predicate: (query) => query.queryKey[0] !== '/auth/me' })
           cache.setQueryData(['/auth/me'], authenticatedUser)
           setSessionMessage('')
+          setAccessDenied(false)
         }}
       />
     )
-  const canDiagnose = user.data.role === 'operator' || user.data.role === 'administrator'
+  const choices = memberships.data?.items ?? []
+  const workspace = choices.find((item) => item.id === (workspaceId ?? LEGACY_WORKSPACE))
+  const logout = async () => {
+    await api('/auth/logout', { method: 'POST' })
+    suspendWorkspaceRequests()
+    cache.clear()
+    const target = new URL(location.href)
+    target.searchParams.delete('workspace')
+    target.hash = 'overview'
+    history.replaceState(null, '', target.href)
+    location.reload()
+  }
+  if (memberships.isLoading)
+    return (
+      <div className="fullscreen">
+        <Loading />
+      </div>
+    )
+  if (memberships.isError || accessDenied || !workspace)
+    return (
+      <div className="fullscreen workspace-access">
+        {memberships.error ? (
+          <>
+            <Failure error={memberships.error} />
+            <button className="button" onClick={() => void memberships.refetch()}>
+              Tentar novamente
+            </button>
+          </>
+        ) : (
+          <>
+            <h1>
+              {accessDenied || workspaceId
+                ? 'Acesso ao workspace indisponível'
+                : choices.length
+                  ? 'Selecione um workspace'
+                  : 'Conta sem workspace'}
+            </h1>
+            {choices.length ? (
+              <WorkspacePicker choices={choices} value="" onChange={switchWorkspace} />
+            ) : (
+              <p>A conta precisa de uma associação ativa a um workspace.</p>
+            )}
+          </>
+        )}
+        <button
+          className="button"
+          onClick={() =>
+            void logout().catch((error) => setNotice({ message: String(error), error: true }))
+          }
+        >
+          Sair
+        </button>
+        {notice && <p role="alert">{notice.message}</p>}
+      </div>
+    )
+  const scopedUser = { ...user.data, role: workspace.role }
+  const canDiagnose = scopedUser.role === 'operator' || scopedUser.role === 'administrator'
   const visibleNavigation = canDiagnose
     ? navigation
     : navigation.map((group) => ({
@@ -192,12 +302,6 @@ export default function App() {
   const page = route.split(/[/?]/)[0],
     title =
       visibleNavigation.flatMap((g) => g.items).find((n) => n.id === page)?.label ?? 'Execução'
-  const logout = async () => {
-    await api('/auth/logout', { method: 'POST' })
-    cache.clear()
-    location.hash = 'overview'
-    location.reload()
-  }
   return (
     <NoticeContext.Provider value={(message, error = false) => setNotice({ message, error })}>
       <div className="app-shell">
@@ -239,10 +343,9 @@ export default function App() {
           </a>
           <div className="workspace">
             <span className="workspace-avatar">A</span>
-            <div>
-              Workspace local<small>Validação de detecção</small>
+            <div className="workspace-choice">
+              <WorkspacePicker choices={choices} value={workspace.id} onChange={switchWorkspace} />
             </div>
-            <Shield size={15} className="workspace-lock" aria-hidden="true" />
           </div>
           <nav aria-label="Navegação principal">
             {visibleNavigation.map((group) => (
@@ -276,13 +379,7 @@ export default function App() {
             <span className="avatar">{user.data.username.slice(0, 2).toUpperCase()}</span>
             <div>
               {user.data.username}
-              <small>
-                {user.data.role === 'administrator'
-                  ? 'Administrador'
-                  : user.data.role === 'operator'
-                    ? 'Operador'
-                    : 'Visualizador'}
-              </small>
+              <small>{labels[scopedUser.role]}</small>
             </div>
             <button
               onClick={() =>
@@ -331,19 +428,21 @@ export default function App() {
           </header>
           <main id="main" ref={mainRef} tabIndex={-1}>
             {page === 'overview' ? (
-              <Overview user={user.data} />
+              <Overview user={scopedUser} />
             ) : page === 'attack' ? (
-              <Catalog canReview={user.data.role === 'administrator'} />
+              <Catalog
+                canReview={workspace.id === LEGACY_WORKSPACE && user.data.role === 'administrator'}
+              />
             ) : page === 'tests' ? (
-              <TestLibrary user={user.data} />
+              <TestLibrary user={scopedUser} />
             ) : page === 'campaigns' ? (
-              <Campaigns user={user.data} />
+              <Campaigns user={scopedUser} />
             ) : page === 'executions' && route.split('/')[1] ? (
-              <ExecutionDetail id={route.split('/')[1]} user={user.data} />
+              <ExecutionDetail id={route.split('/')[1]} user={scopedUser} />
             ) : page === 'executions' ? (
               <Executions />
             ) : page === 'schedules' ? (
-              <Scheduling user={user.data} id={route.split('/')[1]} key={route} />
+              <Scheduling user={scopedUser} id={route.split('/')[1]} key={route} />
             ) : page === 'operations' && canDiagnose ? (
               <OperationalDiagnostics />
             ) : page === 'coverage' ? (
@@ -351,11 +450,11 @@ export default function App() {
             ) : page === 'reports' ? (
               <Reports />
             ) : page === 'rules' ? (
-              <Rules user={user.data} />
+              <Rules user={scopedUser} />
             ) : page === 'labs' ? (
-              <Laboratories user={user.data} />
+              <Laboratories user={scopedUser} hostProfiles={workspace.id === LEGACY_WORKSPACE} />
             ) : page === 'settings' ? (
-              <Settings user={user.data} />
+              <Settings user={scopedUser} account={user.data} workspace={workspace} />
             ) : (
               <Empty title="Página não encontrada">
                 <Go to="overview">Voltar à visão geral</Go>

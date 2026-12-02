@@ -122,3 +122,14 @@ das políticas de workspace no inventário e recusa inventariar com um papel
 filtrado pelo RLS. A reconciliação de clone mantém o workspace original das
 etapas geradas. A revisão de recuperação é global somente na aplicação em
 quarentena, com o token próprio e a conexão restrita em leitura.
+
+
+## Interface de workspace — #127
+
+O seletor mostra o workspace ativo e o papel local. A troca abre um novo
+documento na visão geral, cancela requisições e downloads pendentes e limpa
+o cache da aplicação anterior. Uma restauração pelo histórico do navegador
+revalida a sessão e a associação antes de exibir dados. A tela de Configurações
+permite a administradores do workspace adicionar, editar ou remover membros
+com confirmação. Uma conta sem associação vê o estado de acesso no lugar dos
+dados privados.

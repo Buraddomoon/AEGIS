@@ -1,5 +1,30 @@
 # Testes e evidências
 
+## Isolamento por workspace — #31
+
+Em PostgreSQL 17 e Redis descartáveis, execute as suítes em sequência.
+
+```sh
+.venv/bin/pytest tests/test_workspace_migration.py tests/test_workspace_isolation.py -q
+npm --prefix apps/web test
+npm --prefix apps/web run build
+.venv/bin/pytest tests/native_workspace_browser.py -q -s
+```
+
+A migração é exercitada sobre histórico sintético populado, incluindo aprovação,
+eventos, evidências e relatório congelado. A matriz de isolamento usa o papel
+restrito de runtime para verificar consultas, IDs indiretos, exports, fila,
+agendamento, recuperação do worker e reuso de conexão. Ela também verifica a
+inclusão de políticas no inventário e a recusa de um inventário parcial.
+
+O teste opt-in usa Chromium real, API em loopback e dois workspaces sintéticos
+em schema descartável. Se o Chromium já instalado estiver em outro caminho,
+aponte `AEGIS_WORKSPACE_CHROMIUM` para o executável. Exercita troca de contexto, acesso direto, relatório
+e concessão, alteração e revogação de associação. Encerra a API e o navegador,
+remove o papel e deixa capturas no diretório temporário do pytest. Os testes
+não acessam Demo, Linux, Wazuh ou volumes originais. A preparação para uso está
+em [Autorização](../security/authorization.md#seleção-e-autorização-de-workspace--126).
+
 ## Recuperação entre hosts — #29
 
 Contrato sem Docker/PG/rede, inclusive no Windows:

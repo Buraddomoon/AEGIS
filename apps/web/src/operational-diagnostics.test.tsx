@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from './App'
+import { LEGACY_WORKSPACE } from './Workspaces'
 import OperationalDiagnostics from './OperationalDiagnostics'
 
 const requestId = 'cea2dc5d-24fb-43cc-82b1-156e141c980a'
@@ -144,10 +145,15 @@ it('keeps the navigation and direct route out of the viewer workspace', async ()
   vi.stubGlobal('scrollTo', vi.fn())
   const fetch = vi
     .fn()
-    .mockResolvedValue(json({ id: 'viewer', username: 'reviewer', role: 'viewer', active: true }))
+    .mockResolvedValueOnce(
+      json({ id: 'viewer', username: 'reviewer', role: 'viewer', active: true }),
+    )
+    .mockResolvedValueOnce(
+      json({ items: [{ id: LEGACY_WORKSPACE, name: 'Workspace legado', role: 'viewer' }] }),
+    )
   vi.stubGlobal('fetch', fetch)
   mount(<App />)
   expect(await screen.findByText('Página não encontrada')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Diagnóstico operacional' })).not.toBeInTheDocument()
-  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
 })

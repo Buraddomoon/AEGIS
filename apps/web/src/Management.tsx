@@ -34,9 +34,16 @@ import {
   useAction,
   useData,
 } from './lib'
+import { LEGACY_WORKSPACE, WorkspaceMembers, type Workspace } from './Workspaces'
 import type { Audit, Connectors, Lab, Page, Rule, RuleVersion, User } from './types'
 
-export function Laboratories({ user }: { user: User }) {
+export function Laboratories({
+  user,
+  hostProfiles = true,
+}: {
+  user: User
+  hostProfiles?: boolean
+}) {
   const data = useData<Page<Lab & { active_run_state: string | null }>>('/labs', 3000),
     { busy, run } = useAction(),
     [registering, setRegistering] = useState(false),
@@ -49,6 +56,7 @@ export function Laboratories({ user }: { user: User }) {
         eyebrow="ESCOPO AUTORIZADO"
         title="Laboratórios"
         action={
+          hostProfiles &&
           user.role === 'administrator' && (
             <button className="button primary" onClick={() => setRegistering(true)}>
               <Plus size={17} />
@@ -458,7 +466,16 @@ function RuleHistory({ rule, onClose }: { rule: Rule; onClose: () => void }) {
   )
 }
 
-export function Settings({ user }: { user: User }) {
+export function Settings({
+  user,
+  account = user,
+  workspace,
+}: {
+  user: User
+  account?: User
+  workspace?: Workspace
+}) {
+  const hostProfiles = !workspace || workspace.id === LEGACY_WORKSPACE
   return (
     <>
       <PageHeading
@@ -466,25 +483,28 @@ export function Settings({ user }: { user: User }) {
         title="Configurações"
         description="Integrações, identidade e auditoria. Permissões verificadas pelo backend."
       />
-      <AccountSettings user={user} />
-      <IntegrationSettings user={user} />
+      <AccountSettings user={account} />
+      <IntegrationSettings user={user} hostProfiles={hostProfiles} />
+      {account.role === 'administrator' && <UserSettings current={account} />}
       {user.role === 'administrator' ? (
         <>
-          <UserSettings current={user} />
+          {workspace && <WorkspaceMembers workspace={workspace} />}
           <AuditLog />
         </>
       ) : (
-        <Panel>
-          <Empty title="Administração restrita">
-            Gerenciamento de usuários e consulta à auditoria exigem o papel Administrador.
-          </Empty>
-        </Panel>
+        account.role !== 'administrator' && (
+          <Panel>
+            <Empty title="Administração restrita">
+              A gestão de membros e a auditoria exigem o papel Administrador neste workspace.
+            </Empty>
+          </Panel>
+        )
       )}
     </>
   )
 }
 
-function IntegrationSettings({ user }: { user: User }) {
+function IntegrationSettings({ user, hostProfiles }: { user: User; hostProfiles: boolean }) {
   const data = useData<Connectors>('/connectors', 5000),
     { busy, run } = useAction(),
     [tested, setTested] = useState('')
@@ -511,25 +531,28 @@ function IntegrationSettings({ user }: { user: User }) {
                 Consultar perfis por laboratório
               </a>
             )}
-            {c.id === 'wazuh' && !data.data?.profiles_enabled && user.role === 'administrator' && (
-              <button
-                className="button"
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    const result = await api<{ status: string }>('/connectors/wazuh/test', {
-                      method: 'POST',
-                    })
-                    setTested(
-                      `Diagnóstico pontual: ${result.status}. Não comprova ingestão ou detecção.`,
-                    )
-                  }, 'Consulta de conectividade concluída. Não valida ingestão nem detecção.')
-                }
-              >
-                <CheckCircle2 size={16} />
-                Testar conexão configurada
-              </button>
-            )}
+            {c.id === 'wazuh' &&
+              hostProfiles &&
+              !data.data?.profiles_enabled &&
+              user.role === 'administrator' && (
+                <button
+                  className="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      const result = await api<{ status: string }>('/connectors/wazuh/test', {
+                        method: 'POST',
+                      })
+                      setTested(
+                        `Diagnóstico pontual: ${result.status}. Não comprova ingestão ou detecção.`,
+                      )
+                    }, 'Consulta de conectividade concluída. Não valida ingestão nem detecção.')
+                  }
+                >
+                  <CheckCircle2 size={16} />
+                  Testar conexão configurada
+                </button>
+              )}
           </div>
         ))
       )}
@@ -553,7 +576,7 @@ function UserSettings({ current }: { current: User }) {
   return (
     <Panel
       title="Usuários e permissões"
-      subtitle="Workspace único; todos os usuários autenticados compartilham os dados de consulta."
+      subtitle="Contas da instalação. Associações e papéis operacionais são gerenciados em cada workspace."
       action={
         <button className="button" onClick={() => setCreating(true)}>
           <Users size={16} />
@@ -656,8 +679,8 @@ function UserSettings({ current }: { current: User }) {
               </select>
             </label>
             <p className="muted-text">
-              Admin aprova e configura; Operador cria e executa escopos aprovados; Visualizador
-              consulta.
+              O administrador da instalação gerencia contas. O papel em cada workspace controla as
+              operações.
             </p>
             <div className="form-actions">
               <Submit busy={busy}>Criar usuário</Submit>

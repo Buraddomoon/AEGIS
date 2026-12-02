@@ -77,6 +77,7 @@ it('downloads the selected persistent report as PDF using its run id', async () 
   await waitFor(() => expect(notify).toHaveBeenCalledWith('PDF exportado.'))
   expect(fetcher).toHaveBeenCalledWith('/api/v1/reports/run-42?format=pdf', {
     credentials: 'same-origin',
+    signal: expect.any(AbortSignal),
   })
   expect(create).toHaveBeenCalledWith(expect.any(Blob))
   expect(click).toHaveBeenCalledTimes(1)

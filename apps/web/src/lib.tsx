@@ -24,18 +24,45 @@ export class ApiError extends Error {
   }
 }
 
+const workspaceLifetime = new AbortController()
+
+export function workspaceFromUrl() {
+  return new URLSearchParams(window.location.search).get('workspace')
+}
+
+export function suspendWorkspaceRequests() {
+  workspaceLifetime.abort()
+}
+
+function requestSignal(signal?: AbortSignal | null) {
+  return signal ? AbortSignal.any([workspaceLifetime.signal, signal]) : workspaceLifetime.signal
+}
+
+function checkWorkspaceAccess(response: Response) {
+  if (response.headers?.get('X-AEGIS-Workspace-Access') === 'denied') {
+    window.dispatchEvent(new Event('aegis-workspace-denied'))
+  }
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const signal = requestSignal(options.signal)
+  const workspace = workspaceFromUrl()
+  signal.throwIfAborted()
   const response = await fetch(`/api/v1${path}`, {
     ...options,
+    signal,
     credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
       'X-Aegis-Request': 'browser',
       'X-CSRF-Token': csrf(),
       ...options.headers,
+      ...(workspace ? { 'X-Aegis-Workspace': workspace } : {}),
     },
   })
+  signal.throwIfAborted()
   if (!response.ok) {
+    checkWorkspaceAccess(response)
     if (response.status === 401 && path !== '/auth/login') {
       window.dispatchEvent(
         new CustomEvent('aegis-session-ended', {
@@ -49,7 +76,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       error?.error?.request_id ?? response.headers?.get('X-Request-ID'),
     )
   }
-  return response.status === 204 ? (undefined as T) : response.json()
+  const value = response.status === 204 ? (undefined as T) : await response.json()
+  signal.throwIfAborted()
+  return value
 }
 export function useData<T>(path: string, interval: number | false = false) {
   return useQuery({
@@ -270,12 +299,18 @@ export function Go({ to, children }: { to: string; children: ReactNode }) {
     </a>
   )
 }
-export async function downloadFile(path: string, filename: string, signal?: AbortSignal) {
+export async function downloadFile(path: string, filename: string, caller?: AbortSignal) {
+  const signal = requestSignal(caller)
+  const workspace = workspaceFromUrl()
+  signal.throwIfAborted()
   const response = await fetch(`/api/v1${path}`, {
     credentials: 'same-origin',
     signal,
+    ...(workspace ? { headers: { 'X-Aegis-Workspace': workspace } } : {}),
   })
+  signal.throwIfAborted()
   if (!response.ok) {
+    checkWorkspaceAccess(response)
     const error = await response.json().catch(() => null)
     throw new Error(error?.error?.message ?? 'Não foi possível exportar o relatório.')
   }
@@ -286,7 +321,7 @@ export async function downloadFile(path: string, filename: string, signal?: Abor
     throw new Error('O servidor não retornou um arquivo PDF válido.')
   }
   const blob = await response.blob()
-  signal?.throwIfAborted()
+  signal.throwIfAborted()
   const url = URL.createObjectURL(blob),
     link = document.createElement('a')
   link.href = url

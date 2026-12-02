@@ -7,6 +7,7 @@ import Login from './Login'
 import Overview, { OutcomeSummary } from './Overview'
 import { QuickNavigation } from './QuickNavigation'
 import App from './App'
+import { LEGACY_WORKSPACE } from './Workspaces'
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -23,6 +24,9 @@ afterEach(() => {
   window.location.hash = ''
 })
 const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body })
+const workspace = (role: string) => ({
+  items: [{ id: LEGACY_WORKSPACE, name: 'Workspace legado', role }],
+})
 const coverage = {
   catalogued_techniques: null,
   evaluated_techniques: null,
@@ -141,6 +145,7 @@ describe('Workspace access and navigation', () => {
           return signedIn
             ? json({ id: 'preview', username: 'preview', role: 'administrator', active: true })
             : json({ error: { message: 'Autenticação necessária' } }, 401)
+        if (url.endsWith('/workspaces')) return json(workspace('administrator'))
         return json(
           url.endsWith('/coverage') ? coverage : { items: [], total: 0, worker_online: false },
         )
@@ -162,6 +167,22 @@ describe('Workspace access and navigation', () => {
     ).toBeInTheDocument()
   })
 
+  it('shows a signed-in account without membership before fetching workspace data', async () => {
+    vi.stubGlobal('scrollTo', vi.fn())
+    const fetch = vi.fn(async (url: string) =>
+      url.endsWith('/auth/me')
+        ? json({ id: 'no-membership', username: 'reviewer', role: 'viewer', active: true })
+        : json({ items: [] }),
+    )
+    vi.stubGlobal('fetch', fetch)
+    queryRender(<App />)
+    expect(await screen.findByRole('heading', { name: 'Conta sem workspace' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: 'Navegação principal' }),
+    ).not.toBeInTheDocument()
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/v1/auth/me', '/api/v1/workspaces'])
+  })
+
   it('preserves the session-expired notice when concurrent requests report revocation', async () => {
     vi.stubGlobal('scrollTo', vi.fn())
     vi.stubGlobal(
@@ -170,11 +191,13 @@ describe('Workspace access and navigation', () => {
         json(
           url.endsWith('/auth/me')
             ? { id: 'operator', username: 'operator', role: 'operator', active: true }
-            : url.endsWith('/coverage')
-              ? coverage
-              : url.endsWith('/connectors')
-                ? { items: [], worker_online: false }
-                : { items: [], total: 0 },
+            : url.endsWith('/workspaces')
+              ? workspace('operator')
+              : url.endsWith('/coverage')
+                ? coverage
+                : url.endsWith('/connectors')
+                  ? { items: [], worker_online: false }
+                  : { items: [], total: 0 },
         ),
       ),
     )
