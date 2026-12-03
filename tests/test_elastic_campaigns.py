@@ -79,6 +79,12 @@ def test_scope_and_collection_summary_use_host_profile(configured, monkeypatch):
         assert saved.attempts == 1 and saved.alerts_available
         assert db.scalar(select(func.count()).select_from(RunnerDispatch)) == 0
     assert len(calls) == 6
+    exported = client.get(f"/api/v1/reports/{run['id']}")
+    exported.raise_for_status()
+    report = exported.json()
+    assert "Coleta Elastic Security registrada" in report["limitations"][0]
+    assert report["run"]["executions"][0]["collection"]["alerts_available"] is True
+    assert str(fixture.key) not in exported.text
 
 
 def test_profile_drift_rejects_queued_scope_before_dispatch(configured, monkeypatch):

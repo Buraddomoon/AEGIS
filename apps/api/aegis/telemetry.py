@@ -35,7 +35,7 @@ class UnavailableProvider:
             False,
             False,
             False,
-            "SIEM não consultado; conexão defensiva revisada ausente ou indisponível.",
+            "Coleta SIEM indisponível por falta de uma conexão defensiva revisada e acessível.",
         )
 
 
@@ -249,7 +249,7 @@ def collect_real(
         if planned["provider"] == "windows-security" and windows_adapter is not None:
             result = windows_adapter.collect(context, planned)
         elif planned["provider"] == elastic_config.PROVIDER:
-            message = "Perfil Elastic Security indisponível ou alterado; consulta não iniciada."
+            message = "Perfil Elastic Security indisponível ou alterado antes da consulta."
             if allowed:
                 try:
                     profile = elastic_config.load_profile()

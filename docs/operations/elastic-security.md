@@ -32,8 +32,8 @@ Use arquivos de propriedade do usuário da aplicação ou do root, com permissõ
 PEM da CA revisada e `api_key_file` para o valor **encoded** retornado pelo provedor.
 Em Compose, monte os arquivos em modo somente leitura na API e no worker, em
 caminhos idênticos acessíveis ao UID de runtime. Use uma origem HTTPS e um
-endereço IP fixo do destino revisado. Exemplo de configuração com valores de
-documentação:
+endereço IP fixo do destino revisado. O exemplo usa valores reservados para
+documentação.
 
 ```json
 {
@@ -57,8 +57,8 @@ documentação:
 A aplicação usa o IP fixo no transporte e verifica o certificado para o hostname
 da origem com a CA revisada. Redirecionamentos, proxy ambiental e endereços de
 loopback, link-local, multicast ou não especificados são recusados. A API não
-recebe destino nem credenciais. A chave fica fora do escopo e dos relatórios;
-incremente `revision` a cada rotação, inclusive se os caminhos permanecerem iguais.
+recebe destino nem credenciais. A chave fica fora do escopo e dos relatórios.
+Incremente `revision` a cada rotação, inclusive se os caminhos permanecerem iguais.
 
 Em **Administração → Integrações**, o estado **Configurado · não verificado**
 indica que o perfil local é legível e válido. **Desconectado** cobre perfil ausente
@@ -92,10 +92,11 @@ divergente e índice de alerta fora do espaço. [Schema de alertas](https://www.
 e [regras de consulta](https://www.elastic.co/docs/solutions/security/detect-and-alert/custom-query).
 
 Cada rodada abre um point in time por fonte, pagina com `search_after` usando
-`_shard_doc`, exige o total exato em todas as páginas e encerra o PIT mais recente.
-O PIT expira em 30 segundos e a coleta não escreve em documentos. Limites:
-25 páginas de até 200 resultados por fonte, 3 segundos por requisição, 8 MB por
-resposta e 16 MB por coleta. A espera de ingestão é de 30 segundos com intervalo
+`_shard_doc`, exige o total exato em todas as páginas e solicita o encerramento
+do PIT mais recente. Se o encerramento falhar, o PIT expira em 30 segundos.
+A coleta opera em modo somente leitura, com até 25 páginas de 200 resultados
+por fonte, 3 segundos por requisição, 8 MB por resposta e 16 MB por coleta.
+A espera de ingestão é de 30 segundos com intervalo
 de 2 segundos, limitada pelo prazo da execução. Timeout, paginação incompleta,
 falha de shards, indisponibilidade ou respostas fora do perfil produzem
 diagnóstico e não contam como um resultado vazio completo.

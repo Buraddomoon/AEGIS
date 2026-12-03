@@ -548,7 +548,7 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
             : r.scope.telemetry?.provider === 'windows-security'
               ? 'Auditoria Windows Security 4663 · telemetria nativa, sem fonte de alertas.'
               : r.scope.telemetry?.provider === 'elastic-security'
-                ? 'Coleta Elastic Security prevista no escopo; confira tentativas, janela e evidências.'
+                ? 'Coleta Elastic Security prevista no escopo. Confira tentativas, janela e evidências.'
                 : 'SIEM não consultado.'}
         </div>
       )}
