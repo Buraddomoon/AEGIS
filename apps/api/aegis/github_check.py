@@ -26,6 +26,22 @@ INTENT = "github_ci.check_intent"
 PUBLISHED = "github_ci.check_published"
 
 
+def installation_client(token: str) -> httpx.Client:
+    # Installation tokens are opaque. Check only that they fit an HTTP header.
+    if not token or not token.isascii() or not token.isprintable() or " " in token:
+        raise HTTPException(422, "Token de instalação inválido.")
+    return httpx.Client(
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2026-03-10",
+        },
+        timeout=5,
+        trust_env=False,
+        follow_redirects=False,
+    )
+
+
 def plan(db: Session, run: CampaignRun, policy: Policy) -> dict:
     actor = db.get(User, policy.responsible_id)
     if (
@@ -65,7 +81,7 @@ def response_data(response: httpx.Response, status: int) -> dict:
                 return data
         except ValueError:
             pass
-    raise HTTPException(502, "Resposta inesperada da API GitHub.")
+    raise HTTPException(502, f"Resposta inesperada da API GitHub (HTTP {response.status_code}).")
 
 
 def publish(policy: Policy, authorized_sha256: str, client: httpx.Client) -> int:
@@ -149,18 +165,7 @@ def main():
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             token = getpass.getpass("Token de instalação GitHub App: ")
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,1024}", token):
-            raise SystemExit("Token de instalação inválido.")
-        with httpx.Client(
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2026-03-10",
-            },
-            timeout=5,
-            trust_env=False,
-            follow_redirects=False,
-        ) as client:
+        with installation_client(token) as client:
             print(json.dumps({"check_id": publish(policy, approved, client)}))
     except HTTPException as error:
         raise SystemExit(str(error.detail)) from None

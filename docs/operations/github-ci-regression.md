@@ -118,7 +118,8 @@ Ele calcula os dados da publicação a partir do resultado terminal já vinculad
 
 Após aprovação explícita do hash retornado, o comando `publish` pede pelo
 terminal um token de instalação GitHub App com `Checks: write`, restrito ao
-repositório aprovado. Ele revalida o plano e exige que a listagem da instalação
+repositório aprovado. O token é tratado como uma credencial opaca. O comando
+revalida o plano e exige que a listagem da instalação
 contenha somente o ID e o nome aprovados. Em seguida, registra uma intenção
 durável e envia um único Check Run à API oficial. O check contém o SHA,
 o ID da execução, a conclusão e a indicação de simulação. O relatório, o seu

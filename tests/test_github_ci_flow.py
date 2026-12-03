@@ -211,6 +211,16 @@ def test_check_conclusion(state, outcomes, expected):
     assert cicd_api.conclusion(state, executions) == expected
 
 
+def test_installation_token_is_opaque_and_header_safe():
+    for token in ["fixture-opaque-token", "fixture.header.payload.signature" + "x" * 1024]:
+        with github_check.installation_client(token) as client:
+            assert client.headers["authorization"] == f"Bearer {token}"
+            assert not client.follow_redirects and not client.trust_env
+    for token in ["", "not a token", "token\r\nX-Header: value"]:
+        with pytest.raises(HTTPException, match="Token de instalação inválido"):
+            github_check.installation_client(token)
+
+
 @pytest.mark.parametrize("ambiguous", [False, True])
 def test_check_is_fixed_to_authorized_repo_and_fenced_across_retry(prepared, ambiguous):
     configure, approve = prepared
