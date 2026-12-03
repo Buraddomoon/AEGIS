@@ -83,6 +83,10 @@ def seed(db: Session) -> dict:
         db, (directory / "enterprise.json").read_bytes(), (directory / "LICENSE.txt").read_bytes()
     )
     catalog = reference(db)
+    if settings().windows_runner_config is not None:
+        from aegis.windows_labs import seed_profile
+
+        seed_profile(db)
     labs = select(Laboratory).where(Laboratory.kind == "demo")
     if workspace_db.installed(db):
         labs = labs.where(Laboratory.workspace_id == LEGACY_WORKSPACE_ID)

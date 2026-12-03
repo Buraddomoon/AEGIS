@@ -66,9 +66,9 @@ do direito de executar. [Dispatch existente](../../apps/api/aegis/worker.py#L212
 O programa Windows x64 revisado usa `C:\Program Files\AEGIS\aegis-marker.exe`.
 Seu único argumento variável é `aegis-<UUID canônico minúsculo>`, gerado pelo
 serviço, associado ao job e validado em ambas as pontas. A criação é exclusiva em
-`C:\ProgramData\AEGIS\markers\<marcador>.txt`, com os 42 bytes ASCII do marcador
-seguidos de LF, total de 43 bytes. A conta executora tem acesso restrito ao
-workspace e carece de permissão de escrita no binário e em seus ancestrais.
+`C:\ProgramData\AEGIS\markers\<UUID do job sem hífens>\<marcador>.txt`, com os
+42 bytes ASCII do marcador seguidos de LF, total de 43 bytes. A conta executora
+tem acesso restrito ao workspace e carece de escrita no binário e nos ancestrais.
 Validar volume e identidade pelo handle e recusar reparse points, links e
 redirecionamento no arquivo ou nos ancestrais. Sem sobrescrita, caminhos
 livres, intérprete, scripts, rede pelo programa, processos descendentes,

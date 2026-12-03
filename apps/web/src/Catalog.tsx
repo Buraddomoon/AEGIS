@@ -519,7 +519,8 @@ function AllowlistLibrary() {
                 <FlaskConical size={22} />
               </span>
               <span className="subtle-tag">
-                {t.execution_kind === 'demo' ? 'Demo' : 'Linux real · opt-in'} · v{t.version}
+                {t.execution_kind === 'demo' ? 'Demo' : `${t.platform} real · opt-in`} · v
+                {t.version}
               </span>
             </div>
             <h2>{t.name}</h2>

@@ -167,6 +167,9 @@ def register(db, actor, expected_hash):
     fingerprint = proposed["configuration_hash"]
     if expected_hash != fingerprint:
         raise HTTPException(409, "Confirme o hash do vínculo Windows atual.")
+    definition = db.get(TestDefinition, DEFINITION_ID)
+    if not definition or not definition.approved or not test_matches(definition, proposed):
+        raise HTTPException(409, "Definição Windows ausente. Revise a migração e o seed host-only.")
     if db.get(Laboratory, proposed["laboratory_id"]) or db.get(Asset, proposed["asset_id"]):
         raise HTTPException(409, "Identidade do laboratório/ativo já está registrada.")
     lab = Laboratory(
@@ -250,6 +253,27 @@ def test_matches(test, identity):
         and test.behavior == WINDOWS_BEHAVIOR
         and identity.get("test_id") == WINDOWS_TEST_ID
     )
+
+
+def seed_profile(db):
+    if db.get(TestDefinition, DEFINITION_ID) is None:
+        db.add(
+            TestDefinition(
+                id=DEFINITION_ID,
+                name="Windows • marcador benigno real",
+                version=1,
+                description="Cria um marcador próprio de 43 bytes em VM Windows isolada.",
+                platform="Windows",
+                behavior=WINDOWS_BEHAVIOR,
+                execution_kind="windows_marker",
+                cleanup="Remover o marcador e diretório exclusivos depois de confirmar término.",
+                prerequisites="Registro revisado, preflight mTLS e aprovação segregada em janela autorizada.",
+                risk="low",
+                approved=True,
+                expected_rule="",
+                demo_outcome="",
+            )
+        )
 
 
 def approval_valid(db, run, approval):

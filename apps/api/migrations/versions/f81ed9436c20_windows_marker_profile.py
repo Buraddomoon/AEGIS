@@ -18,17 +18,6 @@ def upgrade():
         "test_definitions",
         "execution_kind in ('demo','linux_marker','windows_marker')",
     )
-    op.execute("""
-        INSERT INTO test_definitions (id, name, description, behavior, version,
-            platform, cleanup, prerequisites, risk, approved, expected_rule,
-            demo_outcome, execution_kind)
-        VALUES ('windows-file-marker-v1', 'Windows • marcador benigno real',
-            'Cria um marcador próprio de 43 bytes em VM Windows isolada.',
-            'windows-file-marker', 1, 'Windows',
-            'Remover o marcador e diretório exclusivos depois de confirmar término.',
-            'Registro revisado, preflight mTLS e aprovação segregada em janela autorizada.',
-            'low', true, '', '', 'windows_marker')
-    """)
 
 
 def downgrade():

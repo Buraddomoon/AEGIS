@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from aegis.config import settings
 from aegis.db import engine, session_factory
-from aegis.domain.contracts import ExecutionContext
+from aegis.domain.validation import digest
 from aegis.integrations.windows_telemetry import Observation, matches
 from aegis.lab_runner.protocol import WindowsJobView
 from aegis.main import app
@@ -37,11 +37,68 @@ def login(client, role, password):
     client.headers["x-csrf-token"] = result["csrf_token"]
 
 
+def verify_evidence(detail):
+    (row,) = detail["executions"]
+    if detail["state"] != "COMPLETED" or row["runner_cleanup"] is None:
+        raise RuntimeError(
+            "Execução ou cleanup Windows ainda não comprovados. Preserve a tentativa."
+        )
+    view = WindowsJobView.model_validate(row["runner_cleanup"]["content"])
+    (received,) = row["events"]
+    observation = Observation.model_validate(received["raw"])
+    verifier = {
+        "computer": detail["scope"]["telemetry"]["computer"],
+        "executor_sid": detail["scope"]["telemetry"]["executor_sid"],
+    }
+    if not matches(observation, view, **verifier):
+        raise RuntimeError("Evento 4663 original não corresponde ao recibo e ativo.")
+    if matches(observation.model_copy(update={"object_name": str(uuid4())}), view, **verifier):
+        raise RuntimeError("O filtro aceitou a negativa de correlação.")
+    if (
+        detail["synthetic"]
+        or detail["scope"]["mode"] != "windows"
+        or received["kind"] != "telemetry"
+        or received["rule_id"] is not None
+        or received["sha256"] != digest(received["raw"])
+        or received["synthetic"]
+        or row["result"]["outcome"] != "INCONCLUSIVE"
+        or row["result"]["alerts_available"]
+        or not row["result"]["telemetry_available"]
+        or any(link["event_id"] != received["id"] for link in row["evidence"])
+        or view.state != "SUCCEEDED"
+        or view.cleanup_state != "CLEANED"
+        or view.receipt.artifact_bytes != 43
+    ):
+        raise RuntimeError("Resultado ou cleanup divergiu da prova esperada.")
+    for key in ("runner_dispatch", "runner_receipt", "runner_cleanup"):
+        record = row[key]
+        value = record["spec"] if key == "runner_dispatch" else record["content"]
+        expected = record["spec_hash"] if key == "runner_dispatch" else record["sha256"]
+        if digest(value) != expected:
+            raise RuntimeError("Integridade do registro de execução divergiu.")
+    return {
+        "state": detail["state"],
+        "verdict": row["result"]["outcome"],
+        "cleanup": view.cleanup_state,
+        "synthetic": detail["synthetic"],
+        "artifact_bytes": view.receipt.artifact_bytes,
+        "event_id": observation.event_id,
+        "negative_correlation": True,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
-    parser.add_argument("--confirm-one-effect", action="store_true", required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--confirm-one-effect", action="store_true")
+    action.add_argument("--verify-existing", action="store_true")
     arguments = parser.parse_args()
+    if arguments.verify_existing:
+        print(
+            json.dumps(verify_evidence(json.loads(arguments.evidence.read_text(encoding="utf-8"))))
+        )
+        return
     database = make_url(settings().database_url)
     if (
         database.host != "127.0.0.1"
@@ -149,56 +206,10 @@ def main():
             ]
             still_reserved = db.get(Laboratory, lab_id).active_run_id is not None
             db.commit()
-        (row,) = detail["executions"]
-        if detail["state"] != "COMPLETED" or row["runner_cleanup"] is None:
-            raise RuntimeError(
-                "Execução ou cleanup Windows ainda não comprovados. Preserve a tentativa."
-            )
-        view = WindowsJobView.model_validate(row["runner_cleanup"]["content"])
-        (received,) = row["events"]
-        observation = Observation.model_validate(received["raw"])
-        verifier = {
-            "computer": detail["scope"]["telemetry"]["computer"],
-            "executor_sid": detail["scope"]["telemetry"]["executor_sid"],
-        }
-        if not matches(observation, view, **verifier):
-            raise RuntimeError("Evento 4663 original não corresponde ao recibo e ativo.")
-        if matches(observation.model_copy(update={"object_name": str(uuid4())}), view, **verifier):
-            raise RuntimeError("O filtro aceitou a negativa de correlação.")
-        if row["result"]["outcome"] != "INCONCLUSIVE" or row["evidence"] or detail["synthetic"]:
-            raise RuntimeError("Resultado ultrapassou a evidência defensiva disponível.")
-        from aegis.integrations.windows_telemetry import collection
-
-        context = ExecutionContext(
-            str(view.spec.job_id),
-            lab_id,
-            asset_id,
-            view.spec.marker,
-            detail["scope"]["test_definitions"][0]["behavior"],
-            view.receipt.started_at,
-            view.receipt.ended_at,
-            False,
-            "",
-        )
-        if collection(context, observation).alerts_available:
-            raise RuntimeError("Fonte de alerta foi inferida sem prova.")
+        verified = verify_evidence(detail)
         if counts != [1, 1] or still_reserved:
             raise RuntimeError("Contagem ou reserva do ensaio divergiu.")
-        print(
-            json.dumps(
-                {
-                    "state": detail["state"],
-                    "verdict": row["result"]["outcome"],
-                    "cleanup": view.cleanup_state,
-                    "synthetic": detail["synthetic"],
-                    "artifact_bytes": view.receipt.artifact_bytes,
-                    "event_id": observation.event_id,
-                    "negative_correlation": True,
-                    "runs": counts[0],
-                    "dispatches": counts[1],
-                }
-            )
-        )
+        print(json.dumps({**verified, "runs": counts[0], "dispatches": counts[1]}))
 
 
 if __name__ == "__main__":

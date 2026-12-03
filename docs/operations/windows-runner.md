@@ -43,7 +43,8 @@ fixa `connection`, `name`, `owner`, `isolation`, `allowed_until`, `computer` e
 CA do servidor, certificado/chave do worker e `server_sha256`. O administrador
 lê o vínculo em `/api/v1/labs/windows/connection`, confirma o hash no cadastro
 `/api/v1/labs/windows/register`, verifica mTLS e autoriza a VM. A definição
-`windows-file-marker-v1` exige a migração explícita `f81ed9436c20`. O operador
+`windows-file-marker-v1` exige a migração explícita `f81ed9436c20` e o seed
+host-only com o perfil Windows habilitado. O operador
 solicita a campanha e um administrador distinto aprova o escopo. O worker usa
 o fluxo normal de fila, dispatch e recuperação. Escopos Windows não entram
 nos recortes Linux. A auditoria 4663 fica registrada como telemetria nativa.

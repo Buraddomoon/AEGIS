@@ -725,7 +725,9 @@ function ApprovalReview({ detail: r, onClose }: { detail: RunDetail; onClose: ()
         ambiente v{r.scope.environment_version} · {r.scope.test_definitions.length}{' '}
         {r.synthetic
           ? 'testes sintéticos · sem acesso a endpoints externos.'
-          : 'marcador real em tmpfs · runner fixado · coleta conforme política revisada.'}
+          : r.scope.mode === 'windows'
+            ? 'marcador real em NTFS · runner fixado · auditoria nativa sem fonte de alertas.'
+            : 'marcador real em tmpfs · runner fixado · coleta conforme política revisada.'}
       </div>
       {!r.synthetic && (
         <div className="notice">
