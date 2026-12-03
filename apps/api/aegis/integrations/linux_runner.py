@@ -69,9 +69,14 @@ class RunnerUnavailable(RuntimeError):
 
 
 class LinuxRunnerClient:
+    protocol = PROTOCOL
+    identity_type = RunnerIdentity
+    view_type = JobView
+    actions = ("start", "renew", "cancel", "cleanup")
+
     def __init__(self, config: RunnerConnection, *, transport: httpx.BaseTransport | None = None):
         self.config = config
-        context = ssl.create_default_context(cafile=str(config.server_ca))
+        context = self.tls_context()
         context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(str(config.client_cert), str(config.client_key))
         self.http = httpx.Client(
@@ -82,8 +87,11 @@ class LinuxRunnerClient:
             timeout=httpx.Timeout(3, connect=2),
             limits=httpx.Limits(max_connections=2),
             transport=transport,
-            headers={"X-Aegis-Runner-Protocol": PROTOCOL},
+            headers={"X-Aegis-Runner-Protocol": self.protocol},
         )
+
+    def tls_context(self):
+        return ssl.create_default_context(cafile=str(self.config.server_ca))
 
     def close(self):
         self.http.close()
@@ -108,7 +116,7 @@ class LinuxRunnerClient:
             ) from None
 
     def preflight(self) -> RunnerIdentity:
-        identity = RunnerIdentity.model_validate(self.request("GET", "/v1/identity"))
+        identity = self.identity_type.model_validate(self.request("GET", "/v1/identity"))
         if (identity.runner_id, identity.laboratory_id, identity.asset_id, identity.tests) != (
             self.config.runner_id,
             self.config.laboratory_id,
@@ -119,7 +127,7 @@ class LinuxRunnerClient:
         return identity
 
     def check(self, raw: dict, spec: JobSpec) -> JobView:
-        view = JobView.model_validate(raw)
+        view = self.view_type.model_validate(raw)
         if view.spec != spec or view.spec_hash != digest(spec.model_dump(mode="json")):
             raise RunnerUnavailable("Escopo devolvido não corresponde ao job solicitado.")
         if view.receipt:
@@ -159,7 +167,7 @@ class LinuxRunnerClient:
         return result
 
     def action(self, view: JobView, action: str) -> JobView:
-        if action not in ("start", "renew", "cancel", "cleanup"):
+        if action not in self.actions:
             raise ValueError("Ação fora da allowlist.")
         bound = BoundRequest(spec_hash=view.spec_hash, generation=view.generation)
         result = self.check(
@@ -175,6 +183,9 @@ class LinuxRunnerClient:
 
 class LinuxMarkerAdapter:
     """Fixed runner transport; each binding pins exactly one reviewed profile."""
+
+    spec_type = JobSpec
+    renew_lease = True
 
     def __init__(
         self,
@@ -193,14 +204,9 @@ class LinuxMarkerAdapter:
         self.pending: dict[str, JobSpec] = {}
 
     def prepare(self, context: ExecutionContext) -> None:
-        test_id = self.client.config.test_id
-        behavior = (
-            atomic_policy.BEHAVIOR if test_id == atomic_policy.TEST_ID else "temporary-marker"
-        )
-        if test_id in behavior_policy.TEST_IDS.values():
-            behavior = behavior_policy.PROFILES[behavior_policy.kind_for(test_id)]["behavior"]
+        test_id, behavior = self.profile()
         if context.synthetic or context.behavior != behavior:
-            raise ValueError("Adapter aceita somente o comportamento Linux real revisado.")
+            raise ValueError("Adapter aceita somente o comportamento real revisado.")
         self.guard()
         identity = self.client.preflight()
         if (str(identity.laboratory_id), str(identity.asset_id)) != (
@@ -208,20 +214,27 @@ class LinuxMarkerAdapter:
             context.asset_id,
         ):
             raise RunnerUnavailable("Ativo/contexto não corresponde ao runner.")
-        spec = JobSpec(
+        spec = self.spec_type(
             test_id=test_id,
             job_id=context.execution_id,
-            laboratory_id=context.laboratory_id,
-            asset_id=context.asset_id,
+            laboratory_id=identity.laboratory_id,
+            asset_id=identity.asset_id,
             runner_id=identity.runner_id,
             marker=context.marker,
             scope_hash=self.scope_hash,
             deadline_at=self.deadline,
         )
-        self.pending[context.execution_id] = (
-            spec  # Retain scope even if the prepare response is lost.
-        )
+        self.pending[context.execution_id] = spec  # Retain scope if the response is lost.
         self.jobs[context.execution_id] = self.client.prepare(spec)
+
+    def profile(self):
+        test_id = self.client.config.test_id
+        behavior = (
+            atomic_policy.BEHAVIOR if test_id == atomic_policy.TEST_ID else "temporary-marker"
+        )
+        if test_id in behavior_policy.TEST_IDS.values():
+            behavior = behavior_policy.PROFILES[behavior_policy.kind_for(test_id)]["behavior"]
+        return test_id, behavior
 
     def execute(self, context: ExecutionContext) -> bool:
         view = self.jobs[context.execution_id]
@@ -235,7 +248,7 @@ class LinuxMarkerAdapter:
                     raise TimeoutError("Prazo local de supervisão excedido.")
                 time.sleep(0.1)
                 view = self.client.get(view.spec, view.generation)
-                if view.state == "RUNNING":
+                if view.state == "RUNNING" and self.renew_lease:
                     try:
                         view = self.client.action(view, "renew")
                     except RunnerUnavailable:

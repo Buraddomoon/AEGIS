@@ -1,4 +1,3 @@
-import fcntl
 import json
 import os
 import sqlite3
@@ -11,16 +10,13 @@ from aegis.lab_runner.protocol import JobSpec, JobView
 
 
 class Journal:
+    spec_type = JobSpec
+    view_type = JobView
+
     def __init__(self, root: Path):
-        info = root.lstat()
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
-            raise ValueError("Estado deve ser diretório privado 0700 do runner.")
         self.path = root / "journal.sqlite3"
-        self.lock_fd = os.open(
-            root / "instance.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600
-        )
+        self.lock_fd = self.lock_instance(root)
         try:
-            fcntl.flock(self.lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             with self.connection() as db:
                 version = db.execute("PRAGMA user_version").fetchone()[0]
                 if version not in (0, 1):
@@ -43,6 +39,21 @@ class Journal:
             os.close(self.lock_fd)
             raise
 
+    @staticmethod
+    def lock_instance(root: Path) -> int:
+        import fcntl
+
+        info = root.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise ValueError("Estado deve ser diretório privado 0700 do runner.")
+        fd = os.open(root / "instance.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
+
     def close(self):
         os.close(self.lock_fd)
 
@@ -62,10 +73,10 @@ class Journal:
         finally:
             db.close()
 
-    @staticmethod
-    def view(row) -> JobView:
-        return JobView(
-            spec=JobSpec.model_validate_json(row["spec"]),
+    @classmethod
+    def view(cls, row):
+        return cls.view_type(
+            spec=cls.spec_type.model_validate_json(row["spec"]),
             spec_hash=row["spec_hash"],
             generation=UUID(row["generation"]),
             state=row["state"],
@@ -75,7 +86,7 @@ class Journal:
             receipt_sha256=row["receipt_sha256"],
         )
 
-    def get(self, identifier: UUID) -> JobView:
+    def get(self, identifier: UUID):
         with self.connection() as db:
             row = db.execute("SELECT * FROM jobs WHERE id=?", (str(identifier),)).fetchone()
             if not row:

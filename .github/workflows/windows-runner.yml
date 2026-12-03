@@ -1,0 +1,32 @@
+name: Validate the Windows runner
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-runner:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/apps/api
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Install locked runner dependencies
+        run: |
+          python -m pip install --only-binary=:all: --no-deps --require-hashes -r labs/windows/requirements.lock
+          python -m pip check
+      - name: Build the fixed marker program
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /W4 /WX /O2 /MT /DUNICODE /D_UNICODE /Fo:"%RUNNER_TEMP%\aegis-marker.obj" /Fe:"%RUNNER_TEMP%\aegis-marker.exe" labs\windows\marker.c
+      - name: Verify native process lifetime, marker, and journal fencing
+        shell: pwsh
+        run: |
+          $env:AEGIS_WINDOWS_TEST_MARKER = Join-Path $env:RUNNER_TEMP 'aegis-marker.exe'
+          python labs/windows/test_runner.py

@@ -59,9 +59,12 @@ class Runner:
             *((identifier,) for identifier in behavior_policy.TEST_IDS.values()),
         ):
             raise ValueError("Runner exige um único perfil de teste revisado.")
-        self.identity, self.workspace = identity, Workspace(work)
+        self.initialize(identity, Workspace(work), state, Journal)
+
+    def initialize(self, identity, workspace, state: Path, journal_type):
+        self.identity, self.workspace = identity, workspace
         try:
-            self.journal = Journal(state)
+            self.journal = journal_type(state)
         except BaseException:
             self.workspace.close()
             raise
@@ -103,13 +106,19 @@ class Runner:
             self.workspace.close()
             self.closed = True
 
-    def prepare(self, spec: JobSpec) -> JobView:
+    def check_profile(self, spec) -> None:
         if spec.test_id not in self.identity.tests:
             raise Conflict("Teste não pertence à identidade revisada do runner.")
         if spec.test_id == atomic_policy.TEST_ID:
             atomic_policy.program_source()
         elif spec.test_id in behavior_policy.TEST_IDS.values():
             behavior_policy.program_source(spec.test_id)
+
+    def admit_new_job(self, db, spec) -> None:
+        pass
+
+    def prepare(self, spec):
+        self.check_profile(spec)
         if (spec.runner_id, spec.laboratory_id, spec.asset_id) != (
             self.identity.runner_id,
             self.identity.laboratory_id,
@@ -131,6 +140,7 @@ class Runner:
                 raise Conflict("Runner reservado; finalize e confirme cleanup do job anterior.")
             if db.execute("SELECT count(*) FROM jobs").fetchone()[0] >= 10000:
                 raise Conflict("Limite do diário atingido; arquivamento offline necessário.")
+            self.admit_new_job(db, spec)
             generation = uuid4()
             db.execute(
                 "INSERT INTO jobs(id,spec,spec_hash,generation,state) VALUES (?,?,?,?,?)",
@@ -145,13 +155,13 @@ class Runner:
             self.journal.event(db, spec.job_id, "PREPARED")
         return self.journal.get(spec.job_id)
 
-    def bound(self, identifier: UUID, request: BoundRequest) -> JobView:
+    def bound(self, identifier: UUID, request: BoundRequest):
         view = self.journal.get(identifier)
         if request.spec_hash != view.spec_hash or request.generation != view.generation:
             raise Conflict("Escopo ou geração da operação não corresponde ao job.")
         return view
 
-    def start(self, identifier: UUID, request: BoundRequest) -> JobView:
+    def start(self, identifier: UUID, request: BoundRequest):
         with self.control:
             view = self.bound(identifier, request)
             if view.state != JobState.PREPARED:
@@ -160,12 +170,7 @@ class Runner:
                 raise Conflict("Job já limpo; não pode iniciar.")
             if self.active:
                 raise Conflict("Outro efeito está ativo.")
-            if view.spec.test_id not in self.identity.tests:
-                raise Conflict("Teste não pertence à identidade revisada do runner.")
-            if view.spec.test_id == atomic_policy.TEST_ID:
-                atomic_policy.program_source()
-            elif view.spec.test_id in behavior_policy.TEST_IDS.values():
-                behavior_policy.program_source(view.spec.test_id)
+            self.check_profile(view.spec)
             remaining = (view.spec.deadline_at - datetime.now(UTC)).total_seconds()
             if remaining <= 0:
                 self.journal.update(
@@ -177,7 +182,7 @@ class Runner:
                 identifier,
                 view.generation,
                 instant + min(MAX_EFFECT_SECONDS, remaining),
-                instant + min(LEASE_SECONDS, remaining),
+                instant + min(self.identity.lease_seconds, remaining),
             )
             # Durable intent BEFORE any filesystem effect or subprocess spawn.
             self.journal.update(identifier, state="RUNNING")
@@ -356,7 +361,10 @@ class Runner:
                     if self.active is active:
                         self.active = None
 
-    def cleanup(self, identifier: UUID, request: BoundRequest) -> JobView:
+    def remove_artifacts(self, view) -> None:
+        self.workspace.cleanup(view.spec.job_id)
+
+    def cleanup(self, identifier: UUID, request: BoundRequest):
         with self.control:
             view = self.bound(identifier, request)
             if view.cleanup_state == "CLEANED":
@@ -374,7 +382,7 @@ class Runner:
                     identifier, state="CANCELLED", reason="Preparação encerrada sem execução."
                 )
             try:
-                self.workspace.cleanup(identifier)
+                self.remove_artifacts(view)
             except Exception:
                 self.journal.update(
                     identifier,

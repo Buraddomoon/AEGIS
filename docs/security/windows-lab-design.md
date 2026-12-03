@@ -136,11 +136,10 @@ na base de confiança. A propriedade da VM exige verificação independente do m
 
 - [#128](https://github.com/Buraddomoon/AEGIS/issues/128) entrega a especificação
   e a revisão offline, sem criação de VM.
-- [#129](https://github.com/Buraddomoon/AEGIS/issues/129) depende da decisão de
-  ambiente e da revisão de uso/custos para validação dedicada. Fixtures cobrem
-  schema, autorização, transições, replay e correlação. O job Windows aprovado
-  deve validar Job Object, término sob falha e semântica NTFS na build escolhida,
-  inclusive ausência de filhos órfãos e cleanup após crash.
+- [#129](https://github.com/Buraddomoon/AEGIS/issues/129) usa o
+  [runner Windows](../operations/windows-runner.md). A validação dedicada
+  cobre Job Object, término sob falha, semântica NTFS e replay. A integração
+  da campanha depende das verificações no ambiente escolhido.
 - [#130](https://github.com/Buraddomoon/AEGIS/issues/130) depende do adaptador
   verificado e de autorização específica para VM, janela, efeito e coleta. Em
   uma única run, verificar recibo e evento nativo, negativa de correlação sobre

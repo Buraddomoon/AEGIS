@@ -10,6 +10,9 @@ from aegis.lab_runner import atomic_policy, behavior_policy
 
 PROTOCOL = "aegis-linux-runner/1"
 TEST_ID = "linux-file-marker/v1"
+WINDOWS_PROTOCOL = "aegis-windows-runner/1"
+WINDOWS_TEST_ID = "windows-file-marker/v1"
+WINDOWS_BEHAVIOR = "windows-file-marker"
 MAX_EFFECT_SECONDS = 5
 LEASE_SECONDS = 2
 BehaviorTestId = Literal[
@@ -29,9 +32,9 @@ class Message(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class JobSpec(Message):
-    protocol: Literal["aegis-linux-runner/1"] = PROTOCOL
-    test_id: TestId = TEST_ID
+class JobScope(Message):
+    protocol: str
+    test_id: str
     job_id: UUID
     laboratory_id: UUID
     asset_id: UUID
@@ -53,6 +56,16 @@ class JobSpec(Message):
         return value
 
 
+class JobSpec(JobScope):
+    protocol: Literal["aegis-linux-runner/1"] = PROTOCOL
+    test_id: TestId = TEST_ID
+
+
+class WindowsJobSpec(JobScope):
+    protocol: Literal["aegis-windows-runner/1"] = WINDOWS_PROTOCOL
+    test_id: Literal["windows-file-marker/v1"] = WINDOWS_TEST_ID
+
+
 class BoundRequest(Message):
     spec_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     generation: UUID
@@ -68,15 +81,15 @@ class JobState(StrEnum):
     INTERRUPTED = "INTERRUPTED"
 
 
-class ExecutionReceipt(Message):
+class Receipt(Message):
     kind: Literal["execution_receipt"] = "execution_receipt"
     synthetic: Literal[False] = False
-    source: Literal["aegis-linux-runner"] = "aegis-linux-runner"
+    source: str
     job_id: UUID
     runner_id: UUID
     laboratory_id: UUID
     asset_id: UUID
-    test_id: Literal["linux-file-marker/v1"] = TEST_ID
+    test_id: str
     marker: str
     scope_hash: str
     artifact_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -84,6 +97,18 @@ class ExecutionReceipt(Message):
     started_at: AwareDatetime
     ended_at: AwareDatetime
     exit_code: Literal[0] = 0
+
+
+class ExecutionReceipt(Receipt):
+    source: Literal["aegis-linux-runner"] = "aegis-linux-runner"
+    test_id: Literal["linux-file-marker/v1"] = TEST_ID
+
+
+class WindowsExecutionReceipt(Receipt):
+    source: Literal["aegis-windows-runner"] = "aegis-windows-runner"
+    test_id: Literal["windows-file-marker/v1"] = WINDOWS_TEST_ID
+    generation: UUID
+    process_id: int = Field(gt=0)
 
 
 class AtomicExecutionReceipt(ExecutionReceipt):
@@ -116,20 +141,36 @@ class BehaviorExecutionReceipt(ExecutionReceipt):
         return self
 
 
-class JobView(Message):
-    spec: JobSpec
+class JobStatus(Message):
+    spec: JobScope
     spec_hash: str
     generation: UUID
     state: JobState
     cleanup_state: Literal["PENDING", "CLEANED", "FAILED"]
     reason: str | None
-    receipt: BehaviorExecutionReceipt | AtomicExecutionReceipt | ExecutionReceipt | None
+    receipt: Receipt | None
     receipt_sha256: str | None
+
+
+class JobView(JobStatus):
+    spec: JobSpec
+    receipt: BehaviorExecutionReceipt | AtomicExecutionReceipt | ExecutionReceipt | None
 
     @model_validator(mode="after")
     def receipt_test(self):
         if self.receipt is not None and self.receipt.test_id != self.spec.test_id:
             raise ValueError("Recibo de outro teste.")
+        return self
+
+
+class WindowsJobView(JobStatus):
+    spec: WindowsJobSpec
+    receipt: WindowsExecutionReceipt | None
+
+    @model_validator(mode="after")
+    def receipt_generation(self):
+        if self.receipt and self.receipt.generation != self.generation:
+            raise ValueError("Recibo de outra geração.")
         return self
 
 
@@ -144,3 +185,18 @@ class RunnerIdentity(Message):
     max_effect_seconds: Literal[5] = 5
     lease_seconds: Literal[2] = 2
     limitation: str = "Comprovante do executor não é evidência de coleta ou detecção por SIEM."
+
+
+class WindowsRunnerIdentity(Message):
+    protocol: Literal["aegis-windows-runner/1"] = WINDOWS_PROTOCOL
+    runner_id: UUID
+    laboratory_id: UUID
+    asset_id: UUID
+    platform: Literal["Windows"] = "Windows"
+    os_build: str = Field(pattern=r"^26100\.[0-9]+$")
+    boot_id: UUID
+    executable_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    tests: tuple[Literal["windows-file-marker/v1"]] = (WINDOWS_TEST_ID,)
+    max_concurrency: Literal[1] = 1
+    max_effect_seconds: Literal[5] = 5
+    lease_seconds: Literal[5] = 5
