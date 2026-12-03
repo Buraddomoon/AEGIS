@@ -81,7 +81,8 @@ diferente da já registrada exige revisão do job original.
 O lease local do runner é limitado pelo prazo do job. Renovar um lease mantém a
 aprovação original. O heartbeat de worker indica somente atividade recente. Uma
 interrupção com efeito desconhecido mantém a reserva até confirmar o cleanup
-no runner original. A saúde de outro runner não libera essa reserva.
+do job original no runner correspondente, com escopo, geração e estado
+terminal verificados. A saúde de outro runner não libera essa reserva.
 
 Essas garantias se aplicam ao perfil atual de um runner por laboratório. O
 aceite entre hosts depende de infraestrutura isolada, escopo dos destinos e

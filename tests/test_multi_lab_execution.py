@@ -11,7 +11,7 @@ import pytest
 from aegis import linux_labs
 from aegis.config import settings
 from aegis.db import session_factory
-from aegis.integrations.linux_runner import LinuxRunnerClient
+from aegis.integrations.linux_runner import LinuxRunnerClient, RunnerUnavailable
 from aegis.lab_runner.engine import Runner
 from aegis.lab_runner.protocol import JobView, RunnerIdentity
 from aegis.lab_runner.server import create_app
@@ -221,3 +221,65 @@ def test_concurrent_claims_and_dispatches_keep_the_original_approval_and_generat
         assert db.get(CampaignRun, run_id).deadline_at == deadline <= approval.expires_at
         assert db.get(Laboratory, labs[0]["id"]).active_run_id == run_id
     assert not any(method == "POST" for _, method, _ in calls)
+
+
+@pytest.mark.parametrize("fault", ["lost_ack", "active_job"])
+def test_uncertain_cleanup_keeps_only_the_affected_lab_reserved(multi, monkeypatch, fault):
+    client, labs, runners, _, _, _ = multi
+    runs = [queued((client, lab, runner)) for lab, runner in zip(labs, runners, strict=True)]
+    affected_id, other_id = (lab["id"] for lab in labs)
+    request = LinuxRunnerClient.request
+    starts, dispatched, injected = [], [], []
+
+    def request_with_faults(remote, method, path, data=None):
+        lab_id = str(remote.config.laboratory_id)
+        if method == "POST" and path == "/v1/jobs":
+            with session_factory()() as db:
+                dispatch = db.scalar(
+                    select(RunnerDispatch).where(RunnerDispatch.execution_id == data["job_id"])
+                )
+                assert dispatch is not None and dispatch.spec == data
+                dispatched.append(lab_id)
+        if method == "POST" and path.endswith("/start"):
+            starts.append(lab_id)
+            raise RunnerUnavailable("Fixture encerra o start antes de qualquer efeito.")
+        if (
+            not injected
+            and method == "POST"
+            and lab_id == affected_id
+            and path.endswith("/cleanup")
+        ):
+            injected.append(lab_id)
+            if fault == "lost_ack":
+                request(remote, method, path, data)
+                raise RunnerUnavailable("Resposta de cleanup não chegou na fixture.")
+            view = request(remote, "GET", path.removesuffix("/cleanup"))
+            return {**view, "state": "RUNNING", "cleanup_state": "CLEANED"}
+        return request(remote, method, path, data)
+
+    monkeypatch.setattr(LinuxRunnerClient, "request", request_with_faults)
+    for run in runs:
+        assert claim_next() == run["id"]
+        process_run(run["id"])
+    assert dispatched == starts == [affected_id, other_id]
+    assert injected == [affected_id]
+
+    with session_factory()() as db:
+        assert db.get(CampaignRun, runs[0]["id"]).state == "CLEANUP_FAILED"
+        assert db.get(Laboratory, affected_id).active_run_id == runs[0]["id"]
+        assert db.get(Laboratory, other_id).active_run_id is None
+        dispatches = {row.spec["laboratory_id"]: row for row in db.scalars(select(RunnerDispatch))}
+        assert list(db.scalars(select(RunnerCleanup.execution_id))) == [
+            dispatches[other_id].execution_id
+        ]
+        affected = dispatches[affected_id]
+        execution_id, generation = affected.execution_id, affected.generation
+
+    result = client.post(f"/api/v1/labs/{affected_id}/recover", json={"confirm": True})
+    assert result.status_code == 200, result.text
+    assert result.json()["active_run_id"] is None
+    assert starts == [affected_id, other_id]
+    with session_factory()() as db:
+        proven = db.scalar(select(RunnerCleanup).where(RunnerCleanup.execution_id == execution_id))
+        assert proven.content["generation"] == generation
+        assert proven.content["state"] == "CANCELLED"
