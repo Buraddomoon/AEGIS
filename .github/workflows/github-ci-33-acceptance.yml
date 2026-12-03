@@ -1,0 +1,47 @@
+name: "One-time synthetic CI/CD acceptance for #33"
+on:
+  push:
+    branches: [codex/issue-33-acceptance-2]
+permissions:
+  contents: read
+jobs:
+  accept:
+    if: github.repository == 'Buraddomoon/AEGIS' && github.event.created && !github.event.forced && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: write
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: aegis_ci
+          POSTGRES_USER: aegis_ci
+          POSTGRES_PASSWORD: ephemeral-ci-database-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U aegis_ci -d aegis_ci" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://aegis_ci:ephemeral-ci-database-only@127.0.0.1:5432/aegis_ci
+      REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Install locked dependencies
+        run: |
+          python -m pip install pip==26.2.2
+          pip install --require-hashes --no-deps -r requirements-dev.lock
+          pip install -e . --no-deps
+      - name: Dispatch one synthetic run and publish the approved Check Run
+        env:
+          AEGIS_33_MODE: live
+          AEGIS_33_INSTALLATION_TOKEN: ${{ github.token }}
+        run: python -m pytest -q -s --tb=short tests/native_github_ci_33.py
