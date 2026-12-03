@@ -17,3 +17,9 @@ Workspace privado, arquivo fixo exclusivo/NOFOLLOW e cleanup restrito por dir_fd
 Ensaio específico autorizado pelo usuário em 2026-10-21 confirmou marcador de 43 bytes, hash, remoção e fence após reinício. Runner/container/rede foram parados/removidos, preservando diário/PKI. O incremento seguinte ligou o adapter ao worker, com identidade fixada, aprovação segregada, synthetic=false, dispatch durável, comprovantes imutáveis e recuperação verificada. Segundo ensaio autorizado confirmou uma campanha integrada, efeito de 43 bytes e cleanup, sem SIEM. Crash ou RPC ambígua conserva reserva; recuperar nunca reenvia start. A configuração padrão continua Demo. Ver [procedimentos](../../labs/linux/README.md).
 
 Coleta Wazuh segue ADR 0005 e exige binding próprio. Query só usa destino/política fixados, com mapping agent.id exato, IP pin/TLS/SNI e timeout integral; mudança de configuração revoga validade do escopo. A coleta não executa nem reexecuta marcador. Observer passivo só lê arquivo fixo/UUID.hex privado e verificado; não é iniciado no deployment padrão. O ensaio4.14.9 de2026-10-22 validou uma regra de instrumentação e um alerta real, com cleanup e encerramento; não generalizar para outras regras/versões. [Evidência e autorização consumida](../evidence/wazuh-2026-10-22/README.md).
+
+## Perfil Windows proposto
+
+A [especificação offline da #128](windows-lab-design.md) define a VM, a identidade
+mTLS, o marcador benigno, a supervisão de processo e a origem da telemetria. O
+adaptador e o ensaio em Windows seguem pendentes na #32.
