@@ -68,3 +68,21 @@ abre cliente se a configuração ainda corresponde ao escopo persistido. Remoç�
 ou drift exige recuperar manualmente a configuração original; nunca escolher
 outro registro para liberar a reserva. Wazuh mantém sua política própria já
 revisada, sem cadastro livre de agentes/conectores nesta entrega.
+
+## Exclusão e recuperação no perfil existente — #36
+
+Cada entrada revisada fixa um runner, um ativo e um perfil. A aprovação tem um
+uso e um prazo absoluto. A fila PostgreSQL adquire a execução sob lock e grava
+o dispatch por ID de execução antes da primeira RPC de preparação. O dispatch
+vincula o ativo, o runner, o hash do escopo e o prazo. Uma segunda tentativa com
+esse ID só pode recuperar o registro existente. Uma resposta com geração
+diferente da já registrada exige revisão do job original.
+
+O lease local do runner é limitado pelo prazo do job. Renovar um lease mantém a
+aprovação original. O heartbeat de worker indica somente atividade recente. Uma
+interrupção com efeito desconhecido mantém a reserva até confirmar o cleanup
+no runner original. A saúde de outro runner não libera essa reserva.
+
+Essas garantias se aplicam ao perfil atual de um runner por laboratório. O
+aceite entre hosts depende de infraestrutura isolada, escopo dos destinos e
+autorização específica para um ensaio novo.
