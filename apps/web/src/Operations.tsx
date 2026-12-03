@@ -547,7 +547,9 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
             ? 'Coleta Wazuh prevista no escopo; confira tentativas, janela e evidências.'
             : r.scope.telemetry?.provider === 'windows-security'
               ? 'Auditoria Windows Security 4663 · telemetria nativa, sem fonte de alertas.'
-              : 'SIEM não consultado.'}
+              : r.scope.telemetry?.provider === 'elastic-security'
+                ? 'Coleta Elastic Security prevista no escopo. Confira tentativas, janela e evidências.'
+                : 'SIEM não consultado.'}
         </div>
       )}
       {pending && (
@@ -733,7 +735,9 @@ function ApprovalReview({ detail: r, onClose }: { detail: RunDetail; onClose: ()
         <div className="notice">
           {r.scope.telemetry?.provider === 'wazuh-indexer'
             ? `Wazuh somente leitura · agente ${r.scope.telemetry.policy?.agent_id} · regra esperada ${r.scope.telemetry.policy?.expected_rule} · espera de ingestão ${r.scope.telemetry.policy?.ingestion_wait_seconds}s. Este teste benigno avalia somente o pipeline de observação.`
-            : 'Sem vínculo defensivo: resultado será inconclusivo quanto à detecção.'}
+            : r.scope.telemetry?.provider === 'elastic-security'
+              ? `Elastic Security somente leitura · espaço ${r.scope.telemetry.policy?.space_id} · host ${r.scope.telemetry.policy?.host_id} · regra esperada ${r.scope.telemetry.policy?.expected_rule} · espera de ingestão ${r.scope.telemetry.policy?.ingestion_wait_seconds}s.`
+              : 'Sem vínculo defensivo: resultado será inconclusivo quanto à detecção.'}
         </div>
       )}
       <ul className="scope-list">

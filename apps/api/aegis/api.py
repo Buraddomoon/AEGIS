@@ -38,7 +38,13 @@ from aegis.config import settings
 from aegis.db import get_db
 from aegis.domain.recommendations import analyze_recommendations
 from aegis.domain.validation import digest
-from aegis.integrations import sigma_conversion, sigma_mapping, sigma_readiness, sigma_validation
+from aegis.integrations import (
+    elastic_config,
+    sigma_conversion,
+    sigma_mapping,
+    sigma_readiness,
+    sigma_validation,
+)
 from aegis.integrations.sigma_analysis import analyze as analyze_sigma
 from aegis.integrations.sigma_index import IndexMismatch
 from aegis.integrations.yaml_import import parse_sigma
@@ -1176,6 +1182,12 @@ def report(run_id: str, user: Viewer, db: DB, format: Literal["json", "html", "p
 def connectors(user: Viewer, db: DB) -> dict:
     worker = worker_heartbeat.read()["status"] == "recent"
     host_profiles = workspace_db.current(db) == LEGACY_WORKSPACE_ID
+    elastic = None
+    if host_profiles:
+        try:
+            elastic = elastic_config.load_profile()
+        except ValueError:
+            pass
     if not host_profiles:
         configured = False
     elif settings().linux_runner_registry is not None:
@@ -1202,6 +1214,13 @@ def connectors(user: Viewer, db: DB) -> dict:
                 if host_profiles and settings().wazuh_url and settings().defensive_profiles is None
                 else "disconnected",
                 "description": "Somente leitura. Conexão externa ainda não validada.",
+            },
+            {
+                "id": elastic_config.PROVIDER,
+                "name": "Elastic Security",
+                "synthetic": False,
+                "status": "configured_unverified" if elastic else "disconnected",
+                "description": "Consulta somente leitura de alertas e telemetria do laboratório configurado.",
             },
         ],
         "profiles_enabled": host_profiles and settings().defensive_profiles is not None,
