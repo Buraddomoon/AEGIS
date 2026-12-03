@@ -563,8 +563,7 @@ function IntegrationSettings({ user, hostProfiles }: { user: User; hostProfiles:
       )}
       {tested && <div className="notice">{tested}</div>}
       <div className="panel-footnote">
-        Wazuh não é necessário para o Demo Mode. O adaptador real possui testes locais com respostas
-        anonimizadas; conexão externa depende de ambiente autorizado.
+        O Demo usa eventos sintéticos. Os conectores externos dependem de ambiente autorizado.
       </div>
     </Panel>
   )

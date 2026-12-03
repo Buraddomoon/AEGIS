@@ -217,6 +217,38 @@ describe('Workspace access and navigation', () => {
 })
 
 describe('Overview keeps unavailable and synthetic data explicit', () => {
+  it.each([
+    ['disconnected', 'Desconectado'],
+    ['configured_unverified', 'Configurado · não verificado'],
+  ])('displays Elastic Security as %s', async (status, label) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/coverage')
+          ? json(coverage)
+          : url.endsWith('/connectors')
+            ? json({
+                items: [
+                  {
+                    id: 'elastic-security',
+                    name: 'Elastic Security',
+                    description: 'Consulta somente leitura',
+                    status,
+                    synthetic: false,
+                  },
+                ],
+                worker_online: false,
+              })
+            : json({ items: [], total: 0 }),
+      ),
+    )
+    queryRender(
+      <Overview user={{ id: 'viewer', username: 'viewer', role: 'viewer', active: true }} />,
+    )
+    const connector = await screen.findByText('Elastic Security')
+    expect(connector.parentElement?.parentElement).toHaveTextContent(label)
+  })
+
   it('does not turn connector errors into an offline worker or a success claim', async () => {
     vi.stubGlobal(
       'fetch',

@@ -65,6 +65,7 @@ services:
       WAZUH_CA_BUNDLE: ${WAZUH_CA_BUNDLE:-}
       WAZUH_COLLECTION_CONFIG: ${WAZUH_COLLECTION_CONFIG:-}
       DEFENSIVE_PROFILES: ${DEFENSIVE_PROFILES:-}
+      ELASTIC_SECURITY_PROFILE: ${ELASTIC_SECURITY_PROFILE:-}
     ports: ['127.0.0.1:18780:8080']
     networks: [backend, ingress]
     depends_on:

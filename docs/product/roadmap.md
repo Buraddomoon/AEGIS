@@ -89,6 +89,11 @@ usuários mais completa.
 
 Futuro: Caldera, outros SIEM/EDR, Windows em VM própria, CI/CD e assistência por IA sem controle autônomo sobre evidências/detecção/alterações críticas. Núcleo independente de IA comercial.
 
+Elastic Security Basic é o segundo conector defensivo com perfil de consulta
+e aceite offline na #35. A validação nativa depende de laboratório e autorização
+específicos. [Contrato e operação](../operations/elastic-security.md).
+
+
 
 Marco recuperação Demo: backup/restore e comparação de dados/estrutura em clone
 sem rede foram executados; plano de retenção é somente leitura. Seguem pendentes
