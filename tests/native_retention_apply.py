@@ -544,7 +544,7 @@ def test_full_schema_cli_apply_keeps_hold_minimum_source_and_recoverable_history
                 {
                     "status": "FULL_SCHEMA_RETENTION_VERIFIED",
                     "synthetic": True,
-                    "tables": 36,
+                    "tables": len(before["tables"]),
                     "migration": before["migration"],
                     "snapshots_verified": 9,
                     "plaintext_copies_removed": 1,
