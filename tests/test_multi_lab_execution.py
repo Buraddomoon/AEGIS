@@ -8,14 +8,14 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from aegis import linux_labs
+from aegis import linux_labs, worker_heartbeat
 from aegis.config import settings
 from aegis.db import session_factory
 from aegis.integrations.linux_runner import LinuxRunnerClient, RunnerUnavailable
 from aegis.lab_runner.engine import Runner
 from aegis.lab_runner.protocol import JobView, RunnerIdentity
 from aegis.lab_runner.server import create_app
-from aegis.models import Approval, CampaignRun, Laboratory, RunnerCleanup, RunnerDispatch
+from aegis.models import Approval, CampaignRun, Laboratory, RunnerCleanup, RunnerDispatch, now
 from aegis.models import TestExecution as Execution
 from aegis.worker import claim_next, process_run
 from fastapi.testclient import TestClient
@@ -223,16 +223,20 @@ def test_concurrent_claims_and_dispatches_keep_the_original_approval_and_generat
     assert not any(method == "POST" for _, method, _ in calls)
 
 
-@pytest.mark.parametrize("fault", ["lost_ack", "active_job"])
+@pytest.mark.parametrize("fault", ["lost_ack", "active_job", "partition"])
 def test_uncertain_cleanup_keeps_only_the_affected_lab_reserved(multi, monkeypatch, fault):
     client, labs, runners, _, _, _ = multi
     runs = [queued((client, lab, runner)) for lab, runner in zip(labs, runners, strict=True)]
     affected_id, other_id = (lab["id"] for lab in labs)
     request = LinuxRunnerClient.request
     starts, dispatched, injected = [], [], []
+    partitioned = False
 
     def request_with_faults(remote, method, path, data=None):
+        nonlocal partitioned
         lab_id = str(remote.config.laboratory_id)
+        if partitioned and lab_id == affected_id:
+            raise RunnerUnavailable("Runner da fixture permanece inacessível.")
         if method == "POST" and path == "/v1/jobs":
             with session_factory()() as db:
                 dispatch = db.scalar(
@@ -250,6 +254,9 @@ def test_uncertain_cleanup_keeps_only_the_affected_lab_reserved(multi, monkeypat
             and path.endswith("/cleanup")
         ):
             injected.append(lab_id)
+            if fault == "partition":
+                partitioned = True
+                raise RunnerUnavailable("A partição começou durante o cleanup.")
             if fault == "lost_ack":
                 request(remote, method, path, data)
                 raise RunnerUnavailable("Resposta de cleanup não chegou na fixture.")
@@ -274,6 +281,24 @@ def test_uncertain_cleanup_keeps_only_the_affected_lab_reserved(multi, monkeypat
         ]
         affected = dispatches[affected_id]
         execution_id, generation = affected.execution_id, affected.generation
+
+    if partitioned:
+        monkeypatch.setattr(worker_heartbeat, "KEY", f"aegis:fixture:heartbeat:{uuid4()}")
+        with worker_heartbeat.client() as redis:
+            redis.set(worker_heartbeat.KEY, now().isoformat(), ex=worker_heartbeat.TTL_SECONDS)
+            try:
+                assert client.get("/api/v1/connectors").json()["worker_online"] is True
+                refused = client.post(f"/api/v1/labs/{affected_id}/recover", json={"confirm": True})
+                assert refused.status_code == 409, refused.text
+            finally:
+                redis.delete(worker_heartbeat.KEY)
+        with session_factory()() as db:
+            assert db.get(Laboratory, affected_id).active_run_id == runs[0]["id"]
+            assert (
+                db.scalar(select(RunnerCleanup).where(RunnerCleanup.execution_id == execution_id))
+                is None
+            )
+        partitioned = False
 
     result = client.post(f"/api/v1/labs/{affected_id}/recover", json={"confirm": True})
     assert result.status_code == 200, result.text
