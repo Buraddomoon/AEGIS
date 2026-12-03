@@ -50,11 +50,10 @@ sido removido pela correção automática de imports. O cenário passou com a fi
 registrada, inclusive na reexecução de 134 testes. O aviso de depreciação do
 `TestClient` permanecia na saída.
 
-## Limite operacional
+## Limite operacional da rodada local
 
-O aceite externo depende de aprovação específica do job de Actions, commit,
+O aceite externo exigiu uma autorização específica do job de Actions, commit,
 endpoint, instalação GitHub App e dados a publicar. A integração permanece
-desativada por padrão. A validação foi local, sem implantação, operação de
-laboratório, migração de originais ou envio de Check Run. A configuração de CI
-existente usa push em `main` e `workflow_dispatch`.
+desativada por padrão. A rodada acima foi local. O ensaio externo autorizado
+posterior está no [registro de aceite](ACCEPTANCE.md).
 [Runbook da integração](../../operations/github-ci-regression.md)
