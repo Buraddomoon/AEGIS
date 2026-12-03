@@ -80,12 +80,10 @@ def update(db: Session, user: User, item: User, role: str, active: bool) -> None
                 )
             ):
                 preserve_workspace_admin(db, workspace_id, item.id)
-        if item.role != role:
+        if item.active and item.role != role and role != "administrator":
             legacy = db.get(WorkspaceMembership, (LEGACY_WORKSPACE_ID, item.id))
-            if legacy:
-                if legacy.role == "administrator" and role != "administrator" and item.active:
-                    preserve_workspace_admin(db, LEGACY_WORKSPACE_ID, item.id)
-                legacy.role = role
+            if legacy and legacy.role == "administrator":
+                preserve_workspace_admin(db, LEGACY_WORKSPACE_ID, item.id)
     before = {"role": item.role, "active": item.active}
     item.role, item.active = role, active
     count = revoke(db, item)

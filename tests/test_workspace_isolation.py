@@ -317,3 +317,31 @@ def test_backup_fingerprints_workspace_policies_and_refuses_filtered_inventory(
         with pytest.raises(ValueError, match="inventory differs"):
             compare(original, changed)
         db.rollback()
+
+
+def test_account_role_update_only_syncs_existing_legacy_membership(workspaces):
+    with login("administrator") as admin, login("operator") as operator:
+        user_id = operator.get(f"{PREFIX}/auth/me").json()["id"]
+        admin.headers[HEADER] = workspaces
+        path = f"{PREFIX}/workspace/members"
+        added = admin.post(path, json={"username": "operator", "role": "viewer", "confirm": True})
+        assert added.status_code == 201
+
+        with database.session_factory()() as db:
+            db.execute(text("UPDATE users SET role='administrator' WHERE id=:id"), {"id": user_id})
+            db.commit()
+        items = operator.get(f"{PREFIX}/workspaces").json()["items"]
+        assert {item["id"]: item["role"] for item in items} == {
+            LEGACY_WORKSPACE_ID: "administrator",
+            workspaces: "viewer",
+        }
+
+        admin.headers[HEADER] = LEGACY_WORKSPACE_ID
+        assert (
+            admin.request("DELETE", f"{path}/{user_id}", json={"confirm": True}).status_code == 204
+        )
+        with database.session_factory()() as db:
+            db.execute(text("UPDATE users SET role='operator' WHERE id=:id"), {"id": user_id})
+            db.commit()
+        items = operator.get(f"{PREFIX}/workspaces").json()["items"]
+        assert {item["id"]: item["role"] for item in items} == {workspaces: "viewer"}

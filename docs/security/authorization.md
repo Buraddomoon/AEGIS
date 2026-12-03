@@ -95,8 +95,9 @@ gerencia as contas, inclusive redefinição de senha. O administrador do workspa
 adiciona contas existentes por nome e gerencia seus papéis locais, com proteção
 do último administrador ativo. Em uma instalação só com o Workspace legado,
 contas novas recebem a associação padrão. Depois que existe outro workspace,
-associações de contas novas são explícitas. Alterações do papel de conta
-sincronizam uma associação legada existente e as demais preservam seu papel local.
+associações de contas novas são explícitas. A revisão `5505fbabf21c` sincroniza
+a associação legada existente quando o papel de conta muda. Associações de outros
+workspaces preservam seu papel local.
 
 As políticas PostgreSQL da revisão `f5326407bf8a` usam contexto local à
 transação. API, exportações, agregações e snapshots somente leitura preservam
