@@ -203,7 +203,9 @@ def scope_valid(db: Session, run: CampaignRun) -> bool:
     )
 
 
-def collect_real(run_id: str, context: ExecutionContext, guard) -> Collection:
+def collect_real(
+    run_id: str, context: ExecutionContext, guard, *, windows_adapter=None
+) -> Collection:
     started, poll = now(), None
     result = Collection((), False, False, False, "Coleta interrompida antes da conclusão.")
     with session_factory()() as db:
@@ -211,7 +213,9 @@ def collect_real(run_id: str, context: ExecutionContext, guard) -> Collection:
         planned = run.scope.get("telemetry", {"provider": "unavailable"})
         allowed, deadline = scope_valid(db, run), run.deadline_at
     try:
-        if planned["provider"] != "wazuh-indexer" or not allowed:
+        if planned["provider"] == "windows-security" and windows_adapter is not None:
+            result = windows_adapter.collect(context, planned)
+        elif planned["provider"] != "wazuh-indexer" or not allowed:
             result = UnavailableProvider().collect(context)
         else:
             try:

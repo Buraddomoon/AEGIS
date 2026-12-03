@@ -2,6 +2,7 @@
 
 import hashlib
 import ssl
+import time
 from typing import Literal
 
 from pydantic import Field, field_validator
@@ -12,6 +13,7 @@ from aegis.integrations.linux_runner import (
     RunnerConnection,
     RunnerUnavailable,
 )
+from aegis.integrations.windows_telemetry import Observation, collection, matches
 from aegis.lab_runner.protocol import (
     WINDOWS_BEHAVIOR,
     WINDOWS_PROTOCOL,
@@ -74,3 +76,27 @@ class WindowsMarkerAdapter(LinuxMarkerAdapter):
 
     def profile(self):
         return WINDOWS_TEST_ID, WINDOWS_BEHAVIOR
+
+    def collect(self, context, planned):
+        view = self.jobs[context.execution_id]
+        if not view.receipt:
+            return collection(context, None)
+        end = time.monotonic() + 4
+        while time.monotonic() < end:
+            self.guard()
+            try:
+                raw = self.client.request("GET", f"/v1/jobs/{view.spec.job_id}/telemetry")["event"]
+                if raw is not None:
+                    observed = Observation.model_validate(raw)
+                    if matches(
+                        observed,
+                        view,
+                        computer=planned["computer"],
+                        executor_sid=planned["executor_sid"],
+                    ):
+                        return collection(context, observed)
+                    break
+            except (KeyError, RunnerUnavailable, ValueError):
+                break
+            time.sleep(0.2)
+        return collection(context, None)

@@ -19,6 +19,7 @@ from aegis.domain.states import ACTIVE, State
 from aegis.domain.validation import LOGIC_VERSION, digest, validate
 from aegis.integrations.demo import DemoExecutionAdapter, DemoTelemetryProvider
 from aegis.integrations.linux_runner import LinuxMarkerAdapter
+from aegis.integrations.windows_runner import WindowsMarkerAdapter
 from aegis.models import (
     LEGACY_WORKSPACE_ID,
     Approval,
@@ -34,7 +35,7 @@ from aegis.models import (
 from aegis.operations.diagnostics import RUN_STALE_SECONDS
 from aegis.scheduled_reports import report_loop
 from aegis.scheduling import authorization_valid, scheduler_loop
-from aegis.services import move, release_lab
+from aegis.services import EXECUTION_KINDS, move, real_labs, release_lab
 
 log = logging.getLogger("aegis.worker")
 stop = threading.Event()
@@ -74,12 +75,12 @@ def claim_next() -> str | None:
             or not catalog.scope_valid(db, run.scope)
             or not lab
             or not lab.authorized
-            or lab.kind not in ("demo", "linux")
+            or lab.kind not in EXECUTION_KINDS
             or lab.active_run_id != run.id
             or lab.environment_version != run.scope["environment_version"]
             or not authorization_valid(db, run, approval)
-            or not linux_labs.approval_valid(db, run, approval)
-            or (not run.synthetic and not linux_labs.verified(db, lab))
+            or not real_labs(lab.kind).approval_valid(db, run, approval)
+            or (not run.synthetic and not real_labs(lab.kind).verified(db, lab))
         ):
             move(
                 db,
@@ -148,7 +149,7 @@ def guard(run_id: str, workspace_id: str = LEGACY_WORKSPACE_ID) -> None:
             if not authorization_valid(db, run, approval):
                 raise Interrupted(State.CANCELLED, "Autorização recorrente deixou de ser válida.")
         approval = db.scalar(select(Approval).where(Approval.run_id == run.id))
-        if not linux_labs.approval_valid(db, run, approval):
+        if not real_labs(lab.kind).approval_valid(db, run, approval):
             raise Interrupted(State.CANCELLED, "Autorização ou identidades da aprovação mudaram.")
         run.heartbeat_at = now()
         db.commit()
@@ -212,10 +213,13 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
                 contexts[item.id] = context_for(run, item, tests[item.test_id])
         guard(run_id, workspace_id)
         if not run.synthetic:
-            if run.scope["runner"] != linux_labs.deployment_descriptor(run.laboratory_id):
-                raise ValueError("Configuração Linux mudou antes da preparação.")
-            remote = linux_labs.scoped_client(run)
-            adapter = LinuxMarkerAdapter(
+            platform = run.scope.get("mode")
+            backend = real_labs(platform)
+            if run.scope["runner"] != backend.deployment_descriptor(run.laboratory_id):
+                raise ValueError("Configuração do runner mudou antes da preparação.")
+            remote = backend.scoped_client(run)
+            adapter_type = WindowsMarkerAdapter if platform == "windows" else LinuxMarkerAdapter
+            adapter = adapter_type(
                 remote, run.deadline_at, run.scope_hash, lambda: guard(run_id, workspace_id)
             )
             with workspace_db.session_in(workspace_id) as db:
@@ -238,7 +242,7 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
             State.RUNNING,
             "Executando simulações em memória; dados sintéticos."
             if run.synthetic
-            else "Executando marcador Linux revisado no runner isolado.",
+            else "Executando marcador revisado no runner isolado.",
             workspace_id,
         )
         for item in items:
@@ -274,6 +278,13 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
                     contexts[item.id]
                 )
                 if run.synthetic
+                else telemetry.collect_real(
+                    run_id,
+                    contexts[item.id],
+                    lambda: guard(run_id, workspace_id),
+                    windows_adapter=adapter,
+                )
+                if isinstance(adapter, WindowsMarkerAdapter)
                 else telemetry.collect_real(
                     run_id, contexts[item.id], lambda: guard(run_id, workspace_id)
                 )
@@ -389,7 +400,7 @@ def process_run(run_id: str, adapter: ExecutionAdapter | None = None) -> None:
             error = (
                 "Cleanup falhou. Demo: nenhum efeito externo; revise logs, confirme contexto descartado e libere laboratório após inspeção."
                 if run.synthetic
-                else "Cleanup Linux não confirmado; reserva retida. Solicite recuperação verificada do job original, sem replay."
+                else "Cleanup remoto não confirmado; reserva retida. Solicite recuperação verificada do job original, sem replay."
             )
         with workspace_db.session_in(workspace_id) as db:
             current = db.scalar(

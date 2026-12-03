@@ -135,7 +135,7 @@ def completed_results(db: Session, mode: str | None = None, run_ids=None):
         .order_by(CampaignRun.created_at, CampaignRun.id, TestExecution.id)
     )
     if mode is not None:
-        query = query.where(CampaignRun.synthetic.is_(mode == "demo"))
+        query = query.where(analytics.execution_mode(mode))
     if run_ids is not None:
         # Coverage has already loaded each run once in this snapshot.
         query = query.where(CampaignRun.id.in_(run_ids)).options(load_only(CampaignRun.id))

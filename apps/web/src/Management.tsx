@@ -103,7 +103,9 @@ export function Laboratories({
                     ? 'Adaptadores sintéticos'
                     : l.execution_capability === 'linux-marker-only'
                       ? 'Perfil Linux revisado'
-                      : 'Desconectado'}
+                      : l.execution_capability === 'windows-marker-only'
+                        ? 'Windows · marcador de uso único'
+                        : 'Desconectado'}
                 </strong>
               </div>
             </div>
@@ -119,7 +121,7 @@ export function Laboratories({
                 Revisar coleta Wazuh
               </button>
             )}
-            {l.kind === 'linux' && (
+            {(l.kind === 'linux' || l.execution_capability === 'windows-marker-only') && (
               <button className="text-link" onClick={() => setSelected(l.id)}>
                 Histórico de verificações mTLS
               </button>
@@ -132,79 +134,82 @@ export function Laboratories({
                 </a>
               </p>
             )}
-            {user.role === 'administrator' && (l.kind === 'demo' || l.kind === 'linux') && (
-              <div className="inline-actions">
-                {l.kind === 'linux' && (
-                  <button className="button" onClick={() => setBindingLab(l)}>
-                    Revisar pendências do vínculo
-                  </button>
-                )}
-                {l.kind === 'linux' && (
+            {user.role === 'administrator' &&
+              (l.kind === 'demo' ||
+                l.kind === 'linux' ||
+                l.execution_capability === 'windows-marker-only') && (
+                <div className="inline-actions">
+                  {l.kind === 'linux' && (
+                    <button className="button" onClick={() => setBindingLab(l)}>
+                      Revisar pendências do vínculo
+                    </button>
+                  )}
+                  {(l.kind === 'linux' || l.execution_capability === 'windows-marker-only') && (
+                    <button
+                      className="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () =>
+                            api(`/labs/${l.id}/preflight`, {
+                              method: 'POST',
+                              body: JSON.stringify({ confirm: true }),
+                            }),
+                          'Preflight registrado; consulte o resultado da verificação.',
+                        )
+                      }
+                    >
+                      Verificar mTLS (sem execução)
+                    </button>
+                  )}
                   <button
                     className="button"
                     disabled={busy}
                     onClick={() =>
                       void run(
                         () =>
-                          api(`/labs/${l.id}/preflight`, {
-                            method: 'POST',
-                            body: JSON.stringify({ confirm: true }),
+                          api(`/labs/${l.id}/authorization`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ authorized: !l.authorized }),
                           }),
-                        'Preflight registrado; consulte o resultado da verificação.',
+                        'Autorização atualizada; aprovações anteriores podem exigir nova revisão.',
                       )
                     }
                   >
-                    Verificar mTLS (sem execução)
+                    {l.authorized
+                      ? 'Revogar autorização'
+                      : `Autorizar ${l.synthetic ? 'Demo Lab' : l.kind === 'windows' ? 'Windows Lab' : 'Linux Lab'}`}
                   </button>
-                )}
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(
-                      () =>
-                        api(`/labs/${l.id}/authorization`, {
-                          method: 'PATCH',
-                          body: JSON.stringify({ authorized: !l.authorized }),
-                        }),
-                      'Autorização atualizada; aprovações anteriores podem exigir nova revisão.',
-                    )
-                  }
-                >
-                  {l.authorized
-                    ? 'Revogar autorização'
-                    : `Autorizar ${l.synthetic ? 'Demo Lab' : 'Linux Lab'}`}
-                </button>
-                {l.active_run_state === 'CLEANUP_FAILED' && (
-                  <button
-                    className="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(
-                        () =>
-                          api(`/labs/${l.id}/recover`, {
-                            method: 'POST',
-                            body: JSON.stringify({ confirm: true }),
-                          }),
-                        'Recuperação registrada; laboratório liberado após confirmação de cleanup.',
-                      )
-                    }
-                  >
-                    {l.synthetic
-                      ? 'Confirmar revisão e liberar laboratório'
-                      : 'Verificar cleanup original e liberar'}
-                  </button>
-                )}
-              </div>
-            )}
+                  {l.active_run_state === 'CLEANUP_FAILED' && (
+                    <button
+                      className="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () =>
+                            api(`/labs/${l.id}/recover`, {
+                              method: 'POST',
+                              body: JSON.stringify({ confirm: true }),
+                            }),
+                          'Recuperação registrada; laboratório liberado após confirmação de cleanup.',
+                        )
+                      }
+                    >
+                      {l.synthetic
+                        ? 'Confirmar revisão e liberar laboratório'
+                        : 'Verificar cleanup original e liberar'}
+                    </button>
+                  )}
+                </div>
+              )}
           </Panel>
         ))
       )}
       <div className="notice">
         <Radio size={18} />
         Laboratórios reais exigem perfil revisado, preflight vigente e autorização específica.
-        Recibo do runner não comprova detecção. Windows não possui adaptador de execução nesta
-        versão.
+        Recibo do runner não comprova detecção. O perfil Windows exige um vínculo próprio e opera
+        com um único marcador benigno.
       </div>
       {telemetryLab && (
         <WazuhBinding lab={telemetryLab} user={user} onClose={() => setTelemetryLab(null)} />

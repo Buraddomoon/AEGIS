@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aegis import linux_labs, rule_links, telemetry, workspace_db
+from aegis import linux_labs, rule_links, telemetry, windows_labs, workspace_db
 from aegis.catalog import store as catalog
 from aegis.domain.states import TERMINAL, State, check_transition
 from aegis.domain.validation import LOGIC_VERSION, digest
@@ -25,6 +25,12 @@ from aegis.models import (
     uid,
 )
 from aegis.security import audit
+
+EXECUTION_KINDS = {"demo": "demo", "linux": "linux_marker", "windows": "windows_marker"}
+
+
+def real_labs(kind):
+    return windows_labs if kind == "windows" else linux_labs
 
 
 def get_or_404(db: Session, model, identifier: str):
@@ -57,7 +63,7 @@ def snapshot_scope(db: Session, campaign: Campaign) -> dict:
     except catalog.CatalogError as error:
         raise HTTPException(409, str(error)) from None
     lab = get_or_404(db, Laboratory, campaign.laboratory_id)
-    if not lab.authorized or lab.kind not in ("demo", "linux"):
+    if not lab.authorized or lab.kind not in EXECUTION_KINDS:
         raise HTTPException(409, "Laboratório não autorizado ou modo de execução indisponível.")
     tests = db.scalars(
         select(TestDefinition)
@@ -68,9 +74,10 @@ def snapshot_scope(db: Session, campaign: Campaign) -> dict:
     if not tests or any(not t.approved for t in tests):
         raise HTTPException(409, "Campanha vazia ou teste fora da allowlist.")
     synthetic = lab.kind == "demo"
+    backend = real_labs(lab.kind)
     if not synthetic and workspace_db.current(db) != LEGACY_WORKSPACE_ID:
         raise HTTPException(409, "Operações reais exigem o workspace legado.")
-    if any(t.execution_kind != ("demo" if synthetic else "linux_marker") for t in tests):
+    if any(t.execution_kind != EXECUTION_KINDS[lab.kind] for t in tests):
         raise HTTPException(409, "Teste incompatível com o modo do laboratório.")
     try:
         techniques = catalog.scope_techniques(
@@ -78,19 +85,18 @@ def snapshot_scope(db: Session, campaign: Campaign) -> dict:
         )
     except catalog.CatalogError as error:
         raise HTTPException(409, str(error)) from None
+    descriptor = backend.deployment_descriptor(lab.id) if not synthetic else None
     if not synthetic and (
         len(tests) != 1
-        or not linux_labs.test_matches(tests[0], linux_labs.deployment_descriptor(lab.id))
-        or not linux_labs.verified(db, lab)
+        or not backend.test_matches(tests[0], descriptor)
+        or not backend.verified(db, lab)
     ):
-        raise HTTPException(409, "Linux exige teste fixo revisado e preflight vigente do binding.")
+        raise HTTPException(409, "Execução real exige teste fixo revisado e preflight vigente.")
     asset_query = select(Asset).where(Asset.laboratory_id == lab.id, Asset.synthetic.is_(synthetic))
     if campaign.asset_id:
         asset_query = asset_query.where(Asset.id == campaign.asset_id)
     elif not synthetic:
-        asset_query = asset_query.where(
-            Asset.id == linux_labs.deployment_descriptor(lab.id)["asset_id"]
-        )
+        asset_query = asset_query.where(Asset.id == descriptor["asset_id"])
     candidates = db.scalars(asset_query).all()
     if len(candidates) != 1:
         raise HTTPException(409, "Selecione um ativo inequívoco do laboratório.")
@@ -98,8 +104,8 @@ def snapshot_scope(db: Session, campaign: Campaign) -> dict:
     if not asset:
         raise HTTPException(409, "Ativo autorizado do laboratório não está cadastrado.")
     if not synthetic and (
-        asset.platform != "Linux"
-        or asset.id != linux_labs.deployment_descriptor(lab.id)["asset_id"]
+        asset.platform != ("Windows" if backend is windows_labs else "Linux")
+        or asset.id != descriptor["asset_id"]
     ):
         raise HTTPException(409, "Ativo não corresponde ao runner revisado.")
     scope = {
@@ -132,8 +138,12 @@ def snapshot_scope(db: Session, campaign: Campaign) -> dict:
         "rule_test_links": rule_links.snapshot_links(db, [t.id for t in tests]),
     }
     if not synthetic:
-        scope["runner"] = linux_labs.deployment_descriptor(lab.id)
-        scope["telemetry"] = telemetry.scope_for(db, lab, asset)
+        scope["runner"] = descriptor
+        scope["telemetry"] = (
+            windows_labs.telemetry_scope(lab.id, descriptor)
+            if backend is windows_labs
+            else telemetry.scope_for(db, lab, asset)
+        )
         if scope["telemetry"]["provider"] == "wazuh-indexer":
             policy = scope["telemetry"]["policy"]
             scope["clock_skew_seconds"] = policy["clock_skew_seconds"]
@@ -155,7 +165,7 @@ def request_run(
             raise HTTPException(409, "Chave de idempotência já usada em outra campanha.")
         return existing
     campaign = get_or_404(db, Campaign, campaign_id)
-    if get_or_404(db, Laboratory, campaign.laboratory_id).kind == "linux":
+    if get_or_404(db, Laboratory, campaign.laboratory_id).kind in ("linux", "windows"):
         # Serialize creation with revocation/rebinding. Refresh the identity map:
         # a scope read before the administrator's lock must not survive it.
         db.scalar(
@@ -220,7 +230,7 @@ def approve_run(
         raise HTTPException(409, "Já existe uma aprovação; crie nova solicitação se expirou.")
     if not run.synthetic and (not confirm_real or actor.id == run.requested_by):
         raise HTTPException(
-            409, "Linux exige confirmação real e administrador diferente do solicitante."
+            409, "Execução real exige confirmação e administrador diferente do solicitante."
         )
     fresh = snapshot_scope(db, get_or_404(db, Campaign, run.campaign_id))
     if digest(fresh) != run.scope_hash:
@@ -274,7 +284,7 @@ def start_run(
     fresh = snapshot_scope(db, get_or_404(db, Campaign, run.campaign_id))
     if digest(fresh) != run.scope_hash or approval.scope_hash != run.scope_hash:
         raise HTTPException(409, "Configuração mudou após revisão; solicite nova execução.")
-    if not linux_labs.approval_valid(db, run, approval):
+    if not real_labs(lab.kind).approval_valid(db, run, approval):
         raise HTTPException(409, "Autorização ou identidades deixaram de ser válidas.")
     approval.used_at = instant
     lab.active_run_id = run.id
@@ -282,6 +292,12 @@ def start_run(
     run.deadline_at = min(
         instant + timedelta(seconds=approval.max_duration_seconds), approval.expires_at
     )
+    if lab.kind == "windows":
+        run.deadline_at = min(
+            run.deadline_at, datetime.fromisoformat(fresh["runner"]["allowed_until"])
+        )
+        if run.deadline_at <= instant:
+            raise HTTPException(409, "Janela do vínculo Windows expirou.")
     move(db, run, State.QUEUED, "Aprovação consumida; execução persistida na fila transacional.")
     for item in db.scalars(select(TestExecution).where(TestExecution.run_id == run.id)):
         move(db, run, State.QUEUED, "Teste enfileirado.", item)

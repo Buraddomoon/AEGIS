@@ -79,6 +79,10 @@ class LabAuthorization(Input):
     authorized: bool
 
 
+class WindowsRegistration(Confirm):
+    configuration_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class LinuxRegistration(Input):
     registry_id: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9-]{2,63}$")
     confirm_registry_hash: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")

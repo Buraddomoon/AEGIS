@@ -79,9 +79,13 @@ export function Campaigns({ user }: { user: User }) {
                   <Layers size={23} />
                 </span>
                 <span className="subtle-tag">
-                  {labs.data?.items.find((l) => l.id === c.laboratory_id)?.kind === 'linux'
-                    ? 'Linux real'
-                    : 'Demo Lab'}
+                  {(
+                    { linux: 'Linux real', windows: 'Windows real', demo: 'Demo Lab' } as Record<
+                      string,
+                      string
+                    >
+                  )[labs.data?.items.find((l) => l.id === c.laboratory_id)?.kind ?? ''] ??
+                    'Laboratório'}
                 </span>
               </div>
               <h2>{c.name}</h2>
@@ -228,9 +232,12 @@ function CampaignForm({ onClose }: { onClose: () => void }) {
                 t.approved &&
                 t.available_for_new_scope !== false &&
                 t.execution_kind ===
-                  (labs.data?.items.find((l) => l.id === lab)?.kind === 'linux'
-                    ? 'linux_marker'
-                    : 'demo'),
+                  (
+                    { linux: 'linux_marker', windows: 'windows_marker', demo: 'demo' } as Record<
+                      string,
+                      string
+                    >
+                  )[labs.data?.items.find((l) => l.id === lab)?.kind ?? ''],
             )
             .map((t) => (
               <label className="checkbox-label" key={t.id}>
@@ -301,6 +308,7 @@ export function Executions() {
           <option value="">Todos os modos</option>
           <option value="demo">Demo · sintético</option>
           <option value="linux">Linux real</option>
+          <option value="windows">Windows real</option>
         </select>
         <select
           aria-label="Filtrar estado"
@@ -349,7 +357,12 @@ export function Executions() {
                           {campaigns.data?.items.find((c) => c.id === r.campaign_id)?.name ??
                             'Campanha'}
                           <small>
-                            {r.id.slice(0, 8)} · {r.synthetic ? 'sintético' : 'Linux real'}
+                            {r.id.slice(0, 8)} ·{' '}
+                            {r.synthetic
+                              ? 'sintético'
+                              : r.scope.mode === 'windows'
+                                ? 'Windows real'
+                                : 'Linux real'}
                           </small>
                         </a>
                       </td>
@@ -532,7 +545,9 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
           solicitante. Comprovante do executor não comprova detecção.{' '}
           {r.scope.telemetry?.provider === 'wazuh-indexer'
             ? 'Coleta Wazuh prevista no escopo; confira tentativas, janela e evidências.'
-            : 'SIEM não consultado.'}
+            : r.scope.telemetry?.provider === 'windows-security'
+              ? 'Auditoria Windows Security 4663 · telemetria nativa, sem fonte de alertas.'
+              : 'SIEM não consultado.'}
         </div>
       )}
       {pending && (
@@ -547,7 +562,8 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
         <div>
           <small>AMBIENTE</small>
           <strong>
-            {r.synthetic ? 'Demo Lab' : 'Linux real'} · v{r.scope.environment_version}
+            {r.synthetic ? 'Demo Lab' : r.scope.mode === 'windows' ? 'Windows real' : 'Linux real'}{' '}
+            · v{r.scope.environment_version}
           </strong>
         </div>
         <div>
@@ -705,8 +721,8 @@ function ApprovalReview({ detail: r, onClose }: { detail: RunDetail; onClose: ()
     <Modal title="Revisar escopo de autorização" onClose={onClose}>
       <p>Autorização de uso único, válida por 15 minutos, exclusivamente para esta solicitação.</p>
       <div className="notice">
-        {r.synthetic ? 'Demo Lab' : 'Linux real'} · ambiente v{r.scope.environment_version} ·{' '}
-        {r.scope.test_definitions.length}{' '}
+        {r.synthetic ? 'Demo Lab' : r.scope.mode === 'windows' ? 'Windows real' : 'Linux real'} ·
+        ambiente v{r.scope.environment_version} · {r.scope.test_definitions.length}{' '}
         {r.synthetic
           ? 'testes sintéticos · sem acesso a endpoints externos.'
           : 'marcador real em tmpfs · runner fixado · coleta conforme política revisada.'}

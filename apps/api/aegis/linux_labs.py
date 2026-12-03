@@ -465,7 +465,10 @@ def approval_valid(db: Session, run: CampaignRun, approval: Approval | None) -> 
 
 
 def ensure_dispatch(db: Session, run: CampaignRun, item: TestExecution) -> RunnerDispatch:
-    spec = JobSpec(
+    from aegis.lab_runner.protocol import WindowsJobSpec
+
+    spec_type = WindowsJobSpec if run.scope.get("mode") == "windows" else JobSpec
+    spec = spec_type(
         test_id=run.scope["runner"]["test_id"],
         job_id=item.id,
         laboratory_id=run.laboratory_id,
@@ -530,6 +533,10 @@ def persist_view(db: Session, execution_id: str, view: JobView) -> None:
 
 def recover(db: Session, run: CampaignRun) -> None:
     """Cleanup only; never prepare/start. Caller owns run -> laboratory locks."""
+    recover_dispatches(db, run, deployment_descriptor, scoped_client, JobSpec)
+
+
+def recover_dispatches(db: Session, run: CampaignRun, descriptor, connect, spec_type) -> None:
     items = db.scalars(select(TestExecution).where(TestExecution.run_id == run.id)).all()
     dispatches = [
         (item, db.scalar(select(RunnerDispatch).where(RunnerDispatch.execution_id == item.id)))
@@ -537,17 +544,17 @@ def recover(db: Session, run: CampaignRun) -> None:
     ]
     if not any(dispatch for _, dispatch in dispatches):
         return  # No durable intent means no remote preparation was permitted.
-    if run.scope.get("runner") != deployment_descriptor(run.laboratory_id):
+    if run.scope.get("runner") != descriptor(run.laboratory_id):
         raise HTTPException(
             409, "Configuração original mudou; recuperação manual do runner original necessária."
         )
-    remote = scoped_client(run)
+    remote = connect(run)
     try:
         remote.preflight()
         for item, dispatch in dispatches:
             if not dispatch:
                 continue  # No durable intent => no prepare RPC was permitted.
-            spec = JobSpec.model_validate(dispatch.spec)
+            spec = spec_type.model_validate(dispatch.spec)
             view = remote.get(
                 spec, generation=UUID(dispatch.generation) if dispatch.generation else None
             )

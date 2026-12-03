@@ -20,6 +20,11 @@ O ponto de entrada é `python -m aegis.lab_runner.windows_server CONFIG`, com
 JSON local protegido. A configuração contém `identity` com runner/lab/ativo,
 build completa, UUID da instância e hash do binário, `allowed_until` em UTC,
 arquivos `server_cert`, `server_key`, `client_ca` e o pin `worker_sha256`.
+Também fixa `computer` e `executor_sid` para a fonte de eventos. O observador
+`labs/windows/observe.ps1` usa outra identidade, somente leitura no canal
+`Security` e escrita em `C:\ProgramData\AEGIS\observations`. Dê ao runner
+somente leitura nessa pasta. Provisione a auditoria `File System` e a SACL de
+`WriteData` para o SID executor na pasta de marcadores da VM própria.
 O preflight consulta a identidade pelo vínculo aprovado. O primeiro preparo
 vincula o diário a um UUID de job. A preparação não cria marcador. O start
 consome o fence antes de lançar o binário no Job Object, por até cinco segundos.
@@ -31,6 +36,18 @@ Após crash ou RPC ambígua, consulte job, hash da spec e geração no runner
 original. Preserve o diário, o dispatch e o material de confiança. Confirme a
 limpeza no mesmo vínculo. Sob mudança do vínculo, arquivo inesperado ou prova
 incompleta, preserve a reserva e mantenha a VM isolada para revisão.
+
+No controlador, `WINDOWS_RUNNER_CONFIG` aponta para um JSON host-only que
+fixa `connection`, `name`, `owner`, `isolation`, `allowed_until`, `computer` e
+`executor_sid`. A conexão contém URL revisada, IDs, identidade esperada completa,
+CA do servidor, certificado/chave do worker e `server_sha256`. O administrador
+lê o vínculo em `/api/v1/labs/windows/connection`, confirma o hash no cadastro
+`/api/v1/labs/windows/register`, verifica mTLS e autoriza a VM. A definição
+`windows-file-marker-v1` exige a migração explícita `f81ed9436c20`. O operador
+solicita a campanha e um administrador distinto aprova o escopo. O worker usa
+o fluxo normal de fila, dispatch e recuperação. Escopos Windows não entram
+nos recortes Linux. A auditoria 4663 fica registrada como telemetria nativa.
+Com somente essa fonte, o resultado previsto é `INCONCLUSIVE`.
 
 A [CI Windows](../../.github/workflows/windows-runner.yml) roda mediante dispatch
 e usa diretórios temporários do próprio job. Compila o binário e verifica

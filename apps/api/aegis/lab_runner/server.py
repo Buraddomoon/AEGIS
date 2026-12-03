@@ -56,7 +56,9 @@ def reject_duplicate_keys(pairs):
     return result
 
 
-def _application(identity, *, runner: Runner | None = None, client_fingerprint=None) -> FastAPI:
+def _application(
+    identity, *, runner: Runner | None = None, client_fingerprint=None, observation=None
+) -> FastAPI:
     windows = identity.platform == "Windows"
     spec_type = WindowsJobSpec if windows else JobSpec
 
@@ -179,6 +181,12 @@ def _application(identity, *, runner: Runner | None = None, client_fingerprint=N
     @app.post("/v1/jobs/{identifier}/cleanup")
     def cleanup(identifier: UUID, request: BoundRequest):
         return runner.cleanup(identifier, request)
+
+    if observation is not None:
+
+        @app.get("/v1/jobs/{identifier}/telemetry")
+        def get_telemetry(identifier: UUID):
+            return {"event": observation(runner.journal.get(identifier))}
 
     return app
 

@@ -40,7 +40,7 @@ export interface Test {
   cleanup: string
   prerequisites: string
   demo_outcome: string
-  execution_kind: 'demo' | 'linux_marker'
+  execution_kind: 'demo' | 'linux_marker' | 'windows_marker'
   approved: boolean
   platform: string
   risk: string

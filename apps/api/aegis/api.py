@@ -23,6 +23,7 @@ from aegis import (
     schemas,
     services,
     telemetry,
+    windows_labs,
     worker_heartbeat,
     workspace_db,
     workspaces,
@@ -267,12 +268,18 @@ def labs(user: Viewer, db: DB, offset: Offset = 0, limit: Limit = 1000) -> dict:
                 ),
                 "connection_status": "synthetic"
                 if lab.kind == "demo"
-                else ("connected" if linux_labs.verified(db, lab) else "disconnected"),
+                else (
+                    "connected"
+                    if services.real_labs(lab.kind).verified(db, lab)
+                    else "disconnected"
+                ),
                 "execution_capability": "demo-only"
                 if lab.kind == "demo"
                 else (
                     "linux-marker-only"
                     if lab.kind == "linux" and linux_labs.binding_valid(db, lab)
+                    else "windows-marker-only"
+                    if lab.kind == "windows" and windows_labs.binding_valid(db, lab)
                     else "disabled"
                 ),
                 "telemetry_source": "aegis-demo" if lab.kind == "demo" else None,
@@ -288,12 +295,14 @@ def authorize_lab(lab_id: str, data: schemas.LabAuthorization, user: Admin, db: 
     lab = db.scalar(select(Laboratory).where(Laboratory.id == lab_id).with_for_update())
     if not lab:
         raise HTTPException(404, "Laboratório não encontrado.")
-    if lab.kind not in ("demo", "linux"):
+    if lab.kind not in services.EXECUTION_KINDS:
         raise HTTPException(409, "Tipo de laboratório não suportado.")
     if lab.kind == "linux" and data.authorized and not linux_labs.verified(db, lab):
         raise HTTPException(
             409, "Autorização Linux exige binding revisado e preflight mTLS vigente."
         )
+    if lab.kind == "windows" and data.authorized and not windows_labs.verified(db, lab):
+        raise HTTPException(409, "Autorização Windows exige vínculo revisado e preflight vigente.")
     if lab.authorized != data.authorized:
         lab.authorized = data.authorized
         if lab.kind == "demo" or not data.authorized:
@@ -342,9 +351,25 @@ def register_linux(data: schemas.LinuxRegistration, user: Admin, db: DB) -> dict
 @router.post("/labs/{lab_id}/preflight", tags=["Laboratories"])
 def preflight_linux(lab_id: str, data: schemas.Confirm, user: Admin, db: DB) -> dict:
     rate_limit("linux-preflight:" + user.id, 10, 60)
-    return queries.record(
-        linux_labs.preflight(db, services.get_or_404(db, Laboratory, lab_id), user)
-    )
+    lab = services.get_or_404(db, Laboratory, lab_id)
+    return queries.record(services.real_labs(lab.kind).preflight(db, lab, user))
+
+
+@router.get("/labs/windows/connection", tags=["Laboratories"])
+def windows_connection(user: Admin, db: DB) -> dict:
+    workspaces.require_host_profile(db)
+    return windows_labs.preview(db)
+
+
+@router.post("/labs/windows/register", status_code=201, tags=["Laboratories"])
+def register_windows(data: schemas.WindowsRegistration, user: Admin, db: DB) -> dict:
+    workspaces.require_host_profile(db)
+    rate_limit("windows-register:" + user.id, 10, 3600)
+    try:
+        return queries.record(windows_labs.register(db, user, data.configuration_hash))
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Nome ou identidade Windows já cadastrado.") from None
 
 
 @router.get(
@@ -388,12 +413,12 @@ def recover_lab(lab_id: str, data: schemas.Confirm, user: Admin, db: DB) -> dict
     )
     if lab.active_run_id != observed_run_id:
         raise HTTPException(409, "Reserva do laboratório mudou durante a revisão.")
-    if not run or run.state != "CLEANUP_FAILED" or lab.kind not in ("demo", "linux"):
+    if not run or run.state != "CLEANUP_FAILED" or lab.kind not in services.EXECUTION_KINDS:
         raise HTTPException(
             409, "Recuperação disponível apenas para laboratório reservado por CLEANUP_FAILED."
         )
-    if lab.kind == "linux":
-        linux_labs.recover(db, run)
+    if lab.kind in ("linux", "windows"):
+        services.real_labs(lab.kind).recover(db, run)
     lab.active_run_id = None
     audit(db, user.id, "lab.cleanup_reviewed", lab.id, run_id=run.id, synthetic=run.synthetic)
     db.commit()
@@ -456,17 +481,21 @@ def assets(
     ).all()
     for item in result["items"]:
         lab = db.get(Laboratory, item["laboratory_id"])
+        backend = services.real_labs(lab.kind)
         if lab.kind == "demo" and item["synthetic"]:
             allowed = [t.id for t in definitions if t.execution_kind == "demo"]
-        elif lab.kind == "linux" and item["platform"] == "Linux" and not item["synthetic"]:
+        elif (lab.kind, item["platform"]) in {
+            ("linux", "Linux"),
+            ("windows", "Windows"),
+        } and not item["synthetic"]:
             try:
-                identity = linux_labs.deployment_descriptor(lab.id)
-                if not linux_labs.binding_valid(db, lab):
+                identity = backend.deployment_descriptor(lab.id)
+                if not backend.binding_valid(db, lab):
                     raise HTTPException(409, "Binding revisado indisponível.")
                 allowed = [
                     t.id
                     for t in definitions
-                    if identity["asset_id"] == item["id"] and linux_labs.test_matches(t, identity)
+                    if identity["asset_id"] == item["id"] and backend.test_matches(t, identity)
                 ]
             except HTTPException:
                 allowed = []
@@ -478,7 +507,7 @@ def assets(
             connection_status="synthetic"
             if item["synthetic"] and lab.kind == "demo"
             else "connected"
-            if allowed and linux_labs.verified(db, lab)
+            if allowed and backend.verified(db, lab)
             else "disconnected",
         )
     return result
@@ -685,13 +714,11 @@ def create_campaign(data: schemas.CampaignCreate, user: Operator, db: DB) -> dic
     if len(set(data.test_ids)) != len(data.test_ids):
         raise HTTPException(422, "Testes duplicados.")
     lab = services.get_or_404(db, Laboratory, data.laboratory_id)
-    if not lab.authorized or lab.kind not in ("demo", "linux"):
+    if not lab.authorized or lab.kind not in services.EXECUTION_KINDS:
         raise HTTPException(409, "Selecione laboratório autorizado.")
     for test_id in data.test_ids:
         test = services.get_or_404(db, TestDefinition, test_id)
-        if not test.approved or test.execution_kind != (
-            "demo" if lab.kind == "demo" else "linux_marker"
-        ):
+        if not test.approved or test.execution_kind != services.EXECUTION_KINDS[lab.kind]:
             raise HTTPException(409, "Teste fora da allowlist ou incompatível com laboratório.")
     if data.asset_id:
         asset = services.get_or_404(db, Asset, data.asset_id)
@@ -736,13 +763,13 @@ def executions(
     db: DB,
     state: str | None = None,
     campaign_id: str | None = None,
-    mode: Literal["demo", "linux"] | None = None,
+    mode: Literal["demo", "linux", "windows"] | None = None,
     offset: Offset = 0,
     limit: Limit = 50,
 ) -> dict:
     query = select(CampaignRun).order_by(CampaignRun.created_at.desc())
     if mode is not None:
-        query = query.where(CampaignRun.synthetic.is_(mode == "demo"))
+        query = query.where(analytics.execution_mode(mode))
     if state:
         query = query.where(CampaignRun.state == state)
     if campaign_id:

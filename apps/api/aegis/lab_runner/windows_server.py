@@ -9,10 +9,13 @@ from pathlib import Path
 import uvicorn
 from pydantic import AwareDatetime, Field
 
+from aegis.integrations.windows_telemetry import COMPUTER, SID, Observation, matches
 from aegis.lab_runner.protocol import Message, WindowsRunnerIdentity
 from aegis.lab_runner.server import _application
 from aegis.lab_runner.tls_peer import IdentityTLSProtocol, require_compatibility
 from aegis.lab_runner.windows_runner import WindowsRunner, safe_path
+
+OBSERVATIONS = Path(r"C:\ProgramData\AEGIS\observations")
 
 
 class Configuration(Message):
@@ -22,6 +25,23 @@ class Configuration(Message):
     server_key: Path
     client_ca: Path
     worker_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    computer: str = Field(pattern=COMPUTER)
+    executor_sid: str = Field(pattern=SID)
+
+
+def read_observation(view, config):
+    if view.receipt is None:
+        return None
+    path = OBSERVATIONS / (view.spec.marker + ".json")
+    try:
+        safe_path(path, directory=False)
+        with path.open("rb") as stream:
+            value = Observation.model_validate_json(stream.read(8193))
+        if matches(value, view, computer=config.computer, executor_sid=config.executor_sid):
+            return value
+    except (OSError, ValueError):
+        return None
+    return None
 
 
 def require_windows_server(identity: WindowsRunnerIdentity):
@@ -61,7 +81,12 @@ def main():
     runner = WindowsRunner(config.identity, config.allowed_until)
     try:
         uvicorn.run(
-            _application(config.identity, runner=runner, client_fingerprint=config.worker_sha256),
+            _application(
+                config.identity,
+                runner=runner,
+                client_fingerprint=config.worker_sha256,
+                observation=lambda view: read_observation(view, config),
+            ),
             host="0.0.0.0",
             port=8443,
             workers=1,

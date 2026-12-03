@@ -116,9 +116,18 @@ def resolve(db: Session, selection: Selection):
     return scope, digest(scope), current, active
 
 
+def execution_mode(mode):
+    platform = CampaignRun.scope["mode"].as_string()
+    if mode == "windows":
+        return CampaignRun.synthetic.is_(False) & (platform == "windows")
+    if mode == "linux":
+        return CampaignRun.synthetic.is_(False) & (platform.is_(None) | (platform != "windows"))
+    return CampaignRun.synthetic.is_(True)
+
+
 def run_query(scope):
     identity = CampaignRun.scope["attack_catalog"]["release_id"].as_string()
-    query = select(CampaignRun).where(CampaignRun.synthetic.is_(scope["mode"] == "demo"))
+    query = select(CampaignRun).where(execution_mode(scope["mode"]))
     if scope["catalog_release"] == "legacy":
         query = query.where(identity.is_(None) | (identity == ""))
     elif scope["resolved_catalog_release_id"]:

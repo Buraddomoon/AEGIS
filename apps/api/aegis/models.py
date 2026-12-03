@@ -171,7 +171,9 @@ class AttackCatalogState(Base):
 class TestDefinition(Base):
     __tablename__ = "test_definitions"
     __table_args__ = (
-        CheckConstraint("execution_kind in ('demo','linux_marker')", name="test_execution_kind"),
+        CheckConstraint(
+            "execution_kind in ('demo','linux_marker','windows_marker')", name="test_execution_kind"
+        ),
     )
     id: Mapped[str] = mapped_column(String(60), primary_key=True)
     name: Mapped[str] = mapped_column(String(160))
