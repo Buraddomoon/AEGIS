@@ -84,6 +84,39 @@ interrupção com efeito desconhecido mantém a reserva até confirmar o cleanup
 do job original no runner correspondente, com escopo, geração e estado
 terminal verificados. A saúde de outro runner não libera essa reserva.
 
-Essas garantias se aplicam ao perfil atual de um runner por laboratório. O
-aceite entre hosts depende de infraestrutura isolada, escopo dos destinos e
-autorização específica para um ensaio novo.
+Essas garantias se aplicam ao perfil de um runner por laboratório. Qualquer
+novo ensaio exige infraestrutura isolada, destinos revisados e autorização
+específica.
+
+### Aceite na VM descartável em 03/12/2026
+
+A fonte `172a23e` foi validada com dois processos worker fora de uma VM Linux
+QEMU/KVM e dois processos runner dentro da mesma VM. Cada runner tinha um
+ativo, PKI, destino fixado, diretório de trabalho em tmpfs e diário próprios.
+O controlador usou PostgreSQL 17 e Redis 8 descartáveis. A rede do ensaio
+ficou isolada, com encaminhamento TCP restrito aos dois destinos mTLS.
+
+- Os dois preflights confirmaram a identidade e a capacidade do ativo correto.
+  As quatro tentativas sem certificado de cliente ou com o certificado do
+  outro runner foram recusadas.
+- Dois workers adquiriram uma campanha cada. Cada aprovação original
+  permaneceu vinculada ao ativo, escopo e prazo. As duas campanhas do perfil
+  `linux-file-marker/v1` produziram um comprovante de 43 bytes cada, com
+  `COMPLETED / INCONCLUSIVE / CLEANED` e `synthetic=false`.
+- As duas provas de cleanup no PostgreSQL correspondiam ao escopo e à geração
+  no diário original, conferidos por consulta mTLS. Cada diário registrou um
+  início e o diretório de trabalho correspondente terminou vazio.
+- As fixtures verificaram partição persistente, heartbeat recente, recusa da
+  recuperação durante a partição, lease expirado e restart com reserva ainda
+  retida. A recuperação só liberou a reserva após confirmar o job original.
+
+O primeiro boot parou no preflight por falta de rota de retorno no guest. A
+primeira tentativa de cadastro após corrigir a rota recebeu HTTP 422 por
+falta de confirmação do isolamento. Ambas terminaram com zero marcadores.
+Após o aceite, os dois laboratórios foram revogados, a VM desligou e os
+contêineres, discos e dados descartáveis do ensaio foram removidos.
+
+O aceite cobre o perfil benigno fixo e o transporte entre o controlador e uma
+VM com dois runners. A validação de falhas usou fixtures. Sem implantação em
+ambiente persistente ou validação de SIEM. O escopo aprovado foi consumido.
+[Provas e limites da #36](https://github.com/Buraddomoon/AEGIS/issues/36).
