@@ -34,6 +34,7 @@ from aegis.analytics_api import router as analytics_router
 from aegis.atomic_api import router as atomic_router
 from aegis.catalog import store as catalog
 from aegis.catalog.api import router as catalog_router
+from aegis.cicd_api import router as cicd_router
 from aegis.config import settings
 from aegis.db import get_db
 from aegis.domain.assistance import AssistanceUnavailable
@@ -94,6 +95,7 @@ router.include_router(catalog_router)
 router.include_router(atomic_router)
 router.include_router(analytics_router)
 router.include_router(scheduled_report_router)
+router.include_router(cicd_router)
 router.include_router(workspaces.router)
 DB = Annotated[Session, Depends(get_db)]
 Account = Annotated[User, Depends(current_user)]
