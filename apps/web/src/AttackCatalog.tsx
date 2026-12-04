@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ExternalLink, History } from 'lucide-react'
 import { api, date, Empty, Failure, Loading, Modal, Panel, useData } from './lib'
+import { messages } from './i18n'
 import type {
   CatalogLifecycle,
   CatalogReference,
@@ -10,12 +11,7 @@ import type {
   Technique,
 } from './types'
 
-export const lifecycleLabels: Record<CatalogLifecycle, string> = {
-  active: 'Ativa',
-  revoked: 'Revogada',
-  deprecated: 'Descontinuada',
-  absent: 'Fora da versão atual',
-}
+export const lifecycleLabels: Record<CatalogLifecycle, string> = messages.lifecycle
 export interface TechniquePage extends Page<Technique> {
   catalog: CatalogReference
   catalog_release_id: string

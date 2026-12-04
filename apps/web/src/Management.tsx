@@ -1,3 +1,12 @@
+import {
+  browserTimeZone,
+  displayTimeZonePreference,
+  labels,
+  messages,
+  number,
+  saveDisplayTimeZone,
+  timeZones,
+} from './i18n'
 import { useState } from 'react'
 import { AccountSettings, UserMaintenance } from './AccountSettings'
 import { LabAssets } from './LabAssets'
@@ -37,6 +46,8 @@ import {
 import { LEGACY_WORKSPACE, WorkspaceMembers, type Workspace } from './Workspaces'
 import type { Audit, Connectors, Lab, Page, Rule, RuleVersion, User } from './types'
 
+const management = messages.management
+
 export function Laboratories({
   user,
   hostProfiles = true,
@@ -53,18 +64,18 @@ export function Laboratories({
   return (
     <>
       <PageHeading
-        eyebrow="ESCOPO AUTORIZADO"
-        title="Laboratórios"
+        eyebrow={management.labsEyebrow}
+        title={management.labsTitle}
         action={
           hostProfiles &&
           user.role === 'administrator' && (
             <button className="button primary" onClick={() => setRegistering(true)}>
               <Plus size={17} />
-              Registrar Linux Lab
+              {management.registerLinux}
             </button>
           )
         }
-        description="Identidade, versão de ambiente e autorização explícita para cada laboratório."
+        description={management.labsDescription}
       />
       {data.isLoading ? (
         <Loading />
@@ -85,27 +96,27 @@ export function Laboratories({
             </div>
             <div className="lab-details">
               <div>
-                <small>AUTORIZAÇÃO</small>
-                <strong>{l.authorized ? 'Autorizado' : 'Revogada'}</strong>
+                <small>{management.authorization}</small>
+                <strong>{l.authorized ? management.authorized : management.revoked}</strong>
               </div>
               <div>
-                <small>RESPONSÁVEL</small>
+                <small>{management.owner}</small>
                 <strong>{l.owner}</strong>
               </div>
               <div>
-                <small>VERSÃO DO AMBIENTE</small>
+                <small>{management.environmentVersion}</small>
                 <strong>v{l.environment_version}</strong>
               </div>
               <div>
-                <small>CAPACIDADE</small>
+                <small>{management.capability}</small>
                 <strong>
                   {l.synthetic
-                    ? 'Adaptadores sintéticos'
+                    ? management.syntheticAdapters
                     : l.execution_capability === 'linux-marker-only'
-                      ? 'Perfil Linux revisado'
+                      ? management.reviewedLinuxProfile
                       : l.execution_capability === 'windows-marker-only'
-                        ? 'Windows · marcador de uso único'
-                        : 'Desconectado'}
+                        ? management.windowsSingleUse
+                        : management.disconnected}
                 </strong>
               </div>
             </div>
@@ -113,22 +124,24 @@ export function Laboratories({
               <LockKeyhole size={18} />
               {l.isolation}
             </div>
-            <p className="mono muted-text">ID {l.id}</p>
+            <p className="mono muted-text">
+              {messages.common.id} {l.id}
+            </p>
             <LabAssets laboratoryId={l.id} />
             {l.kind === 'linux' && <LinuxTrust lab={l} />}
             {l.kind === 'linux' && (
               <button className="button" onClick={() => setTelemetryLab(l)}>
-                Revisar coleta Wazuh
+                {management.reviewWazuh}
               </button>
             )}
             {(l.kind === 'linux' || l.execution_capability === 'windows-marker-only') && (
               <button className="text-link" onClick={() => setSelected(l.id)}>
-                Histórico de verificações mTLS
+                {management.verificationHistory}
               </button>
             )}
             {l.active_run_id && (
               <p>
-                Laboratório reservado:{' '}
+                {management.reservedLab}{' '}
                 <a href={`#executions/${l.active_run_id}`} className="text-link">
                   {l.active_run_id.slice(0, 8)} · {l.active_run_state}
                 </a>
@@ -141,7 +154,7 @@ export function Laboratories({
                 <div className="inline-actions">
                   {l.kind === 'linux' && (
                     <button className="button" onClick={() => setBindingLab(l)}>
-                      Revisar pendências do vínculo
+                      {management.reviewBinding}
                     </button>
                   )}
                   {(l.kind === 'linux' || l.execution_capability === 'windows-marker-only') && (
@@ -155,11 +168,11 @@ export function Laboratories({
                               method: 'POST',
                               body: JSON.stringify({ confirm: true }),
                             }),
-                          'Preflight registrado; consulte o resultado da verificação.',
+                          management.preflightRecorded,
                         )
                       }
                     >
-                      Verificar mTLS (sem execução)
+                      {management.verifyMtls}
                     </button>
                   )}
                   <button
@@ -172,13 +185,19 @@ export function Laboratories({
                             method: 'PATCH',
                             body: JSON.stringify({ authorized: !l.authorized }),
                           }),
-                        'Autorização atualizada; aprovações anteriores podem exigir nova revisão.',
+                        management.authorizationUpdated,
                       )
                     }
                   >
                     {l.authorized
-                      ? 'Revogar autorização'
-                      : `Autorizar ${l.synthetic ? 'Demo Lab' : l.kind === 'windows' ? 'Windows Lab' : 'Linux Lab'}`}
+                      ? management.revokeAuthorization
+                      : management.authorizeLab(
+                          l.synthetic
+                            ? management.demoLab
+                            : l.kind === 'windows'
+                              ? management.windowsLab
+                              : management.linuxLab,
+                        )}
                   </button>
                   {l.active_run_state === 'CLEANUP_FAILED' && (
                     <button
@@ -191,13 +210,11 @@ export function Laboratories({
                               method: 'POST',
                               body: JSON.stringify({ confirm: true }),
                             }),
-                          'Recuperação registrada; laboratório liberado após confirmação de cleanup.',
+                          management.recoveryRecorded,
                         )
                       }
                     >
-                      {l.synthetic
-                        ? 'Confirmar revisão e liberar laboratório'
-                        : 'Verificar cleanup original e liberar'}
+                      {l.synthetic ? management.confirmReview : management.confirmCleanup}
                     </button>
                   )}
                 </div>
@@ -207,9 +224,7 @@ export function Laboratories({
       )}
       <div className="notice">
         <Radio size={18} />
-        Laboratórios reais exigem perfil revisado, preflight vigente e autorização específica.
-        Recibo do runner não comprova detecção. O perfil Windows exige um vínculo próprio e opera
-        com um único marcador benigno.
+        {management.realLabRequirements}
       </div>
       {telemetryLab && (
         <WazuhBinding lab={telemetryLab} user={user} onClose={() => setTelemetryLab(null)} />
@@ -231,7 +246,7 @@ function VerificationHistory({ id, onClose }: { id: string; onClose: () => void 
     Page<{ id: string; success: boolean; reason: string; expires_at: string; created_at: string }>
   >(`/labs/${id}/verifications`)
   return (
-    <Modal title="Verificações do runner" onClose={onClose}>
+    <Modal title={management.runnerVerifications} onClose={onClose}>
       {data.isLoading ? (
         <Loading />
       ) : data.error ? (
@@ -239,15 +254,15 @@ function VerificationHistory({ id, onClose }: { id: string; onClose: () => void 
       ) : data.data?.items.length ? (
         data.data.items.map((v) => (
           <article key={v.id}>
-            <strong>{v.success ? 'Preflight confirmado' : 'Preflight falhou'}</strong>
+            <strong>
+              {v.success ? management.preflightConfirmed : management.preflightFailed}
+            </strong>
             <p>{v.reason}</p>
-            <p>
-              {date(v.created_at)} · validade {date(v.expires_at)}
-            </p>
+            <p>{management.verificationValidity(date(v.created_at), date(v.expires_at))}</p>
           </article>
         ))
       ) : (
-        <Empty title="Nenhuma verificação registrada" />
+        <Empty title={management.noVerifications} />
       )}
     </Modal>
   )
@@ -264,22 +279,21 @@ export function Rules({ user }: { user: User }) {
   return (
     <>
       <PageHeading
-        eyebrow="DETECTION ENGINEERING"
-        title="Regras de detecção"
-        description="Inventário Sigma com validação de sintaxe e histórico imutável de versões."
+        eyebrow={management.rulesEyebrow}
+        title={management.rulesTitle}
+        description={management.rulesDescription}
         action={
           user.role !== 'viewer' && (
             <button className="button primary" onClick={() => setCreating(true)}>
               <Plus size={17} />
-              Importar regra Sigma
+              {management.importRule}
             </button>
           )
         }
       />
       <div className="notice">
         <FileCode2 size={18} />
-        Parsing com pySigma. Sintaxe válida não comprova eficácia, conversão compatível ou
-        implantação no Wazuh.
+        {management.parsingLimit}
       </div>
       <Panel>
         {data.isLoading ? (
@@ -291,9 +305,9 @@ export function Rules({ user }: { user: User }) {
             <table>
               <thead>
                 <tr>
-                  <th>Regra</th>
-                  <th>Versão</th>
-                  <th>Estado</th>
+                  <th>{management.rule}</th>
+                  <th>{management.version}</th>
+                  <th>{management.state}</th>
                   <th />
                 </tr>
               </thead>
@@ -306,25 +320,25 @@ export function Rules({ user }: { user: User }) {
                     </td>
                     <td>v{r.latest_version}</td>
                     <td>
-                      <span className="subtle-tag">Sintaxe validada · não implantada</span>
+                      <span className="subtle-tag">{management.syntaxValid}</span>
                     </td>
                     <td>
                       <div className="rule-actions">
                         <button className="text-link" onClick={() => setSelected(r)}>
                           <History size={16} />
-                          Versões e comparação
+                          {management.versionComparison}
                         </button>
                         <button className="text-link" onClick={() => setAnalyzed(r)}>
-                          Análise estática
+                          {management.staticAnalysis}
                         </button>
                         <button className="text-link" onClick={() => setLinked(r)}>
-                          Testes e revisões
+                          {management.testReviews}
                         </button>
                         <button className="text-link" onClick={() => setPrepared(r)}>
-                          Preparação de conversão
+                          {management.conversionReadiness}
                         </button>
                         <button className="text-link" onClick={() => setConverted(r)}>
-                          Gerar consulta
+                          {management.generateQuery}
                         </button>
                       </div>
                     </td>
@@ -334,9 +348,7 @@ export function Rules({ user }: { user: User }) {
             </table>
           </div>
         ) : (
-          <Empty title="Nenhuma regra cadastrada">
-            Importe um YAML Sigma para validar e versionar uma regra.
-          </Empty>
+          <Empty title={management.noRules}>{management.importSuggestion}</Empty>
         )}
       </Panel>
       {creating && <SigmaForm onClose={() => setCreating(false)} />}{' '}
@@ -354,19 +366,19 @@ function SigmaForm({ onClose }: { onClose: () => void }) {
     [fileError, setFileError] = useState(''),
     { busy, run } = useAction()
   return (
-    <Modal title="Importar YAML Sigma" onClose={onClose}>
+    <Modal title={management.importYaml} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           void run(async () => {
             await api('/rules', { method: 'POST', body: JSON.stringify({ content }) })
             onClose()
-          }, 'Sintaxe validada pelo pySigma; versão registrada. Nenhuma regra foi implantada.')
+          }, management.syntaxRecorded)
         }}
       >
         <label className="file-label">
           <Upload size={18} />
-          Selecionar arquivo YAML
+          {management.chooseFile}
           <input
             type="file"
             accept=".yaml,.yml"
@@ -375,7 +387,7 @@ function SigmaForm({ onClose }: { onClose: () => void }) {
               setFileError('')
               if (!file) return
               if (file.size > 65536) {
-                setFileError('Arquivo excede 64 KiB.')
+                setFileError(management.fileTooLarge)
                 return
               }
               setContent(await file.text())
@@ -388,7 +400,7 @@ function SigmaForm({ onClose }: { onClose: () => void }) {
           </div>
         )}
         <label>
-          Conteúdo da regra
+          {management.ruleContent}
           <textarea
             className="code-input"
             rows={16}
@@ -401,16 +413,12 @@ function SigmaForm({ onClose }: { onClose: () => void }) {
             }
           />
         </label>
-        <p className="muted-text">
-          Um documento por importação, máximo 64 KiB, sem aliases YAML. Até 6 modificadores sem
-          repetição por campo, com orçamento de expansão. Para criar nova versão, mantenha o mesmo
-          UUID.
-        </p>
+        <p className="muted-text">{management.importLimits}</p>
         <div className="form-actions">
           <button className="button" type="button" onClick={onClose}>
-            Cancelar
+            {messages.common.cancel}
           </button>
-          <Submit busy={busy}>Validar e salvar</Submit>
+          <Submit busy={busy}>{management.validateSave}</Submit>
         </div>
       </form>
     </Modal>
@@ -423,7 +431,7 @@ function RuleHistory({ rule, onClose }: { rule: Rule; onClose: () => void }) {
   const newest = data.data?.items[0],
     older = data.data?.items.find((v) => String(v.version) === previous) ?? data.data?.items[1]
   return (
-    <Modal title={`Versões · ${rule.title}`} onClose={onClose}>
+    <Modal title={management.ruleVersions(rule.title)} onClose={onClose}>
       {data.isLoading ? (
         <Loading />
       ) : data.error ? (
@@ -432,18 +440,18 @@ function RuleHistory({ rule, onClose }: { rule: Rule; onClose: () => void }) {
         newest && (
           <>
             <p className="muted-text">
-              Associações ATT&CK: {newest.techniques.join(', ') || 'Nenhuma'} · não implantada.
+              {management.associations(newest.techniques.join(', ') || management.noAssociations)}
             </p>
             {data.data!.items.length > 1 && (
               <label>
-                Comparar versão anterior
+                {management.comparePrevious}
                 <select
                   value={previous || String(older?.version)}
                   onChange={(e) => setPrevious(e.target.value)}
                 >
                   {data.data!.items.slice(1).map((v) => (
                     <option value={v.version} key={v.id}>
-                      v{v.version} · {date(v.created_at)}
+                      {management.versionDate(v.version, date(v.created_at))}
                     </option>
                   ))}
                 </select>
@@ -452,17 +460,17 @@ function RuleHistory({ rule, onClose }: { rule: Rule; onClose: () => void }) {
             <div className="version-grid">
               {older && (
                 <div>
-                  <h3>Anterior · v{older.version}</h3>
+                  <h3>{management.previousVersion(older.version)}</h3>
                   <pre>{older.content}</pre>
                 </div>
               )}
               <div>
-                <h3>Atual · v{newest.version}</h3>
+                <h3>{management.currentVersion(newest.version)}</h3>
                 <pre>{newest.content}</pre>
               </div>
             </div>
             <p className="mono muted-text">
-              SHA-256 v{newest.version}: {newest.sha256}
+              {management.versionDigest(newest.version, newest.sha256)}
             </p>
           </>
         )
@@ -481,13 +489,37 @@ export function Settings({
   workspace?: Workspace
 }) {
   const hostProfiles = !workspace || workspace.id === LEGACY_WORKSPACE
+  const [displayTimeZone, setDisplayTimeZone] = useState(displayTimeZonePreference)
+  const [preferenceError, setPreferenceError] = useState(false)
   return (
     <>
       <PageHeading
-        eyebrow="WORKSPACE E CONTROLES"
-        title="Configurações"
-        description="Integrações, identidade e auditoria. Permissões verificadas pelo backend."
+        eyebrow={management.settingsEyebrow}
+        title={management.settingsTitle}
+        description={management.settingsDescription}
       />
+      <Panel title={management.display} subtitle={management.displayDescription}>
+        <label>
+          {management.dateTimeZone}
+          <select
+            value={displayTimeZone}
+            onChange={(event) => {
+              const value = event.target.value
+              const saved = saveDisplayTimeZone(value)
+              if (saved) setDisplayTimeZone(value)
+              setPreferenceError(!saved)
+            }}
+          >
+            <option value="">{management.browserTimeZone(browserTimeZone())}</option>
+            {timeZones.map((zone) => (
+              <option value={zone} key={zone}>
+                {zone}
+              </option>
+            ))}
+          </select>
+        </label>
+        {preferenceError && <Failure error={new Error(management.timeZoneFailed)} />}
+      </Panel>
       <AccountSettings user={account} />
       <IntegrationSettings user={user} hostProfiles={hostProfiles} />
       {account.role === 'administrator' && <UserSettings current={account} />}
@@ -499,8 +531,8 @@ export function Settings({
       ) : (
         account.role !== 'administrator' && (
           <Panel>
-            <Empty title="Administração restrita">
-              A gestão de membros e a auditoria exigem o papel Administrador neste workspace.
+            <Empty title={management.restrictedAdministration}>
+              {management.administratorRequired}
             </Empty>
           </Panel>
         )
@@ -514,10 +546,7 @@ function IntegrationSettings({ user, hostProfiles }: { user: User; hostProfiles:
     { busy, run } = useAction(),
     [tested, setTested] = useState('')
   return (
-    <Panel
-      title="Integrações"
-      subtitle="Credenciais e destinos são provisionados no host; revise os perfis conhecidos por laboratório."
-    >
+    <Panel title={management.integrations} subtitle={management.integrationDescription}>
       {data.error ? (
         <Failure error={data.error} />
       ) : (
@@ -533,7 +562,7 @@ function IntegrationSettings({ user, hostProfiles }: { user: User; hostProfiles:
             </div>
             {c.id === 'wazuh' && data.data?.profiles_enabled && (
               <a className="button" href="#labs">
-                Consultar perfis por laboratório
+                {management.consultProfiles}
               </a>
             )}
             {c.id === 'wazuh' &&
@@ -548,24 +577,19 @@ function IntegrationSettings({ user, hostProfiles }: { user: User; hostProfiles:
                       const result = await api<{ status: string }>('/connectors/wazuh/test', {
                         method: 'POST',
                       })
-                      setTested(
-                        `Diagnóstico pontual: ${result.status}. Não comprova ingestão ou detecção.`,
-                      )
-                    }, 'Consulta de conectividade concluída. Não valida ingestão nem detecção.')
+                      setTested(management.connectivityResult(result.status))
+                    }, management.connectivityComplete)
                   }
                 >
                   <CheckCircle2 size={16} />
-                  Testar conexão configurada
+                  {management.testConnection}
                 </button>
               )}
           </div>
         ))
       )}
       {tested && <div className="notice">{tested}</div>}
-      <div className="panel-footnote">
-        Wazuh não é necessário para o Demo Mode. O adaptador real possui testes locais com respostas
-        anonimizadas; conexão externa depende de ambiente autorizado.
-      </div>
+      <div className="panel-footnote">{management.integrationLimit}</div>
     </Panel>
   )
 }
@@ -580,12 +604,12 @@ function UserSettings({ current }: { current: User }) {
     { busy, run } = useAction()
   return (
     <Panel
-      title="Usuários e permissões"
-      subtitle="Contas da instalação. Associações e papéis operacionais são gerenciados em cada workspace."
+      title={management.usersTitle}
+      subtitle={management.usersDescription}
       action={
         <button className="button" onClick={() => setCreating(true)}>
           <Users size={16} />
-          Adicionar usuário
+          {management.addUser}
         </button>
       }
     >
@@ -596,10 +620,10 @@ function UserSettings({ current }: { current: User }) {
           <table>
             <thead>
               <tr>
-                <th>Usuário</th>
-                <th>Papel</th>
-                <th>Situação</th>
-                <th>Ações</th>
+                <th>{management.username}</th>
+                <th>{management.role}</th>
+                <th>{management.userStatus}</th>
+                <th>{management.actions}</th>
               </tr>
             </thead>
             <tbody>
@@ -609,10 +633,10 @@ function UserSettings({ current }: { current: User }) {
                   <td>
                     <Badge value={u.role} />
                   </td>
-                  <td>{u.active ? 'Ativo' : 'Desativado'}</td>
+                  <td>{u.active ? labels.active : management.disabled}</td>
                   <td>
                     <button className="button" onClick={() => setSelected(u)}>
-                      Administrar {u.username}
+                      {management.manageUser(u.username)}
                     </button>
                   </td>
                 </tr>
@@ -626,7 +650,7 @@ function UserSettings({ current }: { current: User }) {
       )}
       {creating && (
         <Modal
-          title="Adicionar usuário"
+          title={management.addUser}
           onClose={() => {
             if (!busy) {
               setPassword('')
@@ -648,11 +672,11 @@ function UserSettings({ current }: { current: User }) {
                 }
                 setUsername('')
                 setCreating(false)
-              }, 'Usuário criado.')
+              }, management.userCreated)
             }}
           >
             <label>
-              Usuário
+              {management.username}
               <input
                 required
                 minLength={3}
@@ -664,7 +688,7 @@ function UserSettings({ current }: { current: User }) {
               />
             </label>
             <label>
-              Senha inicial
+              {management.initialPassword}
               <input
                 type="password"
                 required
@@ -676,19 +700,16 @@ function UserSettings({ current }: { current: User }) {
               />
             </label>
             <label>
-              Papel
+              {management.role}
               <select value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="viewer">Visualizador</option>
-                <option value="operator">Operador</option>
-                <option value="administrator">Administrador</option>
+                <option value="viewer">{labels.viewer}</option>
+                <option value="operator">{labels.operator}</option>
+                <option value="administrator">{labels.administrator}</option>
               </select>
             </label>
-            <p className="muted-text">
-              O administrador da instalação gerencia contas. O papel em cada workspace controla as
-              operações.
-            </p>
+            <p className="muted-text">{management.roleExplanation}</p>
             <div className="form-actions">
-              <Submit busy={busy}>Criar usuário</Submit>
+              <Submit busy={busy}>{management.createUser}</Submit>
             </div>
           </form>
         </Modal>
@@ -701,7 +722,7 @@ function AuditLog() {
   const [page, setPage] = useState(0),
     data = useData<Page<Audit>>(`/audit?limit=25&offset=${page * 25}`)
   return (
-    <Panel title="Auditoria" subtitle="Ações importantes e transições, sem senhas ou tokens.">
+    <Panel title={management.auditTitle} subtitle={management.auditDescription}>
       {data.isLoading ? (
         <Loading />
       ) : data.error ? (
@@ -712,10 +733,10 @@ function AuditLog() {
             <table>
               <thead>
                 <tr>
-                  <th>Horário</th>
-                  <th>Ação</th>
-                  <th>Recurso</th>
-                  <th>Detalhes</th>
+                  <th>{management.time}</th>
+                  <th>{management.action}</th>
+                  <th>{management.resource}</th>
+                  <th>{management.details}</th>
                 </tr>
               </thead>
               <tbody>
@@ -730,7 +751,7 @@ function AuditLog() {
                     </td>
                     <td>
                       <details>
-                        <summary>Inspecionar</summary>
+                        <summary>{management.inspect}</summary>
                         <pre>{JSON.stringify(a.details, null, 2)}</pre>
                       </details>
                     </td>
@@ -741,17 +762,15 @@ function AuditLog() {
           </div>
           <div className="pagination">
             <button className="button" disabled={!page} onClick={() => setPage(page - 1)}>
-              Anterior
+              {messages.common.previous}
             </button>
-            <span>
-              Página {page + 1} · {data.data?.total} registros
-            </span>
+            <span>{management.auditPage(number(page + 1), number(data.data?.total ?? 0))}</span>
             <button
               className="button"
               disabled={(page + 1) * 25 >= (data.data?.total ?? 0)}
               onClick={() => setPage(page + 1)}
             >
-              Próxima
+              {messages.common.next}
             </button>
           </div>
         </>

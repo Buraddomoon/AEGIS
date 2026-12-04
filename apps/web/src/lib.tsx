@@ -1,7 +1,11 @@
+import { messages, statusLabel } from './i18n'
+export { date, labels } from './i18n'
 import { createContext, useContext, useRef, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, ArrowRight, Check, Inbox, LoaderCircle, X } from 'lucide-react'
+
+const common = messages.common
 
 export function csrf() {
   return (
@@ -66,13 +70,13 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     if (response.status === 401 && path !== '/auth/login') {
       window.dispatchEvent(
         new CustomEvent('aegis-session-ended', {
-          detail: 'Sessão expirada ou revogada. Entre novamente.',
+          detail: common.sessionEnded,
         }),
       )
     }
     const error = await response.json().catch(() => null)
     throw new ApiError(
-      error?.error?.message ?? `A API retornou HTTP ${response.status}`,
+      error?.error?.message ?? common.httpError(response.status),
       error?.error?.request_id ?? response.headers?.get('X-Request-ID'),
     )
   }
@@ -91,56 +95,6 @@ export function useData<T>(path: string, interval: number | false = false) {
 export function navigate(path: string) {
   window.location.hash = path
 }
-export function date(value: string | null) {
-  return value
-    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(
-        new Date(value),
-      )
-    : '—'
-}
-export const labels: Record<string, string> = {
-  DETECTED: 'Detectado',
-  OBSERVED_NOT_ALERTED: 'Observado sem alerta',
-  NO_TELEMETRY: 'Sem telemetria',
-  INCONCLUSIVE: 'Inconclusivo',
-  EXECUTION_FAILED: 'Falha na execução',
-  NOT_TESTED: 'Não avaliado',
-  CREATED: 'Criado',
-  PENDING_APPROVAL: 'Aguardando aprovação',
-  PENDING: 'Aguardando processamento',
-  READY: 'Documento pronto',
-  QUEUED: 'Na fila',
-  PREPARING: 'Preparando',
-  RUNNING: 'Executando',
-  COLLECTING: 'Coletando',
-  VALIDATING: 'Validando',
-  CLEANING_UP: 'Limpando',
-  COMPLETED: 'Concluído',
-  REJECTED: 'Rejeitado',
-  FAILED: 'Falhou',
-  TIMED_OUT: 'Tempo esgotado',
-  CANCELLED: 'Cancelado',
-  CLEANUP_FAILED: 'Falha de limpeza',
-  DISPATCHED: 'Execução emitida',
-  ACTIVE: 'Ativo',
-  PAUSED: 'Pausado',
-  REVOKED: 'Revogado',
-  EXPIRED: 'Expirado',
-  EXHAUSTED: 'Limite encerrado',
-  INVALIDATED: 'Invalidado',
-  SKIPPED_LATE: 'Descartado por atraso',
-  SKIPPED_BUSY: 'Laboratório ocupado',
-  unbound: 'Sem vínculo',
-  reviewed_unverified: 'Revisado · não verificado',
-  configuration_changed: 'Configuração alterada',
-  disconnected: 'Desconectado',
-  connected: 'mTLS verificado',
-  configured_unverified: 'Configurado · não verificado',
-  synthetic: 'Sintético',
-  administrator: 'Administrador',
-  operator: 'Operador',
-  viewer: 'Visualizador',
-}
 export const terminal = [
   'COMPLETED',
   'REJECTED',
@@ -153,12 +107,12 @@ export function Badge({ value }: { value: string }) {
   return (
     <span className={`badge status-${value}`}>
       <span className="status-dot" />
-      {labels[value] ?? value}
+      {statusLabel(value)}
     </span>
   )
 }
 export function Empty({
-  title = 'Nenhum resultado ainda',
+  title = common.noResults,
   children,
 }: {
   title?: string
@@ -170,14 +124,14 @@ export function Empty({
         <Inbox size={26} strokeWidth={1.5} />
       </span>
       <h3>{title}</h3>
-      <p>{children ?? 'Os dados aparecerão aqui após a primeira execução.'}</p>
+      <p>{children ?? common.noDataYet}</p>
     </div>
   )
 }
 export function Loading() {
   return (
     <div className="loading" role="status">
-      <LoaderCircle className="spin" size={18} /> Carregando dados…
+      <LoaderCircle className="spin" size={18} /> {common.loading}
     </div>
   )
 }
@@ -257,7 +211,7 @@ export function Modal({
     <dialog ref={ref} onCancel={onClose} className="modal" aria-label={title}>
       <div className="modal-heading">
         <h2>{title}</h2>
-        <button className="icon-button" aria-label="Fechar" onClick={onClose}>
+        <button className="icon-button" aria-label={common.close} onClick={onClose}>
           <X size={20} />
         </button>
       </div>
@@ -270,14 +224,14 @@ export function useAction() {
   const [busy, setBusy] = useState(false),
     notify = useContext(NoticeContext),
     cache = useQueryClient()
-  const run = async (task: () => Promise<unknown>, message = 'Operação concluída.') => {
+  const run = async (task: () => Promise<unknown>, message = common.actionComplete) => {
     setBusy(true)
     try {
       await task()
       await cache.invalidateQueries()
       notify(message)
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Falha na operação.', true)
+      notify(error instanceof Error ? error.message : common.actionFailed, true)
     } finally {
       setBusy(false)
     }
@@ -312,13 +266,13 @@ export async function downloadFile(path: string, filename: string, caller?: Abor
   if (!response.ok) {
     checkWorkspaceAccess(response)
     const error = await response.json().catch(() => null)
-    throw new Error(error?.error?.message ?? 'Não foi possível exportar o relatório.')
+    throw new Error(error?.error?.message ?? common.reportExportFailed)
   }
   if (
     filename.endsWith('.pdf') &&
     response.headers.get('content-type')?.split(';')[0] !== 'application/pdf'
   ) {
-    throw new Error('O servidor não retornou um arquivo PDF válido.')
+    throw new Error(common.invalidPdf)
   }
   const blob = await response.blob()
   signal.throwIfAborted()

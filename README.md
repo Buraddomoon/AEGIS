@@ -75,6 +75,12 @@ segurança de uma organização. Repetir o mesmo escopo não inventa melhoria.
 
 ![Resultados reais da aplicação para uma campanha sintética](docs/images/execution.png)
 
+Em **Configurações → Idioma e datas**, a interface mantém português do Brasil e
+permite escolher o fuso de exibição neste navegador. O padrão acompanha o fuso do
+navegador. Campos de filtro que recebem data e hora local continuam interpretando
+a entrada no fuso do navegador. A preferência afeta somente a apresentação na
+interface e os relatórios e exportações mantêm seus formatos originais.
+
 ## Funcionalidades e limites de validação
 
 | Área | Implementado | Limite |

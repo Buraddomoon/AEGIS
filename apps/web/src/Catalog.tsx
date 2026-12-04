@@ -1,3 +1,4 @@
+import { labels, messages, number } from './i18n'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -17,22 +18,24 @@ import type { Page, RuleTestLink, Technique, Test, User } from './types'
 import { TechniqueContext } from './TechniqueContext'
 import type { ObservedTelemetry, TechniqueCatalogContext } from './TechniqueContext'
 
-const tactics: Record<string, string> = {
-  reconnaissance: 'Reconhecimento',
-  'resource-development': 'Recursos',
-  'initial-access': 'Acesso inicial',
-  execution: 'Execução',
-  persistence: 'Persistência',
-  'privilege-escalation': 'Escalada de privilégio',
-  'defense-evasion': 'Evasão de defesa',
-  'credential-access': 'Credenciais',
-  discovery: 'Descoberta',
-  'lateral-movement': 'Movimento lateral',
-  collection: 'Coleta',
-  'command-and-control': 'Comando e controle',
-  exfiltration: 'Exfiltração',
-  impact: 'Impacto',
-}
+const catalog = messages.catalog
+
+const tactics: Readonly<Partial<Record<string, string>>> = Object.assign(Object.create(null), {
+  reconnaissance: catalog.tacticReconnaissance,
+  'resource-development': catalog.tacticResources,
+  'initial-access': catalog.tacticInitialAccess,
+  execution: catalog.tacticExecution,
+  persistence: catalog.tacticPersistence,
+  'privilege-escalation': catalog.tacticPrivilegeEscalation,
+  'defense-evasion': catalog.tacticDefenseEvasion,
+  'credential-access': catalog.tacticCredentials,
+  discovery: catalog.tacticDiscovery,
+  'lateral-movement': catalog.tacticLateralMovement,
+  collection: catalog.tacticCollection,
+  'command-and-control': catalog.tacticCommandControl,
+  exfiltration: catalog.tacticExfiltration,
+  impact: catalog.tacticImpact,
+})
 export function Catalog({ canReview = false }: { canReview?: boolean }) {
   const [mode, setMode] = useState('demo'),
     [lifecycle, setLifecycle] = useState('active'),
@@ -73,13 +76,13 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
   return (
     <>
       <PageHeading
-        eyebrow="BASE DE CONHECIMENTO"
-        title="Matriz ATT&CK"
-        description={`${data.data!.total} referências no estado selecionado · Enterprise v${data.data!.catalog.version} · cobertura da release atual separada do histórico`}
+        eyebrow={catalog.matrixEyebrow}
+        title={catalog.matrixTitle}
+        description={catalog.matrixSummary(number(data.data!.total), data.data!.catalog.version)}
         action={
           <button className="button" onClick={refresh} disabled={data.isFetching}>
             <RefreshCw size={16} />
-            Recarregar catálogo
+            {catalog.refresh}
           </button>
         }
       />
@@ -87,7 +90,7 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
       {canReview && <AttackReview />}
       <div className="toolbar">
         <select
-          aria-label="Modo da cobertura ATT&CK"
+          aria-label={catalog.matrixMode}
           value={mode}
           onChange={(e) => {
             setMode(e.target.value)
@@ -95,11 +98,11 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
             setSelected(null)
           }}
         >
-          <option value="demo">Cobertura Demo · sintética</option>
-          <option value="linux">Cobertura Linux real</option>
+          <option value="demo">{catalog.demoCoverage}</option>
+          <option value="linux">{catalog.linuxCoverage}</option>
         </select>
         <select
-          aria-label="Filtrar por estado no catálogo"
+          aria-label={catalog.lifecycleFilter}
           value={lifecycle}
           onChange={(e) => {
             setLifecycle(e.target.value)
@@ -108,17 +111,17 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
             setSelected(null)
           }}
         >
-          <option value="active">Ativas na versão atual</option>
-          <option value="revoked">Revogadas</option>
-          <option value="deprecated">Descontinuadas</option>
-          <option value="absent">Fora da versão atual</option>
-          <option value="all">Todos os estados</option>
+          <option value="active">{catalog.lifecycleActive}</option>
+          <option value="revoked">{catalog.lifecycleRevoked}</option>
+          <option value="deprecated">{catalog.lifecycleDeprecated}</option>
+          <option value="absent">{catalog.lifecycleAbsent}</option>
+          <option value="all">{catalog.lifecycleAll}</option>
         </select>
         <div className="search">
           <Search size={17} />
           <input
-            aria-label="Pesquisar técnica"
-            placeholder="Buscar técnica por nome ou ID…"
+            aria-label={catalog.searchTechnique}
+            placeholder={catalog.techniquePlaceholder}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -127,14 +130,14 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
           />
         </div>
         <select
-          aria-label="Filtrar por tática"
+          aria-label={catalog.tacticFilter}
           value={tactic}
           onChange={(e) => {
             setTactic(e.target.value)
             setPage(0)
           }}
         >
-          <option value="">Todas as táticas</option>
+          <option value="">{catalog.tacticsAll}</option>
           {tacticOrder.map((t) => (
             <option key={t} value={t}>
               {tactics[t] ?? t}
@@ -142,20 +145,20 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
           ))}
         </select>
         <select
-          aria-label="Filtrar por plataforma"
+          aria-label={catalog.platformFilter}
           value={platform}
           onChange={(e) => {
             setPlatform(e.target.value)
             setPage(0)
           }}
         >
-          <option value="">Todas as plataformas</option>
+          <option value="">{catalog.platformsAll}</option>
           {platforms.map((p) => (
             <option key={p}>{p}</option>
           ))}
         </select>
         <select
-          aria-label="Filtrar por cobertura"
+          aria-label={catalog.coverageFilter}
           disabled={!['active', 'all'].includes(lifecycle)}
           value={coverage}
           onChange={(e) => {
@@ -163,26 +166,26 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
             setPage(0)
           }}
         >
-          <option value="">Toda a cobertura</option>
+          <option value="">{catalog.coverageAll}</option>
           {['NOT_TESTED', 'DETECTED', 'OBSERVED_NOT_ALERTED', 'NO_TELEMETRY', 'INCONCLUSIVE'].map(
             (k) => (
               <option key={k} value={k}>
                 {k === 'NOT_TESTED'
-                  ? 'Não avaliada'
+                  ? catalog.notEvaluated
                   : k === 'DETECTED'
-                    ? 'Detectada'
+                    ? catalog.detected
                     : k === 'OBSERVED_NOT_ALERTED'
-                      ? 'Observada sem alerta'
+                      ? catalog.observedNotAlerted
                       : k === 'NO_TELEMETRY'
-                        ? 'Sem telemetria'
-                        : 'Inconclusiva'}
+                        ? catalog.noTelemetry
+                        : catalog.inconclusive}
               </option>
             ),
           )}
         </select>
         <div className="segmented">
           <button
-            aria-label="Visualização em matriz"
+            aria-label={catalog.matrixView}
             aria-pressed={view === 'matrix'}
             onClick={() => setView('matrix')}
             className={view === 'matrix' ? 'selected' : ''}
@@ -190,7 +193,7 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
             <Grid2X2 size={17} />
           </button>
           <button
-            aria-label="Visualização em tabela"
+            aria-label={catalog.tableView}
             aria-pressed={view === 'table'}
             onClick={() => setView('table')}
             className={view === 'table' ? 'selected' : ''}
@@ -200,28 +203,28 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
         </div>
       </div>
       <div className="matrix-description">
-        <span>{filtered.length} técnicas no filtro atual</span>
+        <span>{catalog.filteredTechniques(number(filtered.length))}</span>
         <div className="chart-legend">
           <span>
             <i className="legend-dot detection" />
-            Detectada
+            {catalog.detected}
           </span>
           <span>
             <i className="legend-dot amber" />
-            Observada
+            {catalog.observed}
           </span>
           <span>
             <i className="legend-dot blue" />
-            Sem telemetria
+            {catalog.noTelemetry}
           </span>
           <span>
             <i className="legend-dot muted" />
-            Não avaliada
+            {catalog.notEvaluated}
           </span>
         </div>
       </div>
       {!filtered.length ? (
-        <Empty title="Nenhuma técnica corresponde aos filtros" />
+        <Empty title={catalog.noMatchingTechniques} />
       ) : view === 'matrix' ? (
         <div className="attack-matrix">
           {tacticOrder
@@ -230,7 +233,11 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
               <div className="tactic-column" key={t}>
                 <header>
                   <strong>{tactics[t] ?? t}</strong>
-                  <small>{filtered.filter((x) => x.tactics.includes(t)).length} técnicas</small>
+                  <small>
+                    {catalog.tacticCount(
+                      number(filtered.filter((x) => x.tactics.includes(t)).length),
+                    )}
+                  </small>
                 </header>
                 {filtered
                   .filter((x) => x.tactics.includes(t))
@@ -259,11 +266,11 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
             <table>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Técnica</th>
-                  <th>Táticas</th>
-                  <th>Cobertura</th>
-                  <th>Estado no catálogo</th>
+                  <th>{messages.common.id}</th>
+                  <th>{catalog.technique}</th>
+                  <th>{catalog.tactics}</th>
+                  <th>{catalog.coverage}</th>
+                  <th>{catalog.catalogStatus}</th>
                 </tr>
               </thead>
               <tbody>
@@ -282,7 +289,7 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
                       {t.coverage_applicable ? (
                         <Badge value={t.coverage} />
                       ) : (
-                        <span className="muted-text">Não aplicável à release atual</span>
+                        <span className="muted-text">{catalog.coverageNotApplicable}</span>
                       )}
                     </td>
                     <td>{lifecycleLabels[t.catalog_status]}</td>
@@ -293,17 +300,17 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
           </div>
           <div className="pagination">
             <button className="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
-              Anterior
+              {messages.common.previous}
             </button>
             <span>
-              Página {page + 1} de {Math.ceil(filtered.length / 25)}
+              {messages.common.pageOf(number(page + 1), number(Math.ceil(filtered.length / 25)))}
             </span>
             <button
               className="button"
               disabled={(page + 1) * 25 >= filtered.length}
               onClick={() => setPage(page + 1)}
             >
-              Próxima
+              {messages.common.next}
             </button>
           </div>
         </Panel>
@@ -318,12 +325,7 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
           onNavigate={setSelected}
         />
       )}
-      <p className="scope-note">
-        Fonte oficial MITRE ATT&CK. Uma técnica catalogada só recebe cobertura após uma avaliação
-        concluída na mesma release e modo selecionados. Técnicas retiradas não entram em novos
-        escopos; evidências anteriores permanecem no histórico. O marcador Linux não recebe
-        associação ATT&CK artificial.
-      </p>
+      <p className="scope-note">{catalog.catalogSource}</p>
     </>
   )
 }
@@ -370,24 +372,23 @@ function TechniqueDetails({
           data.data.mode !== mode ||
           (data.data.catalog_context &&
             data.data.catalog_context.catalog.release_id !== releaseId)) ? (
-        <Failure error={new Error('Contexto da técnica mudou; recarregue o catálogo.')} />
+        <Failure error={new Error(catalog.contextChanged)} />
       ) : (
         data.data && (
           <>
             <h2>{data.data.name}</h2>
             <p className="muted-text">
-              {data.data.platforms.join(' · ')} · Dataset v{data.data.dataset_version}
+              {catalog.dataset(data.data.platforms.join(' · '), data.data.dataset_version)}
             </p>
-            <p className="muted-text">Estado: {lifecycleLabels[data.data.catalog_status]}</p>
+            <p className="muted-text">
+              {catalog.status(lifecycleLabels[data.data.catalog_status])}
+            </p>
             {data.data.catalog_status !== 'active' && (
-              <div className="notice warning">
-                Esta referência não é elegível para novas solicitações. O histórico permanece
-                disponível.
-              </div>
+              <div className="notice warning">{catalog.notEligible}</div>
             )}
             <p className="technique-description">{data.data.description}</p>
             <a className="text-link" href={data.data.reference} target="_blank" rel="noreferrer">
-              Referência oficial MITRE <ExternalLink size={15} />
+              {catalog.officialReference} <ExternalLink size={15} />
             </a>
             <TechniqueContext
               context={data.data.catalog_context}
@@ -397,8 +398,8 @@ function TechniqueDetails({
             />
             <h3>
               {data.data.catalog_status === 'active'
-                ? 'Simulações disponíveis'
-                : 'Simulações associadas · revisão necessária'}
+                ? catalog.availableTests
+                : catalog.associatedTests}
             </h3>
             {data.data.tests.length ? (
               data.data.tests.map((t) => (
@@ -407,36 +408,37 @@ function TechniqueDetails({
                   <span>{t.name}</span>
                   <span className="subtle-tag">
                     {t.available_for_new_scope === false
-                      ? 'Referência indisponível'
+                      ? catalog.unavailableReference
                       : t.execution_kind === 'demo'
-                        ? 'Sintético'
-                        : 'Linux real · autorização separada'}
+                        ? labels.synthetic
+                        : catalog.separateLinuxAuthorization}
                   </span>
                 </div>
               ))
             ) : (
-              <p className="muted-text">Nenhuma simulação implementada para esta técnica.</p>
+              <p className="muted-text">{catalog.noImplementedTest}</p>
             )}
-            <h3>Regras associadas para planejamento</h3>
+            <h3>{catalog.linkedRules}</h3>
             {data.data.planned_rule_links?.length ? (
               data.data.planned_rule_links.map((link) => (
                 <div className="detail-row" key={link.id}>
                   <span>
-                    {link.current_rule_title} · Sigma v{link.rule_version} · {link.test_id}
+                    {catalog.plannedRule(link.current_rule_title, link.rule_version, link.test_id)}
                   </span>
                   <span className="subtle-tag">
-                    {link.review_required ? 'Revisão necessária' : 'Planejamento · não implantada'}
+                    {link.review_required ? catalog.reviewRequired : catalog.rulePlanning}
                   </span>
                 </div>
               ))
             ) : (
-              <p className="muted-text">Nenhum vínculo revisado para os testes deste modo.</p>
+              <p className="muted-text">{catalog.noReviewedLinks}</p>
             )}
             <p className="muted-text">
-              Associação não comprova implantação ou detecção.{' '}
-              <Go to="rules">Consultar regras e revisões</Go>
+              {catalog.linkLimit} <Go to="rules">{catalog.reviewRules}</Go>
             </p>
-            <h3>Histórico de cobertura · {mode === 'demo' ? 'Demo sintético' : 'Linux real'}</h3>
+            <h3>
+              {catalog.coverageHistory(mode === 'demo' ? catalog.syntheticDemo : catalog.realLinux)}
+            </h3>
             {data.data.coverage_history.length ? (
               data.data.coverage_history.map((h, i) => (
                 <div className="detail-row" key={i}>
@@ -444,16 +446,19 @@ function TechniqueDetails({
                     {date(h.created_at)}
                     <small className="catalog-history-meta">
                       {h.catalog_scope_recorded
-                        ? `Enterprise v${h.catalog_version} · release ${h.catalog_release_id?.slice(0, 12)}`
-                        : 'Versão do catálogo não registrada'}
+                        ? catalog.catalogRelease(
+                            h.catalog_version ?? messages.common.unavailable,
+                            h.catalog_release_id?.slice(0, 12) ?? messages.common.unavailable,
+                          )
+                        : catalog.unrecordedCatalog}
                     </small>
                   </span>
                   <Badge value={h.outcome} />
-                  <Go to={`executions/${h.run_id}`}>Evidências</Go>
+                  <Go to={`executions/${h.run_id}`}>{catalog.evidence}</Go>
                 </div>
               ))
             ) : (
-              <p className="muted-text">Técnica ainda não avaliada.</p>
+              <p className="muted-text">{catalog.notYetEvaluated}</p>
             )}
             <div className="notice">{data.data.limitation}</div>
           </>
@@ -468,20 +473,20 @@ export function TestLibrary({ user }: { user: User }) {
   return (
     <>
       <PageHeading
-        eyebrow="SIMULAÇÕES E METADADOS"
-        title="Biblioteca de testes"
-        description="Consulte a allowlist e o catálogo Atomic. A importação de metadados mantém a execução desabilitada."
+        eyebrow={catalog.libraryEyebrow}
+        title={catalog.libraryTitle}
+        description={catalog.libraryDescription}
       />
-      <div className="toolbar" role="group" aria-label="Tipo de biblioteca">
+      <div className="toolbar" role="group" aria-label={catalog.libraryKind}>
         <button
           className="button"
           aria-pressed={tab === 'allowlist'}
           onClick={() => setTab('allowlist')}
         >
-          Simulações da allowlist
+          {catalog.allowlist}
         </button>
         <button className="button" aria-pressed={tab === 'atomic'} onClick={() => setTab('atomic')}>
-          Metadados Atomic
+          {catalog.atomicMetadata}
         </button>
       </div>
       {tab === 'atomic' ? <AtomicCatalog user={user} /> : <AllowlistLibrary />}
@@ -503,13 +508,13 @@ function AllowlistLibrary() {
         <div className="search">
           <Search size={17} />
           <input
-            aria-label="Pesquisar simulação"
-            placeholder="Pesquisar simulação ou técnica…"
+            aria-label={catalog.searchSimulation}
+            placeholder={catalog.simulationPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <span className="subtle-tag">{tests.length} testes disponíveis</span>
+        <span className="subtle-tag">{catalog.testsAvailable(number(tests.length))}</span>
       </div>
       <div className="test-grid">
         {tests.map((t) => (
@@ -519,14 +524,16 @@ function AllowlistLibrary() {
                 <FlaskConical size={22} />
               </span>
               <span className="subtle-tag">
-                {t.execution_kind === 'demo' ? 'Demo' : `${t.platform} real · opt-in`} · v
-                {t.version}
+                {catalog.testVersion(
+                  t.execution_kind === 'demo' ? catalog.demo : catalog.realPlatform(t.platform),
+                  t.version,
+                )}
               </span>
             </div>
             <h2>{t.name}</h2>
             <p>{t.description}</p>
             <div className="test-tags">
-              <span className="technique-tag">{t.technique_id ?? 'Sem associação ATT&CK'}</span>
+              <span className="technique-tag">{t.technique_id ?? catalog.noAttackMapping}</span>
               <span className="subtle-tag">{t.platform}</span>
               {t.catalog_mapping_status &&
                 t.catalog_mapping_status !== 'active' &&
@@ -535,39 +542,36 @@ function AllowlistLibrary() {
                 )}
             </div>
             <dl>
-              <dt>Pré-requisitos</dt>
+              <dt>{catalog.prerequisites}</dt>
               <dd>{t.prerequisites}</dd>
-              <dt>Limpeza</dt>
+              <dt>{catalog.cleanup}</dt>
               <dd>{t.cleanup}</dd>
               <dt>
-                {t.execution_kind === 'demo' ? 'Cenário demonstrativo' : 'Validação defensiva'}
+                {t.execution_kind === 'demo' ? catalog.demoScenario : catalog.defensiveValidation}
               </dt>
               <dd>
                 {t.execution_kind === 'demo' ? (
                   <Badge value={t.demo_outcome} />
                 ) : (
-                  'Sem SIEM: inconclusiva'
+                  catalog.siemUnavailable
                 )}
               </dd>
             </dl>
             <div className="test-footer">
               <ShieldCheck size={16} />{' '}
               {t.available_for_new_scope === false && t.approved
-                ? 'Revisar referência ATT&CK antes de nova execução'
+                ? catalog.reviewAttackReference
                 : t.approved
                   ? t.execution_kind === 'demo'
-                    ? 'Na allowlist demonstrativa'
-                    : 'Allowlist revisada · exige autorização separada'
-                  : 'Não aprovado'}
+                    ? catalog.demoAllowlist
+                    : catalog.realAllowlist
+                  : catalog.notApproved}
             </div>
           </Panel>
         ))}
       </div>
-      {!tests.length && <Empty title="Nenhuma simulação encontrada" />}
-      <div className="notice">
-        Metadados Atomic Red Team não concedem permissão de execução. Linux aceita somente o
-        marcador benigno em runner previamente fixado e autorizado.
-      </div>
+      {!tests.length && <Empty title={catalog.noMatchingSimulations} />}
+      <div className="notice">{catalog.atomicExecutionLimit}</div>
     </>
   )
 }
