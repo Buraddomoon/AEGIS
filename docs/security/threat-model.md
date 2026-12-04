@@ -25,3 +25,7 @@ Revisão de16/11/2026, escopo Demo: [controles,181testes, auditoria e achados](.
 A API do GitHub informou visibilidade pública, divergente da política local de
 repositório privado; nenhuma mudança de visibilidade foi feita. A revisão não
 atesta privacidade, ausência de segredos em todo o histórico ou prontidão enterprise.
+
+A assistência opcional tem [contrato offline](investigation-assistance.md)
+para minimização, dados não confiáveis, citações e falhas. A operação com
+provedor real permanece condicionada a escolha e autorização humanas.
