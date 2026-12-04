@@ -1,4 +1,4 @@
-import { labels, messages, number } from './i18n'
+import { labels, messages, number, statusLabel } from './i18n'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -13,7 +13,19 @@ import {
 import { AtomicCatalog } from './AtomicCatalog'
 import { AttackCatalogStatus, lifecycleLabels, loadTechniques } from './AttackCatalog'
 import { AttackReview } from './AttackReview'
-import { Badge, date, Empty, Failure, Go, Loading, Modal, PageHeading, Panel, useData } from './lib'
+import {
+  Badge,
+  date,
+  Empty,
+  Failure,
+  Go,
+  Loading,
+  Modal,
+  PageHeading,
+  Panel,
+  TableScroll,
+  useData,
+} from './lib'
 import type { Page, RuleTestLink, Technique, Test, User } from './types'
 import { TechniqueContext } from './TechniqueContext'
 import type { ObservedTelemetry, TechniqueCatalogContext } from './TechniqueContext'
@@ -203,7 +215,7 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
         </div>
       </div>
       <div className="matrix-description">
-        <span>{catalog.filteredTechniques(number(filtered.length))}</span>
+        <span role="status">{catalog.filteredTechniques(number(filtered.length))}</span>
         <div className="chart-legend">
           <span>
             <i className="legend-dot detection" />
@@ -211,7 +223,7 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
           </span>
           <span>
             <i className="legend-dot amber" />
-            {catalog.observed}
+            {catalog.observedNotAlerted}
           </span>
           <span>
             <i className="legend-dot blue" />
@@ -226,7 +238,7 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
       {!filtered.length ? (
         <Empty title={catalog.noMatchingTechniques} />
       ) : view === 'matrix' ? (
-        <div className="attack-matrix">
+        <div className="attack-matrix" role="region" aria-label={catalog.matrixRegion} tabIndex={0}>
           {tacticOrder
             .filter((t) => !tactic || t === tactic)
             .map((t) => (
@@ -252,6 +264,11 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
                         {tech.parent_id ? '↳ ' : ''}
                         {tech.name}
                       </span>
+                      <small>
+                        {tech.coverage_applicable
+                          ? statusLabel(tech.coverage)
+                          : catalog.coverageNotApplicable}
+                      </small>
                       {tech.catalog_status !== 'active' && (
                         <small>{lifecycleLabels[tech.catalog_status]}</small>
                       )}
@@ -262,42 +279,38 @@ export function Catalog({ canReview = false }: { canReview?: boolean }) {
         </div>
       ) : (
         <Panel>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>{messages.common.id}</th>
-                  <th>{catalog.technique}</th>
-                  <th>{catalog.tactics}</th>
-                  <th>{catalog.coverage}</th>
-                  <th>{catalog.catalogStatus}</th>
+          <TableScroll label={catalog.matrixTitle}>
+            <thead>
+              <tr>
+                <th scope="col">{messages.common.id}</th>
+                <th scope="col">{catalog.technique}</th>
+                <th scope="col">{catalog.tactics}</th>
+                <th scope="col">{catalog.coverage}</th>
+                <th scope="col">{catalog.catalogStatus}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.slice(page * 25, (page + 1) * 25).map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <button className="text-link" onClick={() => setSelected(t.id)}>
+                      {t.id}
+                    </button>
+                  </td>
+                  <td>{t.name}</td>
+                  <td className="muted-text">{t.tactics.map((t) => tactics[t] ?? t).join(', ')}</td>
+                  <td>
+                    {t.coverage_applicable ? (
+                      <Badge value={t.coverage} />
+                    ) : (
+                      <span className="muted-text">{catalog.coverageNotApplicable}</span>
+                    )}
+                  </td>
+                  <td>{lifecycleLabels[t.catalog_status]}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {filtered.slice(page * 25, (page + 1) * 25).map((t) => (
-                  <tr key={t.id}>
-                    <td>
-                      <button className="text-link" onClick={() => setSelected(t.id)}>
-                        {t.id}
-                      </button>
-                    </td>
-                    <td>{t.name}</td>
-                    <td className="muted-text">
-                      {t.tactics.map((t) => tactics[t] ?? t).join(', ')}
-                    </td>
-                    <td>
-                      {t.coverage_applicable ? (
-                        <Badge value={t.coverage} />
-                      ) : (
-                        <span className="muted-text">{catalog.coverageNotApplicable}</span>
-                      )}
-                    </td>
-                    <td>{lifecycleLabels[t.catalog_status]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </TableScroll>
           <div className="pagination">
             <button className="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
               {messages.common.previous}

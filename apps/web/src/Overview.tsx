@@ -22,6 +22,7 @@ import {
   navigate,
   PageHeading,
   Panel,
+  TableScroll,
   useData,
 } from './lib'
 import type { Campaign, Connectors, Coverage, Page, Run, User } from './types'
@@ -140,42 +141,40 @@ export default function Overview({ user }: { user: User }) {
         ) : runs.isLoading ? (
           <Loading />
         ) : runs.data?.items.length ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Campanha / execução</th>
-                  <th>Modo</th>
-                  <th>Estado</th>
-                  <th>Solicitada em</th>
-                  <th />
+          <TableScroll label="Últimas execuções">
+            <thead>
+              <tr>
+                <th scope="col">Campanha / execução</th>
+                <th scope="col">Modo</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Solicitada em</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {runs.data.items.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <a href={`#executions/${r.id}`} className="table-title">
+                      {campaigns.data?.items.find((x) => x.id === r.campaign_id)?.name ??
+                        'Campanha'}
+                      <small>{r.id.slice(0, 8)}</small>
+                    </a>
+                  </td>
+                  <td>
+                    <span className="subtle-tag">Demo Lab</span>
+                  </td>
+                  <td>
+                    <Badge value={r.state} />
+                  </td>
+                  <td className="muted-text">{date(r.created_at)}</td>
+                  <td>
+                    <Go to={`executions/${r.id}`}>Detalhes</Go>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {runs.data.items.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <a href={`#executions/${r.id}`} className="table-title">
-                        {campaigns.data?.items.find((x) => x.id === r.campaign_id)?.name ??
-                          'Campanha'}
-                        <small>{r.id.slice(0, 8)}</small>
-                      </a>
-                    </td>
-                    <td>
-                      <span className="subtle-tag">Demo Lab</span>
-                    </td>
-                    <td>
-                      <Badge value={r.state} />
-                    </td>
-                    <td className="muted-text">{date(r.created_at)}</td>
-                    <td>
-                      <Go to={`executions/${r.id}`}>Detalhes</Go>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </TableScroll>
         ) : (
           <Empty title="Nenhuma execução por aqui">
             Crie uma campanha, revise o escopo e autorize sua primeira simulação.

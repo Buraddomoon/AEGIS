@@ -7,7 +7,7 @@ import {
   saveDisplayTimeZone,
   timeZones,
 } from './i18n'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { AccountSettings, UserMaintenance } from './AccountSettings'
 import { LabAssets } from './LabAssets'
 import { LinuxRegistration } from './LinuxRegistration'
@@ -39,6 +39,7 @@ import {
   Modal,
   PageHeading,
   Panel,
+  TableScroll,
   Submit,
   useAction,
   useData,
@@ -301,52 +302,50 @@ export function Rules({ user }: { user: User }) {
         ) : data.error ? (
           <Failure error={data.error} />
         ) : data.data?.items.length ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>{management.rule}</th>
-                  <th>{management.version}</th>
-                  <th>{management.state}</th>
-                  <th />
+          <TableScroll label={management.rulesTitle}>
+            <thead>
+              <tr>
+                <th scope="col">{management.rule}</th>
+                <th scope="col">{management.version}</th>
+                <th scope="col">{management.state}</th>
+                <th scope="col">{messages.common.actions}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.data.items.map((r) => (
+                <tr key={r.id}>
+                  <td className="table-title">
+                    {r.title}
+                    <small>{r.sigma_id}</small>
+                  </td>
+                  <td>v{r.latest_version}</td>
+                  <td>
+                    <span className="subtle-tag">{management.syntaxValid}</span>
+                  </td>
+                  <td>
+                    <div className="rule-actions">
+                      <button className="text-link" onClick={() => setSelected(r)}>
+                        <History size={16} />
+                        {management.versionComparison}
+                      </button>
+                      <button className="text-link" onClick={() => setAnalyzed(r)}>
+                        {management.staticAnalysis}
+                      </button>
+                      <button className="text-link" onClick={() => setLinked(r)}>
+                        {management.testReviews}
+                      </button>
+                      <button className="text-link" onClick={() => setPrepared(r)}>
+                        {management.conversionReadiness}
+                      </button>
+                      <button className="text-link" onClick={() => setConverted(r)}>
+                        {management.generateQuery}
+                      </button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {data.data.items.map((r) => (
-                  <tr key={r.id}>
-                    <td className="table-title">
-                      {r.title}
-                      <small>{r.sigma_id}</small>
-                    </td>
-                    <td>v{r.latest_version}</td>
-                    <td>
-                      <span className="subtle-tag">{management.syntaxValid}</span>
-                    </td>
-                    <td>
-                      <div className="rule-actions">
-                        <button className="text-link" onClick={() => setSelected(r)}>
-                          <History size={16} />
-                          {management.versionComparison}
-                        </button>
-                        <button className="text-link" onClick={() => setAnalyzed(r)}>
-                          {management.staticAnalysis}
-                        </button>
-                        <button className="text-link" onClick={() => setLinked(r)}>
-                          {management.testReviews}
-                        </button>
-                        <button className="text-link" onClick={() => setPrepared(r)}>
-                          {management.conversionReadiness}
-                        </button>
-                        <button className="text-link" onClick={() => setConverted(r)}>
-                          {management.generateQuery}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </TableScroll>
         ) : (
           <Empty title={management.noRules}>{management.importSuggestion}</Empty>
         )}
@@ -362,6 +361,7 @@ export function Rules({ user }: { user: User }) {
 }
 
 function SigmaForm({ onClose }: { onClose: () => void }) {
+  const helpId = useId()
   const [content, setContent] = useState(''),
     [fileError, setFileError] = useState(''),
     { busy, run } = useAction()
@@ -403,6 +403,7 @@ function SigmaForm({ onClose }: { onClose: () => void }) {
           {management.ruleContent}
           <textarea
             className="code-input"
+            aria-describedby={helpId}
             rows={16}
             required
             value={content}
@@ -413,7 +414,9 @@ function SigmaForm({ onClose }: { onClose: () => void }) {
             }
           />
         </label>
-        <p className="muted-text">{management.importLimits}</p>
+        <p className="muted-text" id={helpId}>
+          {management.importLimits}
+        </p>
         <div className="form-actions">
           <button className="button" type="button" onClick={onClose}>
             {messages.common.cancel}
@@ -547,10 +550,12 @@ function IntegrationSettings({ user, hostProfiles }: { user: User; hostProfiles:
     [tested, setTested] = useState('')
   return (
     <Panel title={management.integrations} subtitle={management.integrationDescription}>
-      {data.error ? (
+      {data.isLoading ? (
+        <Loading />
+      ) : data.error ? (
         <Failure error={data.error} />
-      ) : (
-        data.data?.items.map((c) => (
+      ) : data.data?.items.length ? (
+        data.data.items.map((c) => (
           <div className="integration-row" key={c.id}>
             <span className="connector-icon">
               <Radio size={22} />
@@ -587,8 +592,14 @@ function IntegrationSettings({ user, hostProfiles }: { user: User; hostProfiles:
               )}
           </div>
         ))
+      ) : (
+        <Empty title={management.noIntegrations}>{management.integrationDescription}</Empty>
       )}
-      {tested && <div className="notice">{tested}</div>}
+      {tested && (
+        <div className="notice" role="status">
+          {tested}
+        </div>
+      )}
       <div className="panel-footnote">{management.integrationLimit}</div>
     </Panel>
   )
@@ -613,37 +624,39 @@ function UserSettings({ current }: { current: User }) {
         </button>
       }
     >
-      {data.error ? (
+      {data.isLoading ? (
+        <Loading />
+      ) : data.error ? (
         <Failure error={data.error} />
-      ) : (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>{management.username}</th>
-                <th>{management.role}</th>
-                <th>{management.userStatus}</th>
-                <th>{management.actions}</th>
+      ) : data.data?.items.length ? (
+        <TableScroll label={management.usersTitle}>
+          <thead>
+            <tr>
+              <th scope="col">{management.username}</th>
+              <th scope="col">{management.role}</th>
+              <th scope="col">{management.userStatus}</th>
+              <th scope="col">{messages.common.actions}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.data.items.map((u) => (
+              <tr key={u.id}>
+                <td>{u.username}</td>
+                <td>
+                  <Badge value={u.role} />
+                </td>
+                <td>{u.active ? labels.active : management.disabled}</td>
+                <td>
+                  <button className="button" onClick={() => setSelected(u)}>
+                    {management.manageUser(u.username)}
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {data.data?.items.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.username}</td>
-                  <td>
-                    <Badge value={u.role} />
-                  </td>
-                  <td>{u.active ? labels.active : management.disabled}</td>
-                  <td>
-                    <button className="button" onClick={() => setSelected(u)}>
-                      {management.manageUser(u.username)}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </TableScroll>
+      ) : (
+        <Empty title={management.noUsers}>{management.usersDescription}</Empty>
       )}
       {selected && (
         <UserMaintenance target={selected} current={current} onClose={() => setSelected(null)} />
@@ -729,37 +742,35 @@ function AuditLog() {
         <Failure error={data.error} />
       ) : (
         <>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>{management.time}</th>
-                  <th>{management.action}</th>
-                  <th>{management.resource}</th>
-                  <th>{management.details}</th>
+          <TableScroll label={management.auditTitle}>
+            <thead>
+              <tr>
+                <th scope="col">{management.time}</th>
+                <th scope="col">{management.action}</th>
+                <th scope="col">{management.resource}</th>
+                <th scope="col">{management.details}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.data?.items.map((a) => (
+                <tr key={a.id}>
+                  <td>{date(a.created_at)}</td>
+                  <td>
+                    <code>{a.action}</code>
+                  </td>
+                  <td>
+                    <code>{a.resource_id.slice(0, 12)}</code>
+                  </td>
+                  <td>
+                    <details>
+                      <summary>{management.inspect}</summary>
+                      <pre>{JSON.stringify(a.details, null, 2)}</pre>
+                    </details>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {data.data?.items.map((a) => (
-                  <tr key={a.id}>
-                    <td>{date(a.created_at)}</td>
-                    <td>
-                      <code>{a.action}</code>
-                    </td>
-                    <td>
-                      <code>{a.resource_id.slice(0, 12)}</code>
-                    </td>
-                    <td>
-                      <details>
-                        <summary>{management.inspect}</summary>
-                        <pre>{JSON.stringify(a.details, null, 2)}</pre>
-                      </details>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </TableScroll>
           <div className="pagination">
             <button className="button" disabled={!page} onClick={() => setPage(page - 1)}>
               {messages.common.previous}

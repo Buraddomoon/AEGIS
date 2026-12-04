@@ -1,9 +1,10 @@
-import { messages, statusLabel } from './i18n'
-export { date, labels } from './i18n'
-import { createContext, useContext, useRef, useEffect, useState } from 'react'
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, ArrowRight, Check, Inbox, LoaderCircle, X } from 'lucide-react'
+import { messages, statusLabel } from './i18n'
+
+export { date, labels } from './i18n'
 
 const common = messages.common
 
@@ -106,7 +107,7 @@ export const terminal = [
 export function Badge({ value }: { value: string }) {
   return (
     <span className={`badge status-${value}`}>
-      <span className="status-dot" />
+      <span className="status-dot" aria-hidden="true" />
       {statusLabel(value)}
     </span>
   )
@@ -131,14 +132,14 @@ export function Empty({
 export function Loading() {
   return (
     <div className="loading" role="status">
-      <LoaderCircle className="spin" size={18} /> {common.loading}
+      <LoaderCircle className="spin" size={18} aria-hidden="true" /> {common.loading}
     </div>
   )
 }
 export function Failure({ error }: { error: Error }) {
   return (
     <div className="notice danger" role="alert">
-      <AlertCircle size={18} />
+      <AlertCircle size={18} aria-hidden="true" />
       {error.message}
     </div>
   )
@@ -203,20 +204,40 @@ export function Modal({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-    return () => ref.current?.close()
+  const titleId = useId()
+  useLayoutEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
   }, [])
   return (
-    <dialog ref={ref} onCancel={onClose} className="modal" aria-label={title}>
+    <dialog
+      ref={ref}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      className="modal"
+      aria-labelledby={titleId}
+    >
       <div className="modal-heading">
-        <h2>{title}</h2>
-        <button className="icon-button" aria-label={common.close} onClick={onClose}>
-          <X size={20} />
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" className="icon-button" aria-label={common.close} onClick={onClose}>
+          <X size={20} aria-hidden="true" />
         </button>
       </div>
       {children}
     </dialog>
+  )
+}
+export function TableScroll({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
+      <table>
+        <caption className="sr-only">{label}</caption>
+        {children}
+      </table>
+    </div>
   )
 }
 export const NoticeContext = createContext<(message: string, error?: boolean) => void>(() => {})

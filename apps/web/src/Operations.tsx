@@ -32,6 +32,7 @@ import {
   navigate,
   PageHeading,
   Panel,
+  TableScroll,
   Submit,
   terminal,
   useAction,
@@ -339,47 +340,45 @@ export function Executions() {
           <Failure error={data.error} />
         ) : data.data?.items.length ? (
           <>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Campanha / execução</th>
-                    <th>Estado</th>
-                    <th>Início</th>
-                    <th>Conclusão</th>
-                    <th />
+            <TableScroll label="Execuções">
+              <thead>
+                <tr>
+                  <th scope="col">Campanha / execução</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Início</th>
+                  <th scope="col">Conclusão</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.data.items.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <a href={`#executions/${r.id}`} className="table-title">
+                        {campaigns.data?.items.find((c) => c.id === r.campaign_id)?.name ??
+                          'Campanha'}
+                        <small>
+                          {r.id.slice(0, 8)} ·{' '}
+                          {r.synthetic
+                            ? 'sintético'
+                            : r.scope.mode === 'windows'
+                              ? 'Windows real'
+                              : 'Linux real'}
+                        </small>
+                      </a>
+                    </td>
+                    <td>
+                      <Badge value={r.state} />
+                    </td>
+                    <td>{date(r.started_at)}</td>
+                    <td>{date(r.ended_at)}</td>
+                    <td>
+                      <Go to={`executions/${r.id}`}>Detalhes</Go>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {data.data.items.map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <a href={`#executions/${r.id}`} className="table-title">
-                          {campaigns.data?.items.find((c) => c.id === r.campaign_id)?.name ??
-                            'Campanha'}
-                          <small>
-                            {r.id.slice(0, 8)} ·{' '}
-                            {r.synthetic
-                              ? 'sintético'
-                              : r.scope.mode === 'windows'
-                                ? 'Windows real'
-                                : 'Linux real'}
-                          </small>
-                        </a>
-                      </td>
-                      <td>
-                        <Badge value={r.state} />
-                      </td>
-                      <td>{date(r.started_at)}</td>
-                      <td>{date(r.ended_at)}</td>
-                      <td>
-                        <Go to={`executions/${r.id}`}>Detalhes</Go>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </TableScroll>
             <div className="pagination">
               <button className="button" disabled={!page} onClick={() => setPage(page - 1)}>
                 Anterior
@@ -836,71 +835,69 @@ export function Reports() {
         ) : data.error ? (
           <Failure error={data.error} />
         ) : data.data?.items.length ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Campanha</th>
-                  <th>Execução</th>
-                  <th>Data</th>
-                  <th>Exportar</th>
+          <TableScroll label="Relatórios de execução">
+            <thead>
+              <tr>
+                <th scope="col">Campanha</th>
+                <th scope="col">Execução</th>
+                <th scope="col">Data</th>
+                <th scope="col">Exportar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.data.items.map((r) => (
+                <tr key={r.id}>
+                  <td className="table-title">
+                    {campaigns.data?.items.find((c) => c.id === r.campaign_id)?.name ??
+                      r.campaign_id}
+                    <small>
+                      {r.synthetic
+                        ? 'Dados sintéticos'
+                        : 'Linux real · fontes identificadas no relatório'}
+                    </small>
+                  </td>
+                  <td>
+                    <Go to={`executions/${r.id}`}>{r.id.slice(0, 8)}</Go>
+                  </td>
+                  <td>{date(r.ended_at)}</td>
+                  <td>
+                    <div className="inline-actions">
+                      <button
+                        className="button small"
+                        disabled={busy || filters.dirty || data.isFetching}
+                        onClick={() =>
+                          void run(() => downloadReport(r.id, 'pdf'), 'PDF exportado.')
+                        }
+                      >
+                        <Download size={14} />
+                        PDF
+                      </button>
+                      <button
+                        className="button small"
+                        disabled={busy || filters.dirty || data.isFetching}
+                        onClick={() =>
+                          void run(() => downloadReport(r.id, 'html'), 'HTML exportado.')
+                        }
+                      >
+                        <Download size={14} />
+                        HTML
+                      </button>
+                      <button
+                        className="button small"
+                        disabled={busy || filters.dirty || data.isFetching}
+                        onClick={() =>
+                          void run(() => downloadReport(r.id, 'json'), 'JSON exportado.')
+                        }
+                      >
+                        <FileJson size={14} />
+                        JSON
+                      </button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {data.data.items.map((r) => (
-                  <tr key={r.id}>
-                    <td className="table-title">
-                      {campaigns.data?.items.find((c) => c.id === r.campaign_id)?.name ??
-                        r.campaign_id}
-                      <small>
-                        {r.synthetic
-                          ? 'Dados sintéticos'
-                          : 'Linux real · fontes identificadas no relatório'}
-                      </small>
-                    </td>
-                    <td>
-                      <Go to={`executions/${r.id}`}>{r.id.slice(0, 8)}</Go>
-                    </td>
-                    <td>{date(r.ended_at)}</td>
-                    <td>
-                      <div className="inline-actions">
-                        <button
-                          className="button small"
-                          disabled={busy || filters.dirty || data.isFetching}
-                          onClick={() =>
-                            void run(() => downloadReport(r.id, 'pdf'), 'PDF exportado.')
-                          }
-                        >
-                          <Download size={14} />
-                          PDF
-                        </button>
-                        <button
-                          className="button small"
-                          disabled={busy || filters.dirty || data.isFetching}
-                          onClick={() =>
-                            void run(() => downloadReport(r.id, 'html'), 'HTML exportado.')
-                          }
-                        >
-                          <Download size={14} />
-                          HTML
-                        </button>
-                        <button
-                          className="button small"
-                          disabled={busy || filters.dirty || data.isFetching}
-                          onClick={() =>
-                            void run(() => downloadReport(r.id, 'json'), 'JSON exportado.')
-                          }
-                        >
-                          <FileJson size={14} />
-                          JSON
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </TableScroll>
         ) : (
           <Empty title="Nenhum relatório disponível">
             Os relatórios ficam disponíveis após a conclusão de uma campanha.

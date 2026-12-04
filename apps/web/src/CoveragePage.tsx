@@ -12,6 +12,7 @@ import {
   Loading,
   PageHeading,
   Panel,
+  TableScroll,
   useAction,
   useData,
 } from './lib'
@@ -269,32 +270,30 @@ export function CoveragePage() {
                 </button>
               ))}
             </div>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Teste</th>
-                    <th>Anterior</th>
-                    <th>Atual</th>
-                    <th>Mudança</th>
+            <TableScroll label="Comparação por teste">
+              <thead>
+                <tr>
+                  <th scope="col">Teste</th>
+                  <th scope="col">Anterior</th>
+                  <th scope="col">Atual</th>
+                  <th scope="col">Mudança</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.tests.map((t) => (
+                  <tr key={t.test_id}>
+                    <td>{t.test_id}</td>
+                    <td>
+                      <Badge value={t.before} />
+                    </td>
+                    <td>
+                      <Badge value={t.after} />
+                    </td>
+                    <td>{t.changed ? 'Resultado alterado' : 'Sem alteração'}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {comparison.tests.map((t) => (
-                    <tr key={t.test_id}>
-                      <td>{t.test_id}</td>
-                      <td>
-                        <Badge value={t.before} />
-                      </td>
-                      <td>
-                        <Badge value={t.after} />
-                      </td>
-                      <td>{t.changed ? 'Resultado alterado' : 'Sem alteração'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </TableScroll>
             <p className="mono muted-text comparison-context">
               Execuções: {comparison.before_id} → {comparison.after_id}
             </p>

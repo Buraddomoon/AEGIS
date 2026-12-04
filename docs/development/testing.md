@@ -1,5 +1,20 @@
 # Testes e evidências
 
+## Idioma e acessibilidade — #39
+
+Use `npm --prefix apps/web test` para verificar formatos em pt-BR/en-US,
+conversão de instantes entre fusos, estados textuais e os componentes.
+Em `make e2e`, o Firefox verifica foco inicial, link de salto, abertura e
+fechamento de diálogos por teclado, estado na matriz, formulário de campanha,
+dados do gráfico, menu móvel e rolagem interna da tabela. Os testes também
+medem contraste dos controles e estados amostrados e verificam o layout a
+1440 e 390 px. A rolagem horizontal nas tabelas e na matriz fica contida
+em regiões com nome e foco próprios.
+
+A prova usa o Demo sintético com PostgreSQL e Redis descartáveis. A
+verificação de nomes e estados é automatizada no DOM. Uso com leitores
+de tela e ampliação do navegador exige avaliação adicional.
+
 ## Isolamento por workspace — #31
 
 Em PostgreSQL 17 e Redis descartáveis, execute as suítes em sequência.

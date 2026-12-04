@@ -59,6 +59,7 @@ export const ptBR = {
     previous: 'Anterior',
     next: 'Próxima',
     cancel: 'Cancelar',
+    actions: 'Ações',
   },
   lifecycle: {
     active: 'Ativa',
@@ -121,8 +122,8 @@ export const ptBR = {
     noTelemetry: 'Sem telemetria',
     inconclusive: 'Inconclusiva',
     matrixView: 'Visualização em matriz',
+    matrixRegion: 'Técnicas por tática',
     tableView: 'Visualização em tabela',
-    observed: 'Observada',
     noMatchingTechniques: 'Nenhuma técnica corresponde aos filtros',
     technique: 'Técnica',
     tactics: 'Táticas',
@@ -174,6 +175,13 @@ export const ptBR = {
     noMatchingSimulations: 'Nenhuma simulação encontrada',
     atomicExecutionLimit:
       'Metadados Atomic Red Team não concedem permissão de execução. Linux aceita somente o marcador benigno em runner previamente fixado e autorizado.',
+  },
+  trend: {
+    details: 'Consultar dados do gráfico',
+    title: 'Evolução das detecções por execução',
+    run: 'Execução',
+    detected: 'Detectados',
+    evaluated: 'Avaliados',
   },
   management: {
     reservedLab: 'Laboratório reservado:',
@@ -280,7 +288,8 @@ export const ptBR = {
     username: 'Usuário',
     role: 'Papel',
     userStatus: 'Situação',
-    actions: 'Ações',
+    noIntegrations: 'Nenhuma integração cadastrada',
+    noUsers: 'Nenhum usuário encontrado',
     disabled: 'Desativado',
     userCreated: 'Usuário criado.',
     initialPassword: 'Senha inicial',

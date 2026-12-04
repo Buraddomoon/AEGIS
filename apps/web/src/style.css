@@ -25,6 +25,7 @@
   --border: color-mix(in srgb, var(--steel) 72%, var(--graphite));
   --muted: color-mix(in srgb, var(--silver) 74%, var(--obsidian));
   --accent: var(--frost);
+  --control-border: color-mix(in srgb, var(--frost) 75%, var(--graphite));
   --accent-dim: color-mix(in srgb, var(--frost) 12%, var(--graphite));
   font-family: var(--font-sans);
   color: var(--silver);
@@ -71,7 +72,8 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+.search:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -148,7 +150,7 @@ input,
 select,
 textarea {
   background: var(--obsidian);
-  border: 1px solid var(--steel);
+  border: 1px solid var(--control-border);
   border-radius: 7px;
   color: var(--silver);
   padding: 11px 12px;
@@ -721,6 +723,7 @@ footer {
 }
 .chart-legend {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 18px;
   font-size: 11px;
@@ -756,6 +759,14 @@ footer {
 .chart {
   padding: 0 15px 14px;
   height: 250px;
+}
+.chart-data {
+  margin: 0 24px 18px;
+}
+.chart-data summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--silver);
 }
 .outcome-list {
   padding: 5px 22px 12px;
@@ -806,6 +817,11 @@ footer {
 .table-scroll {
   width: 100%;
   overflow-x: auto;
+}
+.table-scroll:focus-visible,
+.attack-matrix:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 table {
   border-collapse: collapse;
@@ -1039,7 +1055,7 @@ tbody tr:hover {
   align-items: center;
   gap: 8px;
   background: var(--graphite);
-  border: 1px solid var(--steel);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   padding: 0 12px;
   color: var(--muted);
@@ -1084,7 +1100,7 @@ tbody tr:hover {
   gap: 10px;
   overflow: auto;
   max-height: 760px;
-  padding-bottom: 15px;
+  scroll-padding-block-start: 80px;
   scrollbar-color: var(--steel) var(--graphite);
   border: 1px solid var(--steel);
   border-radius: 8px;
@@ -1138,6 +1154,10 @@ tbody tr:hover {
   font-size: 11px;
   color: var(--muted);
   margin-bottom: 5px;
+}
+.technique-cell > small {
+  margin-top: 4px;
+  color: var(--muted);
 }
 .technique-cell > span {
   font-size: 11px;
@@ -1607,6 +1627,7 @@ dd {
   align-items: center;
   justify-content: center;
   flex-direction: row;
+  flex-wrap: wrap;
   cursor: pointer;
   background: var(--graphite);
   border-radius: 6px;
@@ -2308,7 +2329,7 @@ td > small {
 /* Operational hues are reserved for states and evidence, not primary chrome. */
 .badge {
   --status: var(--muted);
-  color: var(--status);
+  color: color-mix(in srgb, var(--status) 78%, var(--silver));
   border-color: color-mix(in srgb, var(--status) 24%, var(--graphite));
   background: color-mix(in srgb, var(--status) 8%, var(--graphite));
 }
