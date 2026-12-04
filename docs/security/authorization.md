@@ -63,6 +63,53 @@ Mudança própria de senha/papel/situação ou revogação própria retorna ao l
 A manutenção não implica implantação, alteração de contas humanas do Demo ou
 autorização de operação Linux/Wazuh.
 
+## Autenticação em duas etapas — #38
+
+O primeiro mecanismo é senha e TOTP. O aplicativo autenticador gera códigos
+offline e dispensa um provedor de identidade. O servidor usa PyOTP para o
+[RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html) e Fernet do pacote
+[cryptography](https://cryptography.io/en/latest/fernet/) para cifrar a chave
+por conta. Códigos TOTP são suscetíveis a phishing em tempo real. Consulte
+os [requisitos para autenticadores do NIST](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/)
+para as propriedades de uso único e armazenamento de códigos de recuperação.
+
+Para habilitar a opção, configure origem HTTPS exata, cookies Secure e o
+segredo `MFA_ENCRYPTION_KEY` na API. Gere uma chave Fernet pelo mecanismo de
+segredos do destino e guarde uma cópia em custódia separada do banco. Aplique
+explicitamente a migração `9d38b286e5c1` e os grants de runtime antes de
+subir a API. A migração cria uma tabela vazia e preserva contas e sessões
+existentes. Cada conta ativa seu fator em **Minha conta**. Contas ainda
+sem fator mantêm acesso por senha. A chave precisa permanecer disponível
+enquanto houver contas cadastradas.
+
+- A configuração verifica a senha atual e entrega uma chave para digitação
+  manual no autenticador. O token de configuração é cifrado, vinculado à
+  sessão e expira em dez minutos. A ativação exige um código do autenticador.
+- O login só cria sessão após verificar ambos os fatores de uma conta
+  cadastrada. Cada código de seis dígitos dura 30 segundos, com tolerância
+  de um intervalo de relógio em cada direção. O lock de identidade e o último
+  intervalo aceito impedem reutilização, inclusive sob concorrência.
+  As tentativas usam os limites de login por IP e conta. A gestão do fator
+  tem limite próprio por conta, além do limite de manutenção de identidade.
+- A confirmação retorna dez códigos aleatórios de recuperação de 128 bits
+  uma única vez. O banco guarda hashes. Senha e um código de recuperação
+  válido permitem entrar e substituir o autenticador. Essa sessão revoga
+  as anteriores e permite iniciar a substituição durante dez minutos, após
+  revalidar a senha. Substituir o fator invalida todos os códigos antigos.
+- Trocar a própria senha ou desativar o fator exige senha atual e código
+  TOTP fresco. Também se exige esse código para substituir um autenticador
+  fora de uma sessão de recuperação. Reset administrativo de senha preserva
+  o fator e os limites de autorização. Ativar, substituir ou desativar o
+  fator invalida todas as sessões antigas.
+
+Se a conta perder todos os fatores e códigos, fica bloqueada. Falha do
+limitador ou perda da chave de cifra recusa o fluxo. O downgrade da migração
+é recusado enquanto houver fatores cadastrados. Uma restauração histórica
+pode trazer fatores ou códigos antigos de volta. Mantenha a API em quarentena
+até rever as contas e a chave de custódia e reconciliar a revogação com o
+responsável pelo destino. A ativação por conta e o ensaio privado não
+autorizam acesso externo nem fornecem resistência a phishing.
+
 ## Propriedade relacional — #125
 
 A revisão Alembic `1f64a7d88c20` atribui os registros preexistentes ao

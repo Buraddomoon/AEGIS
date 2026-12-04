@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import AnyHttpUrl, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -15,6 +16,7 @@ class Settings(BaseSettings):
     public_origin: str = "http://localhost:18780"
     secure_cookies: bool = False  # Loopback HTTP demo; HTTPS deployments must enable.
     session_hours: int = Field(default=8, ge=1, le=24)
+    mfa_encryption_key: SecretStr | None = Field(default=None, repr=False)
     worker_poll_seconds: float = 0.5
     demo_step_seconds: float = Field(default=0.15, ge=0, le=5)
     web_dist: Path = Path("apps/web/dist")
@@ -53,6 +55,13 @@ class Settings(BaseSettings):
             raise ValueError("PUBLIC_ORIGIN must be one exact HTTP(S) origin")
         if self.secure_cookies != (origin.scheme == "https"):
             raise ValueError("SECURE_COOKIES must be enabled for HTTPS and disabled for HTTP")
+        if self.mfa_encryption_key is not None:
+            if not self.secure_cookies:
+                raise ValueError("MFA requires an exact HTTPS origin and secure cookies")
+            try:
+                Fernet(self.mfa_encryption_key.get_secret_value())
+            except ValueError:
+                raise ValueError("Invalid MFA encryption key") from None
         return self
 
 

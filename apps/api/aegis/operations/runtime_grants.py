@@ -21,4 +21,5 @@ RUNTIME_PERMISSIONS = (
     "DO $$ BEGIN IF to_regclass('workspaces') IS NOT NULL THEN REVOKE INSERT, UPDATE, DELETE ON workspaces FROM aegis_app; REVOKE UPDATE ON workspace_memberships FROM aegis_app; GRANT UPDATE (role) ON workspace_memberships TO aegis_app; END IF; END $$",
     # Historical b7 recovery remains supported without Atomic tables.
     "DO $$ BEGIN IF to_regclass('atomic_documents') IS NOT NULL THEN REVOKE UPDATE, DELETE ON atomic_documents, atomic_entries, atomic_reviews FROM aegis_app; END IF; END $$",
+    "DO $$ BEGIN IF to_regclass('user_mfa') IS NOT NULL THEN REVOKE UPDATE ON user_mfa FROM aegis_app; GRANT UPDATE (encrypted_secret, last_timecode, recovery_hashes, recovery_session_hash, recovery_expires_at) ON user_mfa TO aegis_app; END IF; END $$",
 )

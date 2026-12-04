@@ -4,7 +4,8 @@ Ativos: senhas/sessões, aprovações, identidade do laboratório, integridade d
 
 | Ameaça | Controle implementado | Limite residual |
 |---|---|---|
-| Sequestro/força bruta de sessão | token opaco aleatório por hash, expiração, Argon2id, limites Redis e cookie HttpOnly/SameSite | Sem MFA; HTTP é somente loopback |
+| Sequestro/força bruta de sessão | Token opaco aleatório por hash, expiração, Argon2id, limites Redis e cookie HttpOnly/SameSite. Contas cadastradas em HTTPS exigem senha e TOTP ou código de recuperação de uso único | TOTP não resiste a phishing em tempo real. HTTP é somente loopback |
+| Reutilização de fator ou abuso da recuperação | Cifra autenticada da chave TOTP, códigos de recuperação por hash, consumo transacional, configuração presa à sessão e revogação de sessões e códigos antigos | Comprometimento da API ou de sua chave de cifra requer resposta do operador. Restore histórico exige revisão de revogação antes de liberar acesso |
 | CSRF/escalada de privilégio | header login não simples, origem exata, CSRF vinculado à sessão, RBAC backend | Workspace único, sem tenant/ABAC |
 | Host e encaminhamento forjados | O perfil TLS em loopback exige SNI e autoridade fixos, remove cabeçalhos de encaminhamento e desabilita sua interpretação no Uvicorn. Cookies Secure e HSTS no host TLS | A API vê o proxy como um único cliente para o limite por IP. A fronteira do destino externo ainda exige revisão |
 | Execução arbitrária | API não aceita comandos; padrão Demo, Linux opt-in admite somente programa fixo revisado | Não é sandbox para código arbitrário; novos testes exigem revisão/escopo |

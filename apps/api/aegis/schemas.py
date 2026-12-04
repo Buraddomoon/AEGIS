@@ -15,6 +15,10 @@ class Login(Input):
     password: str = Field(min_length=1, max_length=128)
 
 
+class LoginAttempt(Login):
+    factor: str | None = Field(default=None, min_length=1, max_length=32, repr=False)
+
+
 class UserCreate(Login):
     password: str = Field(min_length=12, max_length=128)
     role: Literal["administrator", "operator", "viewer"]
@@ -34,6 +38,23 @@ class PasswordReset(Input):
 
 class PasswordChange(PasswordReset):
     current_password: str = Field(min_length=1, max_length=128)
+    mfa_code: str | None = Field(default=None, pattern=r"^[0-9]{6}$", repr=False)
+
+
+class MfaSetup(Input):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+    current_password: str = Field(min_length=1, max_length=128, repr=False)
+    code: str | None = Field(default=None, pattern=r"^[0-9]{6}$", repr=False)
+
+
+class MfaConfirm(Input):
+    setup_token: str = Field(min_length=1, max_length=1024, repr=False)
+    code: str = Field(pattern=r"^[0-9]{6}$", repr=False)
+
+
+class MfaRemove(MfaSetup):
+    code: str = Field(pattern=r"^[0-9]{6}$", repr=False)
+    confirm: Literal[True]
 
 
 class UserRead(BaseModel):

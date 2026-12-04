@@ -3,6 +3,7 @@ import { api, date, Failure, Loading, Modal, Panel, Submit, useAction, useData }
 import type { User } from './types'
 
 type Sessions = { total: number; items: { expires_at: string; current: boolean }[] }
+type MfaStatus = { available: boolean; enabled: boolean; recovery_setup: boolean }
 
 export function endSession(message: string) {
   window.dispatchEvent(new CustomEvent('aegis-session-ended', { detail: message }))
@@ -10,6 +11,7 @@ export function endSession(message: string) {
 
 export function AccountSettings({ user }: { user: User }) {
   const [changing, setChanging] = useState(false)
+  const mfa = useData<MfaStatus>('/auth/mfa')
   return (
     <Panel title="Minha conta" subtitle={`${user.username} · Senha e sessões pessoais.`}>
       <div className="account-controls">
@@ -17,16 +19,36 @@ export function AccountSettings({ user }: { user: User }) {
           Trocar minha senha
         </button>
         <SessionsControl user={user} self />
+        {mfa.isLoading ? (
+          <Loading />
+        ) : mfa.error ? (
+          <Failure error={mfa.error} />
+        ) : mfa.data?.available ? (
+          <MfaSettings status={mfa.data} />
+        ) : mfa.data?.enabled ? (
+          <p role="status">Autenticação em duas etapas indisponível nesta instalação.</p>
+        ) : null}
       </div>
-      {changing && <PasswordForm onClose={() => setChanging(false)} />}
+      {changing && (
+        <PasswordForm mfaEnabled={mfa.data?.enabled} onClose={() => setChanging(false)} />
+      )}
     </Panel>
   )
 }
 
-function PasswordForm({ target, onClose }: { target?: User; onClose: () => void }) {
+function PasswordForm({
+  target,
+  mfaEnabled,
+  onClose,
+}: {
+  target?: User
+  mfaEnabled?: boolean
+  onClose: () => void
+}) {
   const [current, setCurrent] = useState(''),
     [password, setPassword] = useState(''),
     [confirmation, setConfirmation] = useState(''),
+    [code, setCode] = useState(''),
     { busy, run } = useAction()
   const own = !target
   return (
@@ -46,7 +68,12 @@ function PasswordForm({ target, onClose }: { target?: User; onClose: () => void 
                 method: 'POST',
                 body: JSON.stringify(
                   own
-                    ? { current_password: current, new_password: password, confirm: true }
+                    ? {
+                        current_password: current,
+                        new_password: password,
+                        confirm: true,
+                        ...(mfaEnabled ? { mfa_code: code } : {}),
+                      }
                     : { new_password: password, confirm: true },
                 ),
               })
@@ -56,6 +83,7 @@ function PasswordForm({ target, onClose }: { target?: User; onClose: () => void 
               setCurrent('')
               setPassword('')
               setConfirmation('')
+              setCode('')
             }
           }, 'Senha redefinida; as sessões da conta foram encerradas.')
         }}
@@ -74,6 +102,7 @@ function PasswordForm({ target, onClose }: { target?: User; onClose: () => void 
               />
             </label>
           )}
+          {own && mfaEnabled && <AuthenticatorCode code={code} setCode={setCode} />}
           <label>
             Nova senha
             <input
@@ -106,6 +135,158 @@ function PasswordForm({ target, onClose }: { target?: User; onClose: () => void 
         </fieldset>
       </form>
     </Modal>
+  )
+}
+
+function AuthenticatorCode({ code, setCode }: { code: string; setCode: (value: string) => void }) {
+  return (
+    <label>
+      Código atual do aplicativo autenticador
+      <input
+        autoComplete="one-time-code"
+        inputMode="numeric"
+        pattern="[0-9]{6}"
+        maxLength={6}
+        required
+        value={code}
+        onChange={(event) => setCode(event.target.value)}
+      />
+    </label>
+  )
+}
+
+function MfaSettings({ status }: { status: MfaStatus }) {
+  const [action, setAction] = useState<'setup' | 'remove' | null>(null)
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [setup, setSetup] = useState<{ setup_token: string; secret: string } | null>(null)
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
+  const { busy, run } = useAction()
+
+  function close() {
+    setAction(null)
+    setPassword('')
+    setCode('')
+    setSetup(null)
+    setRecoveryCodes([])
+  }
+
+  return (
+    <div className="session-controls">
+      <h3>Autenticação em duas etapas</h3>
+      <p>{status.enabled ? 'Ativa' : 'Inativa'}</p>
+      {status.recovery_setup && (
+        <p role="status">
+          Cadastre um novo autenticador enquanto esta sessão de recuperação está vigente.
+        </p>
+      )}
+      <button className="button" onClick={() => setAction('setup')}>
+        {status.enabled ? 'Substituir autenticador' : 'Ativar autenticação em duas etapas'}
+      </button>
+      {status.enabled && (
+        <button className="button" onClick={() => setAction('remove')}>
+          Desativar autenticação em duas etapas
+        </button>
+      )}
+      {action && (
+        <Modal
+          title={
+            action === 'remove'
+              ? 'Desativar autenticação em duas etapas'
+              : 'Configurar autenticador'
+          }
+          onClose={() => {
+            if (!busy) close()
+          }}
+        >
+          {recoveryCodes.length > 0 ? (
+            <>
+              <p>Guarde estes códigos em local seguro. Cada código só pode ser usado uma vez.</p>
+              <ul aria-label="Códigos de recuperação">
+                {recoveryCodes.map((item) => (
+                  <li key={item}>
+                    <code>{item}</code>
+                  </li>
+                ))}
+              </ul>
+              <button className="button primary" onClick={close}>
+                Concluir
+              </button>
+            </>
+          ) : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault()
+                void run(async () => {
+                  try {
+                    if (setup) {
+                      const result = await api<{ recovery_codes: string[] }>('/auth/mfa/confirm', {
+                        method: 'POST',
+                        body: JSON.stringify({ setup_token: setup.setup_token, code }),
+                      })
+                      setSetup(null)
+                      setRecoveryCodes(result.recovery_codes)
+                    } else if (action === 'remove') {
+                      await api('/auth/mfa/remove', {
+                        method: 'POST',
+                        body: JSON.stringify({ current_password: password, code, confirm: true }),
+                      })
+                      close()
+                      endSession('Autenticador removido. Entre novamente.')
+                    } else {
+                      setSetup(
+                        await api('/auth/mfa/setup', {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            current_password: password,
+                            ...(code ? { code } : {}),
+                          }),
+                        }),
+                      )
+                    }
+                  } finally {
+                    setPassword('')
+                    setCode('')
+                  }
+                })
+              }}
+            >
+              <fieldset disabled={busy}>
+                {setup ? (
+                  <>
+                    <p>
+                      Adicione uma conta baseada em tempo no aplicativo e copie esta chave. Digite o
+                      código gerado para confirmar.
+                    </p>
+                    <p>
+                      <code aria-label="Chave do autenticador">{setup.secret}</code>
+                    </p>
+                  </>
+                ) : (
+                  <label>
+                    Senha atual
+                    <input
+                      type="password"
+                      autoComplete="current-password"
+                      maxLength={128}
+                      required
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                  </label>
+                )}
+                {(setup || action === 'remove' || (status.enabled && !status.recovery_setup)) && (
+                  <AuthenticatorCode code={code} setCode={setCode} />
+                )}
+                <Submit busy={busy}>
+                  {setup || action === 'remove' ? 'Confirmar' : 'Continuar'}
+                </Submit>
+              </fieldset>
+            </form>
+          )}
+        </Modal>
+      )}
+    </div>
   )
 }
 
