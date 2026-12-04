@@ -1,12 +1,9 @@
 """Offline contract for advisory investigation drafts (aegis-assistance/1)."""
 
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-
-from aegis.domain.contracts import Event
-from aegis.domain.validation import digest
 
 PROFILE = "aegis-assistance/1"
 MAX_EVIDENCE = 20
@@ -18,11 +15,21 @@ class SourceSelection(BaseModel):
 
     citations: list[int] = Field(max_length=MAX_EVIDENCE)
     hypotheses: list[str] = Field(max_length=5)
+    sigma: str | None = None
+
+
+@dataclass(frozen=True)
+class EvidenceReference:
+    event_id: str
+    evidence_hash: str
+    kind: str
+    synthetic: bool
 
 
 @dataclass(frozen=True)
 class Fact:
     citation: int
+    event_id: str
     evidence_hash: str
     kind: str
 
@@ -31,6 +38,7 @@ class Fact:
 class InvestigationDraft:
     facts: tuple[Fact, ...]
     hypotheses: tuple[str, ...]
+    sigma: str | None
     synthetic: bool = True
     profile: str = PROFILE
 
@@ -40,7 +48,7 @@ class AssistanceUnavailable(ValueError):
 
 
 def draft_investigation(
-    events: tuple[Event, ...],
+    events: tuple[EvidenceReference, ...],
     provider: Callable[[tuple[str, ...]], bytes] | None = None,
 ) -> InvestigationDraft:
     """Use only preselected synthetic evidence, within the caller's authorized scope."""
@@ -77,8 +85,11 @@ def draft_investigation(
 
     return InvestigationDraft(
         facts=tuple(
-            Fact(citation, digest(asdict(events[citation])), kinds[citation])
+            Fact(
+                citation, events[citation].event_id, events[citation].evidence_hash, kinds[citation]
+            )
             for citation in citations
         ),
         hypotheses=hypotheses,
+        sigma=selection.sigma,
     )

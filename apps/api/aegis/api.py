@@ -36,9 +36,16 @@ from aegis.catalog import store as catalog
 from aegis.catalog.api import router as catalog_router
 from aegis.config import settings
 from aegis.db import get_db
+from aegis.domain.assistance import AssistanceUnavailable
 from aegis.domain.recommendations import analyze_recommendations
 from aegis.domain.validation import digest
-from aegis.integrations import sigma_conversion, sigma_mapping, sigma_readiness, sigma_validation
+from aegis.integrations import (
+    investigation_assistance,
+    sigma_conversion,
+    sigma_mapping,
+    sigma_readiness,
+    sigma_validation,
+)
 from aegis.integrations.sigma_analysis import analyze as analyze_sigma
 from aegis.integrations.sigma_index import IndexMismatch
 from aegis.integrations.yaml_import import parse_sigma
@@ -781,7 +788,30 @@ def executions(
 def execution_detail(run_id: str, user: Viewer, db: DB) -> dict:
     with analytics.read_snapshot(db) as snapshot:
         detail = jsonable_encoder(queries.execution_detail(snapshot, run_id))
-        return {**detail, "recommendation_analysis": analyze_recommendations(detail)}
+        return {
+            **detail,
+            "recommendation_analysis": analyze_recommendations(detail),
+            "assistance_available": (
+                settings().investigation_assistance_demo
+                and detail["synthetic"]
+                and detail["state"] == "COMPLETED"
+            ),
+        }
+
+
+@router.post("/executions/{run_id}/assistance", tags=["Executions"])
+def investigation_draft(run_id: str, user: Operator, db: DB, response: Response) -> dict:
+    if not settings().investigation_assistance_demo:
+        raise HTTPException(404, "Assistência desativada.")
+    rate_limit("investigation-assistance:" + user.id, 10, 60)
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        with analytics.read_snapshot(db) as snapshot:
+            return investigation_assistance.preview(
+                snapshot, run_id, investigation_assistance.demo_provider
+            )
+    except AssistanceUnavailable as exc:
+        raise HTTPException(422, str(exc)) from None
 
 
 @router.get("/reports/{run_id}/recommendations", tags=["Reports"])

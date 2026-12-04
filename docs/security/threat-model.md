@@ -26,6 +26,7 @@ A API do GitHub informou visibilidade pública, divergente da política local de
 repositório privado; nenhuma mudança de visibilidade foi feita. A revisão não
 atesta privacidade, ausência de segredos em todo o histórico ou prontidão enterprise.
 
-A assistência opcional tem [contrato offline](investigation-assistance.md)
-para minimização, dados não confiáveis, citações e falhas. A operação com
-provedor real permanece condicionada a escolha e autorização humanas.
+A [assistência opcional](investigation-assistance.md) usa um provedor local
+opt-in para execuções sintéticas concluídas. A prévia trata o retorno como
+dado não confiável e a gravação Sigma exige revisão e confirmação humanas.
+A integração externa depende de escolha e autorização específicas.

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CoverageFilters, useCoverageFilters } from './CoverageFilters'
+import { InvestigationAssistance } from './InvestigationAssistance'
 import { Recommendations } from './Recommendations'
 import {
   ArrowLeft,
@@ -658,6 +659,9 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
           ))}
         </div>
       </Panel>
+      {r.assistance_available && user.role !== 'viewer' && (
+        <InvestigationAssistance key={r.id} run={r} onEvent={setEvent} />
+      )}
       <Recommendations
         run={r}
         onEvent={setEvent}

@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     linux_scheduling_enabled: bool = False
     defensive_profiles: Path | None = None
     wazuh_collection_config: Path | None = None
+    investigation_assistance_demo: bool = False
     sigma_validation_scope: Path | None = None
     operating_mode: Literal["normal", "recovery"] = "normal"
     recovery_access_token: SecretStr | None = Field(default=None, repr=False)

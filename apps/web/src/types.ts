@@ -191,6 +191,7 @@ export interface Execution {
   evidence: { id: string; event_id: string; reason: string }[]
 }
 export interface RunDetail extends Run {
+  assistance_available?: boolean
   recommendation_analysis?: import('./Recommendations').RecommendationAnalysis
   campaign_name: string
   objective: string
