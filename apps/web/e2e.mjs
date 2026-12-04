@@ -235,6 +235,11 @@ try {
   await text('Visão geral')
   await desktopNavigation(page)
   await assertViewport(page, 'Visão geral a 1440px')
+  // Firefox can leave the document unfocused after a native download.
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+  await mobileNavigation(page)
+  await screenshot('accessibility-mobile-table', true)
+  await page.setViewport({ width: 1440, height: 1100, deviceScaleFactor: 1 })
   // Atomic uses official source bytes only as inert data in this disposable schema.
   const atomicFixture = JSON.parse(await readFile('../../fixtures/atomic/T1059.004.json', 'utf8'))
   const atomicBefore = await page.evaluate(async () => ({
@@ -397,6 +402,14 @@ try {
   const firstId = await page.evaluate(() => location.hash.split('/')[1])
   await approveAndRun()
   await screenshot('execution')
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+  await navigate('overview')
+  await text('4 testes concluídos')
+  await verifyChartData(page, 1)
+  await screenshot('accessibility-chart-data')
+  await page.setViewport({ width: 1440, height: 1100, deviceScaleFactor: 1 })
+  await navigate(`executions/${firstId}`)
+  await text('Execução e cleanup demonstrativos concluídos.')
   const evidence = await page.$('.evidence-button')
   await evidence.click()
   await page.waitForSelector('dialog[open] pre')
@@ -846,13 +859,7 @@ level: informational
     'Later rule changes must not regenerate frozen automatic snapshots',
   )
   await text('20 testes concluídos')
-  await focusIs(page, 'main')
-  await mobileNavigation(page)
-  await screenshot('accessibility-mobile-table', true)
-  await navigate('overview')
-  await text('20 testes concluídos')
-  await verifyChartData(page)
-  await screenshot('accessibility-chart-data')
+  await assertViewport(page, 'Visão geral a 390px após as execuções')
   await screenshot('mobile')
   assert.deepEqual(errors, [], 'Browser errors')
   console.log(

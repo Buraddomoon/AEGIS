@@ -8,7 +8,18 @@ export async function focusIs(page, selector) {
       selector,
     )
   } catch (cause) {
-    throw new Error(`Expected keyboard focus on ${selector}`, { cause })
+    const focus = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      class: document.activeElement?.className,
+      drawerOpen: document.querySelector('.sidebar')?.classList.contains('mobile-open'),
+      documentFocused: document.hasFocus(),
+    }))
+    throw new Error(
+      `Expected keyboard focus on ${selector}. Actual state: ${JSON.stringify(focus)}`,
+      {
+        cause,
+      },
+    )
   }
 }
 
@@ -95,7 +106,11 @@ export async function mobileNavigation(page) {
   const menu = 'button.mobile-menu[aria-label="Abrir menu"]'
   const sidebar = '.sidebar[aria-modal="true"]'
   await assertViewport(page, 'Visão geral a 390px')
-  await tabTo(page, menu, true)
+  await page.bringToFront()
+  await page.waitForFunction(() => document.hasFocus())
+  await tabTo(page, '.skip-link', true)
+  await page.keyboard.press('Tab')
+  await focusIs(page, menu)
   await page.keyboard.press('Enter')
   await focusIs(page, `${sidebar} .sidebar-close`)
   assert(await page.$eval('.main-shell', (el) => el.inert))
@@ -124,15 +139,16 @@ export async function mobileNavigation(page) {
   await assertViewport(page, 'Tabela ATT&CK a 390px')
 }
 
-export async function verifyChartData(page) {
+export async function verifyChartData(page, expectedRuns) {
   await page.waitForSelector('.chart-data summary')
   assert.equal(await page.$eval('.chart', (el) => el.getAttribute('aria-hidden')), 'true')
   assert.equal(await page.$('.chart [tabindex="0"]'), null)
   await activate(page, '.chart-data summary')
+  await page.waitForSelector('.chart-data[open]')
   const rows = await page.$$eval('.chart-data tbody tr', (nodes) =>
     nodes.map((row) => Array.from(row.cells, (cell) => Number(cell.textContent))),
   )
-  assert.equal(rows.length, 5)
+  assert.equal(rows.length, expectedRuns)
   assert(rows.every(([run, detected, evaluated]) => run > 0 && evaluated >= detected))
   await assertViewport(page, 'Tabela de evolução a 390px')
 }
