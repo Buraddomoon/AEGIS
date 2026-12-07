@@ -181,3 +181,17 @@ revalida a sessão e a associação antes de exibir dados. A tela de Configuraç
 permite a administradores do workspace adicionar, editar ou remover membros
 com confirmação. Uma conta sem associação vê o estado de acesso no lugar dos
 dados privados.
+
+## Regressão sintética por CI/CD — #33
+
+A integração fica desativada até o host configurar uma política para um único
+repositório, referência, commit, campanha e execução Demo. Um operador ou
+administrador ativo do workspace solicita a execução, e um administrador aprova
+o hash do escopo pelo fluxo existente. O pedido assinado do pipeline pode
+consumir essa aprovação uma vez, dentro da validade e do orçamento da execução.
+O worker revalida a autorização ao reclamar a fila. Um operador mantém o
+cancelamento pelo fluxo normal de execuções.
+
+A credencial HMAC autentica somente pedidos `dispatch` e `status` da política.
+O Check Run usa uma credencial de instalação GitHub App independente e uma
+aprovação explícita do plano de publicação. Consulte o [contrato e a operação](../operations/github-ci-regression.md).
