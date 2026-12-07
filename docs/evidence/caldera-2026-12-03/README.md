@@ -54,8 +54,37 @@ origem dos vereditos.
 | --- | --- |
 | `gh api repos/apache/caldera/releases/latest`, consulta do commit da tag, licença e árvore Git | Versão, commit, licença e presença do pacote v2 conferidos. |
 | `PYTHONPATH=apps/api <venv>/bin/python -m pytest tests/test_domain.py -q` | 17 aprovados, com um aviso de depreciação de Starlette/HTTPX. Exercitam o domínio existente com fixtures Demo em memória. |
-| Contrato com fixtures oficiais do provedor | Pendente na [#133](https://github.com/Buraddomoon/AEGIS/issues/133). A inspeção da árvore e os testes Demo cobrem somente a revisão documental e o domínio AEGIS. |
-| Adaptador e ensaio externo | [#134](https://github.com/Buraddomoon/AEGIS/issues/134) bloqueada. O adaptador solicitado automatizaria operações de uma plataforma de emulação adversária. Infraestrutura externa e autorização específica para ensaio também não estão comprovadas na entrega. Ensaio e implantação seguem pendentes. |
+| Contrato offline de saúde | Fixture oficial fixada no repositório e três novos casos de teste de veredito na [#133](https://github.com/Buraddomoon/AEGIS/issues/133). A verificação cobre o corpo da resposta de saúde e a correlação do AEGIS com dados sintéticos. |
+| Adaptador e ensaio externo | A [#134](https://github.com/Buraddomoon/AEGIS/issues/134) permanece aberta. O adaptador solicitado automatizaria operações de emulação adversária. O contrato operacional, a validação HTTP autenticada, o ensaio externo e a implantação seguem pendentes. |
+
+## Verificação offline da fixture de saúde
+
+O [teste versionado](../../../tests/test_caldera_health_fixture.py) reproduz o
+corpo de `expected_caldera_info` e resolve `app.get_version()` para `5.3.0`.
+Os quatro blobs Git da revisão fixada foram conferidos, assim como os valores
+da fixture e os campos do handler e do esquema de resposta.
+[Fixture oficial](https://github.com/apache/caldera/blob/b24f6e7a99cab19cbf417009bda9b9c6c81abc31/tests/api/v2/handlers/test_health_api.py),
+[versão](https://github.com/apache/caldera/blob/b24f6e7a99cab19cbf417009bda9b9c6c81abc31/app/version.py),
+[handler](https://github.com/apache/caldera/blob/b24f6e7a99cab19cbf417009bda9b9c6c81abc31/app/api/v2/handlers/health_api.py),
+[esquema](https://github.com/apache/caldera/blob/b24f6e7a99cab19cbf417009bda9b9c6c81abc31/app/api/v2/schemas/caldera_info_schemas.py).
+
+O teste atribui ao registro sintético de saúde os mesmos identificadores, regra
+e horário do contexto. Isso exercita a classificação pelo tipo de evento
+mesmo quando os demais campos de correlação coincidem.
+
+| Execução confirmada | Coleta defensiva | Veredito esperado |
+| --- | --- | --- |
+| Ausente | Indisponível | `EXECUTION_FAILED` |
+| Presente | Indisponível | `INCONCLUSIVE` |
+| Presente | Completa e vazia | `NO_TELEMETRY` |
+
+Os três casos verificam que o veredito retorna zero evidências.
+O comando abaixo passou com 20 testes, incluindo os 17 já existentes, e um
+aviso de depreciação de Starlette/HTTPX. A execução usa fixtures em memória.
+
+```bash
+PYTHONPATH=apps/api .venv/bin/python -m pytest -q tests/test_domain.py tests/test_caldera_health_fixture.py
+```
 
 O aceite conjunto da [#34](https://github.com/Buraddomoon/AEGIS/issues/34)
 permanece pendente.
