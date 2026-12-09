@@ -62,7 +62,8 @@ validada em schema descartável e no Demo local, sem nova simulação Linux/Wazu
 Pendente: semântica completa e correspondência à telemetria, backend/pipeline Sigma oficialmente compatíveis,
 implantação validada de regras e análise de cobertura entre ambientes distintos.
 ATT&CK ICS tem fonte e projeção oficiais próprias na versão 20.1, preparadas
-offline na [#40](https://github.com/Buraddomoon/AEGIS/issues/40). Atualizações
+offline na [#40](https://github.com/Buraddomoon/AEGIS/issues/40). A matriz e os
+indicadores têm filtros e denominadores próprios. Atualizações
 futuras dependem de revisão de fonte, licença e perfil. A fonte Enterprise 20.0
 continua identificada pela versão que foi efetivamente revisada.
 

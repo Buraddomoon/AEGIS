@@ -3285,3 +3285,30 @@ td {
   margin-top: 8px;
   flex-wrap: wrap;
 }
+
+.attack-domain {
+  display: inline-flex;
+  margin-bottom: 16px;
+}
+
+.ics-filters {
+  flex-wrap: wrap;
+}
+
+.ics-filters input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ics-filters select {
+  max-width: 100%;
+}
+
+.ics-snapshot {
+  margin-bottom: 16px;
+}
+
+.ics-snapshot pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

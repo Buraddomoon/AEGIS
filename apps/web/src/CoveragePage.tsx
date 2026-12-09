@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Download, ShieldCheck } from 'lucide-react'
 import { CoverageFilters, runOptions, useCoverageFilters } from './CoverageFilters'
 import { ScopeChanges } from './ScopeChanges'
+import { AttackDomainView } from './AttackDomainView'
 import {
   api,
   Badge,
@@ -20,6 +21,14 @@ import type { Comparison, Coverage } from './types'
 import { EnvironmentComparison } from './EnvironmentComparison'
 
 export function CoveragePage() {
+  return (
+    <AttackDomainView>
+      <EnterpriseCoverage />
+    </AttackDomainView>
+  )
+}
+
+function EnterpriseCoverage() {
   const filters = useCoverageFilters(),
     data = useData<Coverage>(`/coverage?${filters.query}`, 5000),
     runs = useQuery({

@@ -193,7 +193,7 @@ A segunda matriz usa o domínio `ics-attack` e o perfil de taxonomia
 `aegis-ics-catalog/1`. A fonte é o [bundle ICS STIX 2.1 da versão 20.1](https://raw.githubusercontent.com/mitre-attack/attack-stix-data/f59b03ecf828579d5f9e93683ce25b7e2e5fd9d7/ics-attack/ics-attack-20.1.json),
 fixado no commit `f59b03ecf828579d5f9e93683ce25b7e2e5fd9d7`.
 A [licença MITRE da mesma revisão](https://raw.githubusercontent.com/mitre-attack/attack-stix-data/f59b03ecf828579d5f9e93683ce25b7e2e5fd9d7/LICENSE.txt)
-é idêntica à [licença distribuída](../../fixtures/attack/LICENSE.txt).
+é preservada na [cópia distribuída para ICS](../../fixtures/attack/ics-20.1.LICENSE.txt).
 O SHA256 do bundle é `3f6448369f9135ade84ff6437479441530d0b262f910dca991879a7146b524ff`.
 O SHA256 da licença é `738144f7fb054722a4ef9d3367c51710341dc12fc574c6ac3a41daaaecd8bf5e`.
 
@@ -230,7 +230,30 @@ PY
 ```
 
 A identidade é `ee5737121054c77b5b2f31f7e1fead6886ae937405fd63f21090c80612dae8a8`.
-Para atualizar ICS, revise fonte, licença e perfil, acrescente hashes e um novo
-snapshot ao registro de releases e publique pelo fluxo de código revisado.
+Para atualizar ICS, revise fonte, licença e perfil, acrescente a licença e um novo
+snapshot com hashes próprios ao registro de releases e publique pelo fluxo de código revisado.
 Releases anteriores continuam identificáveis. A CLI administrativa e o banco
 do catálogo Enterprise operam sobre a sua própria fonte e projeção.
+
+Na **Matriz ATT&CK** e em **Cobertura de detecção**, selecione **ICS** e uma
+release. ID/nome, tática, plataforma e ciclo de vida delimitam a consulta.
+Uma técnica em duas táticas ocupa duas células, mas conta uma vez no
+denominador. Referências revogadas ou descontinuadas aparecem no catálogo
+e ficam fora da contagem de técnicas ativas.
+
+A API autenticada lista as releases em `GET /api/v1/catalog/attack/ics/releases`.
+A consulta `GET /api/v1/catalog/attack/ics/coverage` exige
+`domain=ics-attack` e o `release_id` exato. O snapshot registra escopo,
+release, proveniência, filtros, linhas e contadores. Os hashes do escopo
+e do snapshot não incluem instante de consulta. O recorte tem zero
+técnicas avaliadas, zero testes válidos e taxa ausente (`null`).
+Cada referência ativa tem estado `NOT_TESTED`. Técnicas retiradas têm
+estado de cobertura não aplicável. O perfil ICS oferece consulta de
+referências; campanhas, aprovações e relatórios de execução continuam
+no fluxo de cobertura Enterprise, inclusive o legado sem versão registrada.
+
+O snapshot ICS é distribuído com a aplicação e carregado sob demanda.
+A publicação de código torna a release disponível para consulta após
+implantação. Uma release inexistente retorna 404 e uma projeção ou
+licença ausente/divergente retorna 409. O fluxo é somente leitura e
+dispensa migração, worker e rede para ler os dados.

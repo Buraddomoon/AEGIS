@@ -13,6 +13,7 @@ import {
 import { AtomicCatalog } from './AtomicCatalog'
 import { AttackCatalogStatus, lifecycleLabels, loadTechniques } from './AttackCatalog'
 import { AttackReview } from './AttackReview'
+import { AttackDomainView } from './AttackDomainView'
 import {
   Badge,
   date,
@@ -49,6 +50,14 @@ const tactics: Readonly<Partial<Record<string, string>>> = Object.assign(Object.
   impact: catalog.tacticImpact,
 })
 export function Catalog({ canReview = false }: { canReview?: boolean }) {
+  return (
+    <AttackDomainView matrix>
+      <EnterpriseCatalog canReview={canReview} />
+    </AttackDomainView>
+  )
+}
+
+function EnterpriseCatalog({ canReview }: { canReview: boolean }) {
   const [mode, setMode] = useState('demo'),
     [lifecycle, setLifecycle] = useState('active'),
     data = useQuery({

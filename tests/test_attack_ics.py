@@ -38,7 +38,9 @@ def test_wrong_release_projection_fails_closed(tmp_path, field):
     data = json.loads((DIRECTORY / "ics-20.1.json").read_bytes())
     data[field] = [] if field == "tactics" else "enterprise-attack"
     (tmp_path / "ics-20.1.json").write_text(json.dumps(data), encoding="utf-8")
-    (tmp_path / "LICENSE.txt").write_bytes((DIRECTORY / "LICENSE.txt").read_bytes())
+    (tmp_path / "ics-20.1.LICENSE.txt").write_bytes(
+        (DIRECTORY / "ics-20.1.LICENSE.txt").read_bytes()
+    )
     with pytest.raises(ValueError):
         ics.published(tmp_path, RELEASE)
 
@@ -52,7 +54,7 @@ def test_well_formed_tampering_changes_release_or_license(tmp_path, changed):
     else:
         license_raw += b"\n"
     (tmp_path / "ics-20.1.json").write_text(json.dumps(data), encoding="utf-8")
-    (tmp_path / "LICENSE.txt").write_bytes(license_raw)
+    (tmp_path / "ics-20.1.LICENSE.txt").write_bytes(license_raw)
     with pytest.raises(ValueError, match="integrity mismatch"):
         ics.published(tmp_path, RELEASE)
 

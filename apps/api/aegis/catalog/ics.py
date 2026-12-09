@@ -232,7 +232,7 @@ def published(directory: Path, release_id: str) -> Document:
         document = Document.model_validate(
             parse_json(stream.read(MAX_NORMALIZED + 1), MAX_NORMALIZED)
         )
-    with (directory / "LICENSE.txt").open("rb") as stream:
+    with (directory / f"ics-{version}.LICENSE.txt").open("rb") as stream:
         license_sha256 = sha256(stream.read(MAX_LICENSE + 1)).hexdigest()
     if (
         document.version != version

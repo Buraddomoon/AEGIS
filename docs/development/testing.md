@@ -1,5 +1,28 @@
 # Testes e evidências
 
+## Catálogo e cobertura ATT&CK para ICS — #40
+
+Com PostgreSQL e Redis descartáveis selecionados por `DATABASE_URL` e
+`REDIS_URL`, execute em sequência:
+
+```sh
+.venv/bin/pytest -q tests/test_attack_ics.py tests/test_attack_api.py tests/test_attack_document.py tests/test_attack_context.py
+npm --prefix apps/web test
+make lint
+make build
+.venv/bin/python scripts/attack_ics_e2e.py
+```
+
+A [reprodução da projeção](../integrations/mitre-attack.md#attck-for-ics--40)
+usa o bundle oficial e a licença fixados. O teste no Firefox autentica uma
+conta descartável e consulta a aplicação em loopback na porta 19442.
+Verifica a troca Enterprise/ICS, release, filtros e denominadores a
+1440 e 390 px. O roteiro compara os dados das tabelas de catálogo,
+campanhas, aprovações, resultados e relatórios antes e depois. Usa um
+schema próprio, encerrado ao final, e salva capturas em
+`.local/issue-40/`. O navegador usa o fluxo de leitura e o roteiro
+dispensa worker e novas simulações.
+
 ## Idioma e acessibilidade — #39
 
 Use `npm --prefix apps/web test` para verificar formatos em pt-BR/en-US,
