@@ -1,0 +1,1883 @@
+{
+  "domain": "ics-attack",
+  "profile": "aegis-ics-catalog/1",
+  "version": "20.1",
+  "source_commit": "f59b03ecf828579d5f9e93683ce25b7e2e5fd9d7",
+  "source_sha256": "3f6448369f9135ade84ff6437479441530d0b262f910dca991879a7146b524ff",
+  "license_sha256": "738144f7fb054722a4ef9d3367c51710341dc12fc574c6ac3a41daaaecd8bf5e",
+  "collection_modified": "2026-11-05T05:00:37.128Z",
+  "tactics": [
+    {
+      "id": "TA0108",
+      "slug": "initial-access",
+      "name": "Initial Access"
+    },
+    {
+      "id": "TA0104",
+      "slug": "execution",
+      "name": "Execution"
+    },
+    {
+      "id": "TA0110",
+      "slug": "persistence",
+      "name": "Persistence"
+    },
+    {
+      "id": "TA0111",
+      "slug": "privilege-escalation",
+      "name": "Privilege Escalation"
+    },
+    {
+      "id": "TA0103",
+      "slug": "evasion",
+      "name": "Evasion"
+    },
+    {
+      "id": "TA0102",
+      "slug": "discovery",
+      "name": "Discovery"
+    },
+    {
+      "id": "TA0109",
+      "slug": "lateral-movement",
+      "name": "Lateral Movement"
+    },
+    {
+      "id": "TA0100",
+      "slug": "collection",
+      "name": "Collection"
+    },
+    {
+      "id": "TA0101",
+      "slug": "command-and-control",
+      "name": "Command and Control"
+    },
+    {
+      "id": "TA0107",
+      "slug": "inhibit-response-function",
+      "name": "Inhibit Response Function"
+    },
+    {
+      "id": "TA0106",
+      "slug": "impair-process-control",
+      "name": "Impair Process Control"
+    },
+    {
+      "id": "TA0105",
+      "slug": "impact",
+      "name": "Impact"
+    }
+  ],
+  "techniques": [
+    {
+      "id": "T0800",
+      "stix_id": "attack-pattern--19a71d1e-6334-4233-8260-b749cae37953",
+      "name": "Activate Firmware Update Mode",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0801",
+      "stix_id": "attack-pattern--2d0d40ad-22fa-4cc8-b264-072557e1364b",
+      "name": "Monitor Process State",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0802",
+      "stix_id": "attack-pattern--3de230d4-3e42-4041-b089-17e1128feded",
+      "name": "Automated Collection",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0803",
+      "stix_id": "attack-pattern--008b8f56-6107-48be-aa9f-746f927dbb61",
+      "name": "Block Command Message",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0804",
+      "stix_id": "attack-pattern--3f1f4ccb-9be2-4ff8-8f69-dd972221169b",
+      "name": "Block Reporting Message",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0805",
+      "stix_id": "attack-pattern--1c478716-71d9-46a4-9a53-fa5d576adb60",
+      "name": "Block Serial COM",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0806",
+      "stix_id": "attack-pattern--8e7089d3-fba2-44f8-94a8-9a79c53920c4",
+      "name": "Brute Force I/O",
+      "tactics": [
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0807",
+      "stix_id": "attack-pattern--24a9253e-8948-4c98-b751-8e2aee53127c",
+      "name": "Command-Line Interface",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0808",
+      "stix_id": "attack-pattern--abb0a255-eb9c-48d0-8f5c-874bb84c0e45",
+      "name": "Control Device Identification",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Windows",
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0809",
+      "stix_id": "attack-pattern--493832d9-cea6-4b63-abe7-9a65a6473675",
+      "name": "Data Destruction",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0810",
+      "stix_id": "attack-pattern--50d3222f-7550-4a3c-94e1-78cb6c81d064",
+      "name": "Data Historian Compromise",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Windows"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0811",
+      "stix_id": "attack-pattern--3405891b-16aa-4bd7-bd7c-733501f9b20f",
+      "name": "Data from Information Repositories",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0812",
+      "stix_id": "attack-pattern--8bb4538f-f16f-49f0-a431-70b5444c7349",
+      "name": "Default Credentials",
+      "tactics": [
+        "lateral-movement"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0813",
+      "stix_id": "attack-pattern--e33c7ecc-5a38-497f-beb2-a9a2049a4c20",
+      "name": "Denial of Control",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0814",
+      "stix_id": "attack-pattern--1b22b676-9347-4c55-9a35-ef0dc653db5b",
+      "name": "Denial of Service",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0815",
+      "stix_id": "attack-pattern--56ddc820-6cfb-407f-850b-52c035d123ac",
+      "name": "Denial of View",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0816",
+      "stix_id": "attack-pattern--25dfc8ad-bd73-4dfd-84a9-3c3d383f76e9",
+      "name": "Device Restart/Shutdown",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0817",
+      "stix_id": "attack-pattern--7830cfcf-b268-4ac0-a69e-73c6affbae9a",
+      "name": "Drive-by Compromise",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0818",
+      "stix_id": "attack-pattern--d614a9cf-18eb-4800-81e4-ab8ddf0baa73",
+      "name": "Engineering Workstation Compromise",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Engineering Workstation"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0819",
+      "stix_id": "attack-pattern--32632a95-6856-47b9-9ab7-fea5cd7dce00",
+      "name": "Exploit Public-Facing Application",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0820",
+      "stix_id": "attack-pattern--9f947a1c-3860-48a8-8af0-a2dfa3efde03",
+      "name": "Exploitation for Evasion",
+      "tactics": [
+        "evasion"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0821",
+      "stix_id": "attack-pattern--09a61657-46e1-439e-b3ed-3e4556a78243",
+      "name": "Modify Controller Tasking",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0822",
+      "stix_id": "attack-pattern--8d2f3bab-507c-4424-b58b-edc977bd215c",
+      "name": "External Remote Services",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0823",
+      "stix_id": "attack-pattern--b0628bfc-5376-4a38-9182-f324501cb4cf",
+      "name": "Graphical User Interface",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0824",
+      "stix_id": "attack-pattern--e2994b6a-122b-4043-b654-7411c5198ec0",
+      "name": "I/O Module Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Windows",
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0825",
+      "stix_id": "attack-pattern--7374ab87-0782-41f8-b415-678c0950bb2a",
+      "name": "Location Identification",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Windows",
+        "Control Server"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0826",
+      "stix_id": "attack-pattern--b5b9bacb-97f2-4249-b804-47fd44de1f95",
+      "name": "Loss of Availability",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0827",
+      "stix_id": "attack-pattern--a81696ef-c106-482c-8f80-59c30f2569fb",
+      "name": "Loss of Control",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0828",
+      "stix_id": "attack-pattern--63b6942d-8359-4506-bfb3-cf87aa8120ee",
+      "name": "Loss of Productivity and Revenue",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0829",
+      "stix_id": "attack-pattern--138979ba-0430-4de6-a128-2fc0b056ba36",
+      "name": "Loss of View",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0830",
+      "stix_id": "attack-pattern--9a505987-ab05-4f46-a9a6-6441442eec3b",
+      "name": "Adversary-in-the-Middle",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0831",
+      "stix_id": "attack-pattern--1af9e3fd-2bcc-414d-adbd-fe3b95c02ca1",
+      "name": "Manipulation of Control",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0832",
+      "stix_id": "attack-pattern--4c2e1408-9d68-4187-8e6b-a77bc52700ec",
+      "name": "Manipulation of View",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0833",
+      "stix_id": "attack-pattern--e0d74479-86d2-465d-bf36-903ebecef43e",
+      "name": "Modify Control Logic",
+      "tactics": [
+        "impair-process-control",
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Safety Instrumented System/Protection Relay",
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0834",
+      "stix_id": "attack-pattern--b52870cc-83f3-473c-b895-72d91751030b",
+      "name": "Native API",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0835",
+      "stix_id": "attack-pattern--36e9f5bc-ac13-4da4-a2f4-01f4877d9004",
+      "name": "Manipulate I/O Image",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0836",
+      "stix_id": "attack-pattern--097924ce-a9a9-4039-8591-e0deedfb8722",
+      "name": "Modify Parameter",
+      "tactics": [
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0837",
+      "stix_id": "attack-pattern--2bb4d762-bf4a-4bc3-9318-15cc6a354163",
+      "name": "Loss of Protection",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0838",
+      "stix_id": "attack-pattern--e5de767e-f513-41cd-aa15-33f6ce5fbf92",
+      "name": "Modify Alarm Settings",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0839",
+      "stix_id": "attack-pattern--efbf7888-f61b-4572-9c80-7e2965c60707",
+      "name": "Module Firmware",
+      "tactics": [
+        "persistence",
+        "impair-process-control"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0840",
+      "stix_id": "attack-pattern--ea0c980c-5cf0-43a7-a049-59c4c207566e",
+      "name": "Network Connection Enumeration",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0841",
+      "stix_id": "attack-pattern--539d0484-fe95-485a-b654-86991c0d0d00",
+      "name": "Network Service Scanning",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Windows",
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0842",
+      "stix_id": "attack-pattern--38213338-1aab-479d-949b-c81b66ccca5c",
+      "name": "Network Sniffing",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0843",
+      "stix_id": "attack-pattern--be69c571-d746-4b1f-bdd0-c0c9817e9068",
+      "name": "Program Download",
+      "tactics": [
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0843.001",
+      "stix_id": "attack-pattern--77015a55-eef8-4f71-a071-b152f82ec1ef",
+      "name": "Download All",
+      "tactics": [
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": "T0843",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0843.002",
+      "stix_id": "attack-pattern--d85a6ee9-820c-4adf-8a64-2392ee70c83c",
+      "name": "Online Edit",
+      "tactics": [
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": "T0843",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0843.003",
+      "stix_id": "attack-pattern--574d5bfb-9a7a-4b28-ab5c-743ac704c135",
+      "name": "Program Append",
+      "tactics": [
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": "T0843",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0844",
+      "stix_id": "attack-pattern--ae62fe1a-ea1a-479b-8dc0-65d250bd8bc7",
+      "name": "Program Organization Units",
+      "tactics": [
+        "lateral-movement",
+        "execution"
+      ],
+      "platforms": [
+        "Windows",
+        "Safety Instrumented System/Protection Relay",
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0845",
+      "stix_id": "attack-pattern--3067b85e-271e-4bc5-81ad-ab1a81d411e3",
+      "name": "Program Upload",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0846",
+      "stix_id": "attack-pattern--d5a69cfb-fc2a-46cb-99eb-74b236db5061",
+      "name": "Remote System Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0846.001",
+      "stix_id": "attack-pattern--5d24bb1d-4487-4923-ae3a-8e679092ac7a",
+      "name": "Port Scan",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T0846",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0846.002",
+      "stix_id": "attack-pattern--c55f0be5-044e-4577-8095-65b37680d28c",
+      "name": "Broadcast Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T0846",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0846.003",
+      "stix_id": "attack-pattern--64bbc1b2-101f-4322-af1d-0c9cc25cef91",
+      "name": "Multicast Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T0846",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0847",
+      "stix_id": "attack-pattern--c267bbee-bb59-47fe-85e0-3ed210337c21",
+      "name": "Replication Through Removable Media",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0848",
+      "stix_id": "attack-pattern--b14395bd-5419-4ef4-9bd8-696936f509bb",
+      "name": "Rogue Master",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0849",
+      "stix_id": "attack-pattern--ba203963-3182-41ac-af14-7e7ebc83cd61",
+      "name": "Masquerading",
+      "tactics": [
+        "evasion"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0850",
+      "stix_id": "attack-pattern--23270e54-1d68-4c3b-b763-b25607bcef80",
+      "name": "Role Identification",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Windows",
+        "Human-Machine Interface",
+        "Control Server",
+        "Data Historian",
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0851",
+      "stix_id": "attack-pattern--3b6b9246-43f8-4c69-ad7a-2b11cfe0a0d9",
+      "name": "Rootkit",
+      "tactics": [
+        "evasion",
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0852",
+      "stix_id": "attack-pattern--c5e3cdbc-0387-4be9-8f83-ff5c0865f377",
+      "name": "Screen Capture",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0853",
+      "stix_id": "attack-pattern--2dc2b567-8821-49f9-9045-8740f3d0b958",
+      "name": "Scripting",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0854",
+      "stix_id": "attack-pattern--5f3da2f3-91c8-4d8b-a02f-bf43a11def55",
+      "name": "Serial Connection Enumeration",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Windows",
+        "Input/Output Server",
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0855",
+      "stix_id": "attack-pattern--40b300ba-f553-48bf-862e-9471b220d455",
+      "name": "Unauthorized Command Message",
+      "tactics": [
+        "impair-process-control"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0856",
+      "stix_id": "attack-pattern--8535b71e-3c12-4258-a4ab-40257a1becc4",
+      "name": "Spoof Reporting Message",
+      "tactics": [
+        "evasion",
+        "impair-process-control"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0857",
+      "stix_id": "attack-pattern--b9160e77-ea9e-4ba9-b1c8-53a3c466b13d",
+      "name": "System Firmware",
+      "tactics": [
+        "persistence",
+        "inhibit-response-function"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0858",
+      "stix_id": "attack-pattern--2883c520-7957-46ca-89bd-dab1ad53b601",
+      "name": "Change Operating Mode",
+      "tactics": [
+        "execution",
+        "evasion"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0859",
+      "stix_id": "attack-pattern--cd2c76a4-5e23-4ca5-9c40-d5e0604f7101",
+      "name": "Valid Accounts",
+      "tactics": [
+        "persistence",
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0860",
+      "stix_id": "attack-pattern--2877063e-1851-48d2-bcc6-bc1d2733157e",
+      "name": "Wireless Compromise",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0861",
+      "stix_id": "attack-pattern--25852363-5968-4673-b81d-341d5ed90bd1",
+      "name": "Point & Tag Identification",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0862",
+      "stix_id": "attack-pattern--5e0f75da-e108-4688-a6de-a4f07cc2cbe3",
+      "name": "Supply Chain Compromise",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0863",
+      "stix_id": "attack-pattern--2736b752-4ec5-4421-a230-8977dea7649c",
+      "name": "User Execution",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0864",
+      "stix_id": "attack-pattern--35392fb4-a31d-4c6a-b9f2-1c65b7f5e6b9",
+      "name": "Transient Cyber Asset",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0865",
+      "stix_id": "attack-pattern--648f995e-9c3a-41e4-aeee-98bb41037426",
+      "name": "Spearphishing Attachment",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0866",
+      "stix_id": "attack-pattern--85a45294-08f1-4539-bf00-7da08aa7b0ee",
+      "name": "Exploitation of Remote Services",
+      "tactics": [
+        "initial-access",
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0867",
+      "stix_id": "attack-pattern--ead7bd34-186e-4c79-9a4d-b65bcce6ed9d",
+      "name": "Lateral Tool Transfer",
+      "tactics": [
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0868",
+      "stix_id": "attack-pattern--2aa406ed-81c3-4c1d-ba83-cfbee5a2847a",
+      "name": "Detect Operating Mode",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0869",
+      "stix_id": "attack-pattern--e076cca8-2f08-45c9-aff7-ea5ac798b387",
+      "name": "Standard Application Layer Protocol",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0869.001",
+      "stix_id": "attack-pattern--1aa2bf29-6015-4c8f-a15a-21ae0aff64de",
+      "name": "DNS",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [],
+      "parent_id": "T0869",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0869.002",
+      "stix_id": "attack-pattern--4b5c5ba1-46a6-4e10-b99b-7e0892368c06",
+      "name": "Publish/Subscribe Protocols",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [],
+      "parent_id": "T0869",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0870",
+      "stix_id": "attack-pattern--94f042ae-3033-4a8d-9ec3-26396533a541",
+      "name": "Detect Program State",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Windows",
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0871",
+      "stix_id": "attack-pattern--5a2610f6-9fff-41e1-bc27-575ca20383d4",
+      "name": "Execution through API",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0872",
+      "stix_id": "attack-pattern--53a26eee-1080-4d17-9762-2027d5a1b805",
+      "name": "Indicator Removal on Host",
+      "tactics": [
+        "evasion"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0873",
+      "stix_id": "attack-pattern--e72425f8-9ae6-41d3-bfdb-e1b865e60722",
+      "name": "Project File Infection",
+      "tactics": [
+        "persistence"
+      ],
+      "platforms": [
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0873.001",
+      "stix_id": "attack-pattern--354ca909-b54d-4c41-b597-9c296b344a43",
+      "name": "Siemens Project File Format",
+      "tactics": [
+        "persistence"
+      ],
+      "platforms": [
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": "T0873",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0874",
+      "stix_id": "attack-pattern--ab390887-afc0-4715-826d-b1b167d522ae",
+      "name": "Hooking",
+      "tactics": [
+        "execution",
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0875",
+      "stix_id": "attack-pattern--a8cfd474-9358-464f-a169-9c6f099a8e8a",
+      "name": "Change Program State",
+      "tactics": [
+        "execution",
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Field Controller/RTU/PLC/IED"
+      ],
+      "parent_id": null,
+      "lifecycle": "deprecated"
+    },
+    {
+      "id": "T0877",
+      "stix_id": "attack-pattern--53a48c74-0025-45f4-b04a-baa853df8204",
+      "name": "I/O Image",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0878",
+      "stix_id": "attack-pattern--2900bbd8-308a-4274-b074-5b8bde8347bc",
+      "name": "Alarm Suppression",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0879",
+      "stix_id": "attack-pattern--83ebd22f-b401-4d59-8219-2294172cf916",
+      "name": "Damage to Property",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0880",
+      "stix_id": "attack-pattern--5fa00fdd-4a55-4191-94a0-564181d7fec2",
+      "name": "Loss of Safety",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0881",
+      "stix_id": "attack-pattern--063b5b92-5361-481a-9c3f-95492ed9a2d8",
+      "name": "Service Stop",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0882",
+      "stix_id": "attack-pattern--b7e13ee8-182c-4f19-92a4-a88d7d855d54",
+      "name": "Theft of Operational Information",
+      "tactics": [
+        "impact"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0883",
+      "stix_id": "attack-pattern--f8df6b57-14bc-425f-9a91-6f59f6799307",
+      "name": "Internet Accessible Device",
+      "tactics": [
+        "initial-access"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0884",
+      "stix_id": "attack-pattern--d67adac8-e3b9-44f9-9e6d-6c2a7d69dbe4",
+      "name": "Connection Proxy",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0885",
+      "stix_id": "attack-pattern--e6c31185-8040-4267-83d3-b217b8a92f07",
+      "name": "Commonly Used Port",
+      "tactics": [
+        "command-and-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0886",
+      "stix_id": "attack-pattern--e1f9cdd2-9511-4fca-90d7-f3e92cfdd0bf",
+      "name": "Remote Services",
+      "tactics": [
+        "initial-access",
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0887",
+      "stix_id": "attack-pattern--0fe075d5-beac-4d02-b93e-0f874997db72",
+      "name": "Wireless Sniffing",
+      "tactics": [
+        "discovery",
+        "collection"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0888",
+      "stix_id": "attack-pattern--2fedbe69-581f-447d-8a78-32ee7db939a9",
+      "name": "Remote System Information Discovery",
+      "tactics": [
+        "discovery"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0889",
+      "stix_id": "attack-pattern--fc5fda7e-6b2c-4457-b036-759896a2efa2",
+      "name": "Modify Program",
+      "tactics": [
+        "persistence"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0890",
+      "stix_id": "attack-pattern--cfe68e93-ce94-4c0f-a57d-3aa72cedd618",
+      "name": "Exploitation for Privilege Escalation",
+      "tactics": [
+        "privilege-escalation"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0891",
+      "stix_id": "attack-pattern--c9a8d958-fcdb-40d2-af4c-461c8031651a",
+      "name": "Hardcoded Credentials",
+      "tactics": [
+        "lateral-movement",
+        "persistence"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "revoked"
+    },
+    {
+      "id": "T0892",
+      "stix_id": "attack-pattern--fab8fc7d-f27f-4fbb-9de6-44740aade05f",
+      "name": "Change Credential",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0893",
+      "stix_id": "attack-pattern--fa3aa267-da22-4bdd-961f-03223322a8d5",
+      "name": "Data from Local System",
+      "tactics": [
+        "collection"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0894",
+      "stix_id": "attack-pattern--1c5cf58c-a34a-40d7-82f4-f987cdfc2b91",
+      "name": "System Binary Proxy Execution",
+      "tactics": [
+        "evasion"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T0895",
+      "stix_id": "attack-pattern--77d9c726-b53e-481d-8bcc-1068aebfbb9d",
+      "name": "Autorun Image",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1691",
+      "stix_id": "attack-pattern--338f4364-2269-4f70-9079-b20384b16628",
+      "name": "Block Operational Technology Message",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1691.001",
+      "stix_id": "attack-pattern--15ca2a99-2d3e-457f-b1d7-c52a1d5849c9",
+      "name": "Command Message",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": "T1691",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1691.002",
+      "stix_id": "attack-pattern--7866bb5f-98ee-45c2-984c-8a328c5176b2",
+      "name": "Reporting Message",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T1691",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1692",
+      "stix_id": "attack-pattern--e17cdc00-8b58-4e5f-9d50-4cad1592c4c3",
+      "name": "Unauthorized Message",
+      "tactics": [
+        "evasion",
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1692.001",
+      "stix_id": "attack-pattern--4344d1b8-968b-4697-9ab9-f9abe5f52265",
+      "name": "Command Message",
+      "tactics": [
+        "evasion",
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux"
+      ],
+      "parent_id": "T1692",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1692.002",
+      "stix_id": "attack-pattern--527106b3-95a2-4ed2-bf89-db7f0e4d0da0",
+      "name": "Reporting Message",
+      "tactics": [
+        "evasion",
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T1692",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1693",
+      "stix_id": "attack-pattern--7b4c0e19-a9b0-4a74-a196-b38c07b79f20",
+      "name": "Modify Firmware",
+      "tactics": [
+        "persistence",
+        "inhibit-response-function",
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1693.001",
+      "stix_id": "attack-pattern--68a9324d-a524-4766-a899-a026f68a33df",
+      "name": "System Firmware",
+      "tactics": [
+        "persistence",
+        "inhibit-response-function",
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T1693",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1693.002",
+      "stix_id": "attack-pattern--75587e49-ab7e-44df-9549-faeb1da57f39",
+      "name": "Module Firmware",
+      "tactics": [
+        "persistence",
+        "inhibit-response-function",
+        "impair-process-control"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": "T1693",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1694",
+      "stix_id": "attack-pattern--3e9b182e-e493-49e1-9a9b-bd0dfcd34a7c",
+      "name": "Insecure Credentials",
+      "tactics": [
+        "persistence",
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1694.001",
+      "stix_id": "attack-pattern--5658ad88-7510-490e-a351-95d50b1bcd91",
+      "name": "Default Credentials",
+      "tactics": [
+        "persistence",
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T1694",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1694.002",
+      "stix_id": "attack-pattern--6b335943-c3af-430e-a135-ab09623bdc20",
+      "name": "Hardcoded Credentials",
+      "tactics": [
+        "persistence",
+        "lateral-movement"
+      ],
+      "platforms": [
+        "Embedded"
+      ],
+      "parent_id": "T1694",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1695",
+      "stix_id": "attack-pattern--fbb67c2d-37c3-49ee-86e3-bf234cc48ca9",
+      "name": "Block Communications",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1695.001",
+      "stix_id": "attack-pattern--55e7e5c1-3760-4451-bae0-e79b29f452c5",
+      "name": "Serial COM",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T1695",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1695.002",
+      "stix_id": "attack-pattern--6008c1f0-1b68-4614-8f5b-a547436b8855",
+      "name": "Ethernet",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T1695",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1695.003",
+      "stix_id": "attack-pattern--71f2d49e-65dd-4fb6-a4cc-0d2b19d427fa",
+      "name": "Wi-Fi",
+      "tactics": [
+        "inhibit-response-function"
+      ],
+      "platforms": [
+        "Embedded",
+        "Windows",
+        "Linux",
+        "Network Devices"
+      ],
+      "parent_id": "T1695",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1701",
+      "stix_id": "attack-pattern--abc2529d-70c0-4971-b25f-0dce8cffb427",
+      "name": "Command and Scripting Interpreter",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": null,
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1701.001",
+      "stix_id": "attack-pattern--e3496d05-0826-4187-a993-80f29aa5a40a",
+      "name": "PowerShell",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": "T1701",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1701.002",
+      "stix_id": "attack-pattern--84acafb8-775e-4381-a156-876fd7ea129e",
+      "name": "Windows Command Shell",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": "T1701",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1701.003",
+      "stix_id": "attack-pattern--26659f1a-7557-4833-a42e-b6dba9104f4a",
+      "name": "Unix Shell",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": "T1701",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1701.004",
+      "stix_id": "attack-pattern--d0225461-2610-469e-8c52-56ec12ac0c71",
+      "name": "Visual Basic",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": "T1701",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1701.005",
+      "stix_id": "attack-pattern--2cbed5e4-65e3-40bf-a376-82c7a23e3665",
+      "name": "Python",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": "T1701",
+      "lifecycle": "active"
+    },
+    {
+      "id": "T1701.006",
+      "stix_id": "attack-pattern--09c897b1-2ce6-4187-8548-bda1cb18d5a2",
+      "name": "JavaScript",
+      "tactics": [
+        "execution"
+      ],
+      "platforms": [],
+      "parent_id": "T1701",
+      "lifecycle": "active"
+    }
+  ]
+}

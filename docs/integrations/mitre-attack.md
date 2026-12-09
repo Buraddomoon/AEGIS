@@ -186,3 +186,51 @@ teste disponível, recibo ou vínculo Sigma não produz fonte observada. Eventos
 registrados não comprovam conexão atual, correlação ou detecção; acessar as
 provas da execução. Zero eventos não prova ausência de telemetria. As listas não
 alteram veredictos, cobertura, evidências ou relatórios históricos.
+
+## ATT&CK for ICS — #40
+
+A segunda matriz usa o domínio `ics-attack` e o perfil de taxonomia
+`aegis-ics-catalog/1`. A fonte é o [bundle ICS STIX 2.1 da versão 20.1](https://raw.githubusercontent.com/mitre-attack/attack-stix-data/f59b03ecf828579d5f9e93683ce25b7e2e5fd9d7/ics-attack/ics-attack-20.1.json),
+fixado no commit `f59b03ecf828579d5f9e93683ce25b7e2e5fd9d7`.
+A [licença MITRE da mesma revisão](https://raw.githubusercontent.com/mitre-attack/attack-stix-data/f59b03ecf828579d5f9e93683ce25b7e2e5fd9d7/LICENSE.txt)
+é idêntica à [licença distribuída](../../fixtures/attack/LICENSE.txt).
+O SHA256 do bundle é `3f6448369f9135ade84ff6437479441530d0b262f910dca991879a7146b524ff`.
+O SHA256 da licença é `738144f7fb054722a4ef9d3367c51710341dc12fc574c6ac3a41daaaecd8bf5e`.
+
+A [projeção distribuída](../../fixtures/attack/ics-20.1.json) contém as 12
+táticas na ordem da matriz oficial e 127 técnicas/subtécnicas (104 ativas,
+14 descontinuadas e 9 revogadas). Preserva IDs, nome, táticas, plataformas,
+parentesco e ciclo de vida. Usa a kill chain `mitre-ics-attack` e reconhece
+o namespace histórico `mitre-ics-attack` nas referências de técnicas.
+O valor de plataforma `None` representa plataforma não informada.
+A projeção tem finalidade de referência e contém somente taxonomia.
+
+A revisão é offline. Com os dois arquivos oficiais já obtidos e guardados
+fora do Git, reproduza a projeção e confirme a identidade antes de publicar
+qualquer mudança no código:
+
+```bash
+.venv/bin/python - /caminho/ics-attack-20.1.json /caminho/LICENSE.txt <<'PY'
+import sys
+from pathlib import Path
+
+from aegis.catalog import ics
+
+bundle, license_path = map(Path, sys.argv[1:])
+with bundle.open("rb") as source, license_path.open("rb") as license_file:
+    document = ics.normalize(
+        source.read(ics.MAX_BUNDLE + 1),
+        license_file.read(ics.MAX_LICENSE + 1),
+        "20.1",
+    )
+expected = ics.published(Path("fixtures/attack"), document.identity)
+assert document == expected
+print(document.identity)
+PY
+```
+
+A identidade é `ee5737121054c77b5b2f31f7e1fead6886ae937405fd63f21090c80612dae8a8`.
+Para atualizar ICS, revise fonte, licença e perfil, acrescente hashes e um novo
+snapshot ao registro de releases e publique pelo fluxo de código revisado.
+Releases anteriores continuam identificáveis. A CLI administrativa e o banco
+do catálogo Enterprise operam sobre a sua própria fonte e projeção.
