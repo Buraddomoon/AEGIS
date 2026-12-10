@@ -69,3 +69,21 @@ simula falha de limpeza no adaptador Demo, interrompe Redis e PostgreSQL e
 verifica a retomada, a reserva e o relatório. O resumo e as capturas ficam no
 diretório privado `.local/aegis30-*/`. O script remove apenas os containers,
 volumes e rede que criou. Execute-o fora de um laboratório real.
+
+## Caldera
+
+O Caldera está indisponível como executor no AEGIS. A verificação da #133 usa
+em memória a resposta de saúde do Caldera 5.3.0. A fixture permite conferir o
+veredito com dados sintéticos. O estado `DETECTED` exige execução confirmada e
+alerta correlacionado de uma fonte defensiva independente.
+
+Execute a verificação local com as dependências de teste instaladas.
+
+```bash
+PYTHONPATH=apps/api .venv/bin/python -m pytest -q tests/test_domain.py tests/test_caldera_health_fixture.py
+```
+
+O relatório de validação registra a origem da fixture, os vereditos esperados
+e as pendências de laboratório. Nesta entrega, os resultados disponíveis são
+da verificação offline. A validação autenticada da API e o ensaio de
+laboratório da #134 permanecem pendentes. [Relatório de validação](../evidence/caldera-2026-12-03/README.md).
