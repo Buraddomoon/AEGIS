@@ -14,7 +14,7 @@ class CalderaRestrictedAdapter(ExecutionAdapter, TelemetryProvider):
     def __init__(self, base_url: str, api_key: str, allowlist: List[str]):
         self.base_url = base_url.rstrip('/')
         self.headers = {
-            "Authorization": f"Bearer {api_key}", 
+            "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json"
         }
         self.allowlist = allowlist
@@ -28,7 +28,7 @@ class CalderaRestrictedAdapter(ExecutionAdapter, TelemetryProvider):
                 response = client.get(f"{self.base_url}/api/v2/health", headers={"KEY": self.headers.get("Authorization", "").replace("Bearer ", "")})
                 if response.status_code != 200:
                     raise ConnectionError(f"CALDERA_HEALTH_HTTP_{response.status_code}")
-                
+
                 health = response.json()
                 if health.get("application") != "Caldera" or health.get("version") != "5.3.0":
                     raise ConnectionError("CALDERA_INVALID_HEALTH_RESPONSE")
@@ -72,11 +72,11 @@ class CalderaRestrictedAdapter(ExecutionAdapter, TelemetryProvider):
                 res_status = client.get(status_endpoint, headers=self.headers)
                 if res_status.status_code != 200:
                     return Collection(telemetry_available=False, alerts_available=False, error="STATUS_ERROR")
-                
+
                 res_tel = client.get(telemetry_endpoint, headers=self.headers)
                 if res_tel.status_code == 404:
                     return Collection(telemetry_available=False, alerts_available=False)
-                
+
                 res_tel.raise_for_status()
                 raw_data = res_tel.json()
 
