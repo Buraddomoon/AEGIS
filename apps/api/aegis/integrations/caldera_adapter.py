@@ -34,7 +34,7 @@ class CalderaRestrictedAdapter(ExecutionAdapter, TelemetryProvider):
         try:
             with httpx.Client(timeout=5.0, follow_redirects=False, trust_env=False) as client:
                 response = client.get(
-                    self._health_url, headers={"Authorization": f"Bearer {self._api_key}"}
+                    self._health_url, headers={"KEY": self._api_key}
                 )
         except (httpx.HTTPError, httpx.InvalidURL):
             raise ConnectionError("CALDERA_HEALTH_COMMUNICATION_FAILED") from None
