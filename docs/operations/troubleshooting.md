@@ -101,5 +101,7 @@ PYTHONPATH=apps/api .venv/bin/python -m pytest -q \
   tests/integrations/test_caldera_adapter.py tests/test_caldera_health_fixture.py tests/test_domain.py
 ```
 
-O relatório da #133 documenta a origem da fixture e os vereditos esperados.
+O relatório da #133 documenta a origem da fixture de saúde e os vereditos esperados.
+O contrato sintético da #134 cobre estados, prazos e recibos locais.
 [Relatório de validação](../evidence/caldera-2026-12-03/README.md).
+[Contrato offline](caldera-fixture.md).
