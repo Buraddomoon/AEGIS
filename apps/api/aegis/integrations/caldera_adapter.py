@@ -1,116 +1,77 @@
 import httpx
-import logging
-from typing import Any, List
-from aegis.domain.contracts import Collection, ExecutionAdapter, ExecutionContext, TelemetryProvider, Event
 
-logger = logging.getLogger(__name__)
+from aegis.domain.contracts import Collection, ExecutionAdapter, ExecutionContext, TelemetryProvider
+
 
 class CalderaRestrictedAdapter(ExecutionAdapter, TelemetryProvider):
-    """
-    Adaptador Operacional para o MITRE Caldera.
-    Implementa a execução e coleta de telemetria seguindo os contratos do ÆGIS.
-    """
+    """Keep execution and evidence disconnected pending a verified provider binding."""
 
-    def __init__(self, base_url: str, api_key: str, allowlist: List[str]):
-        self.base_url = base_url.rstrip('/')
-        self.headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-        self.allowlist = allowlist
-        self.timeout = 30.0
+    def __init__(self, base_url: str, api_key: str, allowlist: list[str]) -> None:
+        self._allowlist = frozenset(allowlist)
+        self._health_url = self._configured_health_url(base_url)
+        self._api_key = api_key
+
+    @staticmethod
+    def _configured_health_url(base_url: str) -> httpx.URL | None:
+        try:
+            origin = httpx.URL(base_url)
+        except httpx.InvalidURL:
+            return None
+        if (
+            origin.scheme != "https"
+            or not origin.host
+            or origin.userinfo
+            or origin.raw_path != b"/"
+            or origin.fragment
+        ):
+            return None
+        return origin.copy_with(path="/api/v2/health")
 
     def check_health(self) -> None:
-        """Verifica a saúde do servidor utilizando a chave de API."""
+        """Check the configured read-only health route independently of execution."""
+        if self._health_url is None or not (
+            self._api_key and all(32 < ord(char) < 127 for char in self._api_key)
+        ):
+            raise ConnectionError("CALDERA_HEALTH_DISCONNECTED")
         try:
-            with httpx.Client(timeout=5.0) as client:
-                # Usando a chave no header KEY conforme última revisão do código oficial
-                response = client.get(f"{self.base_url}/api/v2/health", headers={"KEY": self.headers.get("Authorization", "").replace("Bearer ", "")})
-                if response.status_code != 200:
-                    raise ConnectionError(f"CALDERA_HEALTH_HTTP_{response.status_code}")
+            with httpx.Client(timeout=5.0, follow_redirects=False, trust_env=False) as client:
+                response = client.get(self._health_url, headers={"KEY": self._api_key})
+        except (httpx.HTTPError, httpx.InvalidURL):
+            raise ConnectionError("CALDERA_HEALTH_COMMUNICATION_FAILED") from None
 
-                health = response.json()
-                if health.get("application") != "Caldera" or health.get("version") != "5.3.0":
-                    raise ConnectionError("CALDERA_INVALID_HEALTH_RESPONSE")
-        except Exception as e:
-            if isinstance(e, ConnectionError): raise e
-            raise ConnectionError("CALDERA_HEALTH_COMMUNICATION_FAILED")
+        if response.status_code != httpx.codes.OK:
+            raise ConnectionError(f"CALDERA_HEALTH_HTTP_{response.status_code}")
+
+        try:
+            health = response.json()
+        except ValueError:
+            raise ConnectionError("CALDERA_INVALID_HEALTH_RESPONSE") from None
+        if (
+            not isinstance(health, dict)
+            or health.get("application") != "Caldera"
+            or health.get("version") != "5.3.0"
+            or not isinstance(health.get("access"), str)
+            or not health["access"]
+            or not isinstance(health.get("plugins"), list)
+        ):
+            raise ConnectionError("CALDERA_INVALID_HEALTH_RESPONSE")
 
     def prepare(self, context: ExecutionContext) -> None:
-        if context.behavior not in self.allowlist:
+        if context.behavior not in self._allowlist:
             raise PermissionError("CALDERA_SCOPE_UNAUTHORIZED")
-        self.check_health()
+        raise ConnectionError("CALDERA_EXECUTION_DISCONNECTED")
 
     def execute(self, context: ExecutionContext) -> bool:
-        if context.behavior not in self.allowlist:
-            return False
-
-        endpoint = f"{self.base_url}/api/v2/operations"
-        payload = {
-            "operation": {
-                "name": f"AEGIS_{context.execution_id}",
-                "abilities": [context.behavior],
-                "targets": []
-            }
-        }
-
-        try:
-            with httpx.Client(timeout=self.timeout) as client:
-                response = client.post(endpoint, json=payload, headers=self.headers)
-                response.raise_for_status()
-                return True
-        except Exception:
-            return False
+        return False
 
     def collect(self, context: ExecutionContext) -> Collection:
-        execution_id = context.execution_id
-        status_endpoint = f"{self.base_url}/api/v2/operations/{execution_id}"
-        telemetry_endpoint = f"{self.base_url}/api/v2/operations/{execution_id}/telemetry"
-
-        try:
-            with httpx.Client(timeout=self.timeout) as client:
-                res_status = client.get(status_endpoint, headers=self.headers)
-                if res_status.status_code != 200:
-                    return Collection(telemetry_available=False, alerts_available=False, error="STATUS_ERROR")
-
-                res_tel = client.get(telemetry_endpoint, headers=self.headers)
-                if res_tel.status_code == 404:
-                    return Collection(telemetry_available=False, alerts_available=False)
-
-                res_tel.raise_for_status()
-                raw_data = res_tel.json()
-
-                events = []
-                if isinstance(raw_data, list):
-                    for item in raw_data:
-                        events.append(Event(
-                            source_id="caldera_api",
-                            source="MITRE_CALDERA",
-                            timestamp=item.get("timestamp"),
-                            laboratory_id=context.laboratory_id,
-                            asset_id=context.asset_id,
-                            execution_id=context.execution_id,
-                            marker=context.marker,
-                            behavior=context.behavior,
-                            kind="telemetry",
-                            rule_id=None,
-                            synthetic=context.synthetic,
-                            raw=item
-                        ))
-
-                return Collection(
-                    events=tuple(events),
-                    telemetry_available=True,
-                    alerts_available=False,
-                    complete=True
-                )
-        except Exception as e:
-            return Collection(telemetry_available=False, alerts_available=False, error=str(e))
+        return Collection(
+            events=(),
+            telemetry_available=False,
+            alerts_available=False,
+            complete=False,
+            error="CALDERA_DEFENSIVE_SOURCE_DISCONNECTED",
+        )
 
     def cleanup(self, context: ExecutionContext) -> None:
-        endpoint = f"{self.base_url}/api/v2/operations/{context.execution_id}/cancel"
-        try:
-            with httpx.Client(timeout=self.timeout) as client:
-                client.post(endpoint, headers=self.headers)
-        except Exception:
-            pass
+        raise ConnectionError("CALDERA_CLEANUP_UNCONFIRMED")
