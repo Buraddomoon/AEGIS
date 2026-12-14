@@ -72,7 +72,7 @@ volumes e rede que criou. Execute-o fora de um laboratório real.
 
 ## Caldera
 
-O rascunho da #134 mantém o Caldera desconectado da execução e da coleta
+O adaptador da #134 mantém o Caldera desconectado da execução e da coleta
 defensiva. O único diagnóstico do adaptador é `check_health`, uma leitura da
 rota de saúde da versão fixada em 5.3.0. O diagnóstico exige uma origem HTTPS
 e uma credencial configuradas, com redirecionamentos e proxies de ambiente
@@ -93,13 +93,12 @@ a autorização do escopo e a execução externa. A confirmação dos estados
 remotos, o tratamento de efeitos ambíguos em uma operação real e o ensaio de
 laboratório continuam pendentes na #134.
 
-No Linux, a verificação abaixo roda em um namespace de rede isolado. Os testes
-usam a `.venv-teste` e respostas simuladas.
+Execute os testes de contrato com o ambiente de desenvolvimento do AEGIS.
+O teste HTTP usa o transporte em memória do HTTPX e respostas simuladas.
 
 ```bash
-unshare --user --map-root-user --net env PYTHONPATH=apps/api \
-  .venv-teste/bin/python -m pytest -q tests/integrations/test_caldera_adapter.py \
-  tests/test_caldera_health_fixture.py tests/test_domain.py
+PYTHONPATH=apps/api .venv/bin/python -m pytest -q \
+  tests/integrations/test_caldera_adapter.py tests/test_caldera_health_fixture.py tests/test_domain.py
 ```
 
 O relatório da #133 documenta a origem da fixture e os vereditos esperados.
