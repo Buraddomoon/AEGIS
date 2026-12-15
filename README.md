@@ -10,7 +10,8 @@ O ÆGIS automatiza esse ciclo: campanha → aprovação de escopo → simulaçã
 identificadores e limites da análise, para que outra pessoa consiga verificá-lo.
 
 **Versão do código: 0.2.0.** Demo persistente e funcional; Linux restrito a um
-marcador benigno; pipeline Wazuh validado em ensaios próprios encerrados. O
+marcador benigno; pipeline Wazuh validado em ensaios próprios encerrados, com um
+segundo conector Elastic Security read-only já no código. O
 GitHub informa visibilidade **pública** em 17/11/2026, divergente da política
 privada registrada em AGENTS.md; esta entrega não alterou visibilidade.
 [Achado e limites da revisão](docs/evidence/release-2026-11-16/SECURITY.md).
@@ -85,9 +86,9 @@ interface e os relatórios e exportações mantêm seus formatos originais.
 
 | Área | Implementado | Limite |
 |---|---|---|
-| Identidade | Argon2id, sessões opacas, CSRF, RBAC, rate limit | Workspace único; sem MFA/SSO |
+| Identidade | Argon2id, sessões opacas, CSRF, RBAC, rate limit, MFA TOTP | Workspace único; MFA exige HTTPS/secure cookies; sem SSO |
 | Campanhas | Escopo/hash imutáveis, aprovação, fila PostgreSQL, cancelamento, timeout, cleanup | Linux exige revisão separada; nenhum comando arbitrário |
-| ATT&CK | Fonte oficial Enterprise 20.0, 706 técnicas/subtécnicas ativas no snapshot inicial; matriz, busca, proveniência e publicação controlada | Catalogado não significa testado; publicação completa inclui retiradas |
+| ATT&CK | Enterprise 20.0 (706 técnicas/subtécnicas no snapshot inicial) e ATT&CK for ICS em snapshot isolado; matriz, busca, proveniência e publicação controlada | Catalogado não significa testado; ICS com catálogo/cobertura separados; publicação completa inclui retiradas |
 | Evidências | Eventos originais, correlação por identidade/marcador/tempo/regra, hashes e histórico | Ausência de alerta não comprova ausência de telemetria |
 | Cobertura | Modo/período/release/legado, comparação e PDF/HTML/JSON com denominadores | Contexto incompleto bloqueia equivalência; delta não comprova causalidade |
 | Relatórios PDF | Execução, recorte e comparação; resumo e apêndice completo; avisos em todas as páginas | Exportação limitada, sem truncamento; sem PDF/A ou assinatura digital |
@@ -96,6 +97,11 @@ interface e os relatórios e exportações mantêm seus formatos originais.
 | Relatórios automáticos | Snapshot inicial e comparação por autorização, fila durável e exportação JSON/HTML/PDF | Somente novas ocorrências Demo; sem backfill; pronto não significa detecção |
 | Linux | Runner mTLS, programa fixo, supervisão, lease, diário/fencing, campanha integrada e diagnóstico histórico dos volumes | Um marcador de 43 bytes; rotação/binding demonstrados em12/11 e encerrados; nova operação exige autorização específica |
 | Wazuh | Indexer somente leitura, TLS, binding agente/regra, paginação e coleta correlacionada | Ensaios próprios encerrados em22/10 e16/11, Wazuh4.14.9/regra100200; sem Windows/archives/outras regras |
+| Elastic Security | Conector Indexer read-only (autogerenciado Basic 9.4), perfil fixado por hash, TLS/IP verificados, PIT/paginação e coleta correlacionada; reusa os contratos do domínio | Validado por fixtures e loopback TLS; consulta nativa depende de ambiente/autorização específicos; sem Windows/outras regras |
+| Windows | Runner de uma implantação Windows revisada por host, marcador benigno único, sob os mesmos gates de campanha | Uma implantação e um marcador; nova operação exige autorização específica |
+| Caldera | Adapter restrito de diagnóstico/health com allowlist | Execução e evidências desconectadas até binding verificado; não executa nem coleta |
+| CI/CD GitHub | Evento GitHub Actions revisado ligado à aprovação Demo e ao worker; prévia host-only e publicação de check separadamente autorizada | Um evento revisado por execução; somente Demo sintético |
+| Assistência de investigação | Prévia advisory local a partir da evidência sintética do workspace | Somente Demo; não inventa evidência nem decide de forma autônoma |
 | Recuperação | Backup consistente, restore offline, quarentena, reconciliação e novo ciclo Demo em clone | Sem cutover, recuperação entre hosts ou RPO/RTO garantidos |
 | Cópia cifrada | age/X25519 opcional host-only, chave separada, restore verificado e plano de retenção | Sem upload/expurgo; originais permanecem em claro; custódia ainda local |
 
@@ -163,9 +169,9 @@ flowchart LR
   Linux --> Receipts[Recibo e cleanup]
   Receipts --> DB
   Demo --> Telemetry[TelemetryProvider Demo]
-  Worker --> Wazuh[Coleta Wazuh aprovada]
+  Worker --> SIEM[Coleta SIEM aprovada: Wazuh / Elastic]
   Telemetry --> Validate[Correlação e validação]
-  Wazuh --> Validate
+  SIEM --> Validate
   Validate --> Evidence[Evidências / resultados / relatórios]
   Evidence --> DB
 ```
@@ -218,7 +224,10 @@ Git; não substitui testes, auditoria, revisão humana ou ensaio de instalação
   de parsing utilizado não carrega o cache; não alegamos zero vulnerabilidades.
   [Revisão e premissa testada](docs/security/dependency-advisories.json).
 - Sigma sem backend/pipeline compatível permanece bloqueado; Atomic importa somente
-  metadados. Windows, Caldera, outros SIEMs/EDRs e IA permanecem roadmap.
+  metadados. Elastic Security read-only é o segundo conector defensivo; Windows,
+  Caldera, CI/CD GitHub e a assistência de investigação existem em escopo
+  restrito/Demo (ver a tabela acima). Execução real de Caldera, outros SIEMs/EDRs,
+  SSO e IA autônoma permanecem roadmap.
 - Backup não recupera automaticamente configuração, segredos, imagens ou journals
   dos laboratórios. Chave/ciphertext no mesmo computador não protegem contra perda
   do host. Destino externo foi adiado; nenhuma cópia foi enviada.
