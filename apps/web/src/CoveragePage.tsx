@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Download, ShieldCheck } from 'lucide-react'
 import { CoverageFilters, runOptions, useCoverageFilters } from './CoverageFilters'
 import { ScopeChanges } from './ScopeChanges'
+import { AttackDomainView } from './AttackDomainView'
 import {
   api,
   Badge,
@@ -12,6 +13,7 @@ import {
   Loading,
   PageHeading,
   Panel,
+  TableScroll,
   useAction,
   useData,
 } from './lib'
@@ -19,6 +21,14 @@ import type { Comparison, Coverage } from './types'
 import { EnvironmentComparison } from './EnvironmentComparison'
 
 export function CoveragePage() {
+  return (
+    <AttackDomainView>
+      <EnterpriseCoverage />
+    </AttackDomainView>
+  )
+}
+
+function EnterpriseCoverage() {
   const filters = useCoverageFilters(),
     data = useData<Coverage>(`/coverage?${filters.query}`, 5000),
     runs = useQuery({
@@ -269,32 +279,30 @@ export function CoveragePage() {
                 </button>
               ))}
             </div>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Teste</th>
-                    <th>Anterior</th>
-                    <th>Atual</th>
-                    <th>Mudança</th>
+            <TableScroll label="Comparação por teste">
+              <thead>
+                <tr>
+                  <th scope="col">Teste</th>
+                  <th scope="col">Anterior</th>
+                  <th scope="col">Atual</th>
+                  <th scope="col">Mudança</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.tests.map((t) => (
+                  <tr key={t.test_id}>
+                    <td>{t.test_id}</td>
+                    <td>
+                      <Badge value={t.before} />
+                    </td>
+                    <td>
+                      <Badge value={t.after} />
+                    </td>
+                    <td>{t.changed ? 'Resultado alterado' : 'Sem alteração'}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {comparison.tests.map((t) => (
-                    <tr key={t.test_id}>
-                      <td>{t.test_id}</td>
-                      <td>
-                        <Badge value={t.before} />
-                      </td>
-                      <td>
-                        <Badge value={t.after} />
-                      </td>
-                      <td>{t.changed ? 'Resultado alterado' : 'Sem alteração'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </TableScroll>
             <p className="mono muted-text comparison-context">
               Execuções: {comparison.before_id} → {comparison.after_id}
             </p>

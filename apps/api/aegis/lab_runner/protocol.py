@@ -151,6 +151,12 @@ class JobStatus(Message):
     receipt: Receipt | None
     receipt_sha256: str | None
 
+    @model_validator(mode="after")
+    def cleanup_requires_terminal_state(self):
+        if self.cleanup_state == "CLEANED" and self.state in (JobState.PREPARED, JobState.RUNNING):
+            raise ValueError("Cleanup confirmado exige estado terminal do job.")
+        return self
+
 
 class JobView(JobStatus):
     spec: JobSpec

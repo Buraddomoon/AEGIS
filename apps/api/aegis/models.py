@@ -86,6 +86,23 @@ class LoginSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
+class UserMfa(Base):
+    __tablename__ = "user_mfa"
+    __table_args__ = (
+        CheckConstraint("last_timecode >= 0", name="last_timecode"),
+        CheckConstraint(
+            "(recovery_session_hash IS NULL) = (recovery_expires_at IS NULL)",
+            name="recovery_session",
+        ),
+    )
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    encrypted_secret: Mapped[str] = mapped_column(Text)
+    last_timecode: Mapped[int] = mapped_column(Integer)
+    recovery_hashes: Mapped[list[str]] = mapped_column(ARRAY(String(64)))
+    recovery_session_hash: Mapped[str | None] = mapped_column(String(64))
+    recovery_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Laboratory(Entity, WorkspaceOwned, Base):
     __tablename__ = "laboratories"
     __table_args__ = (UniqueConstraint("workspace_id", "name"),)

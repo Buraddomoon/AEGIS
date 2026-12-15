@@ -25,6 +25,8 @@ export default function Login({
 }) {
   const [username, setUsername] = useState(''),
     [password, setPassword] = useState('')
+  const [needsFactor, setNeedsFactor] = useState(false),
+    [factor, setFactor] = useState('')
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [visible, setVisible] = useState(false)
@@ -77,14 +79,20 @@ export default function Login({
               setBusy(true)
               setError('')
               try {
-                const result = await api<{ user: User }>('/auth/login', {
+                const result = await api<{ user: User } | { mfa_required: true }>('/auth/login', {
                   method: 'POST',
-                  body: JSON.stringify({ username, password }),
+                  body: JSON.stringify({ username, password, ...(needsFactor ? { factor } : {}) }),
                 })
+                if ('mfa_required' in result) {
+                  setNeedsFactor(true)
+                  return
+                }
+                setPassword('')
                 await onLogin(result.user)
               } catch (err) {
                 setError((err as Error).message)
               } finally {
+                setFactor('')
                 setBusy(false)
               }
             }}
@@ -109,7 +117,11 @@ export default function Login({
                 required
                 placeholder="Seu usuário"
                 value={username}
-                onChange={(event) => setUsername(event.target.value)}
+                onChange={(event) => {
+                  setUsername(event.target.value)
+                  setNeedsFactor(false)
+                  setFactor('')
+                }}
                 disabled={busy}
               />
             </label>
@@ -136,6 +148,23 @@ export default function Login({
                 {visible ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+            {needsFactor && (
+              <label>
+                Código do autenticador ou de recuperação
+                <input
+                  type="text"
+                  autoComplete="one-time-code"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoFocus
+                  required
+                  maxLength={32}
+                  value={factor}
+                  onChange={(event) => setFactor(event.target.value.trim())}
+                  disabled={busy}
+                />
+              </label>
+            )}
             {error && (
               <div id="login-error" className="notice danger" role="alert">
                 {error}

@@ -1,8 +1,8 @@
-import { render, screen, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, waitFor, cleanup, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Badge } from './lib'
+import { Badge, Modal } from './lib'
 import { Catalog } from './Catalog'
 
 afterEach(() => {
@@ -54,7 +54,8 @@ describe('Coverage and catalog states', () => {
       }),
     )
     renderCatalog()
-    await screen.findByText(/Unix Shell/)
+    const matrix = await screen.findByRole('region', { name: 'Técnicas por tática' })
+    expect(within(matrix).getByRole('button', { name: /Unix Shell.*Não avaliado/ })).toBeVisible()
     await userEvent.type(screen.getByLabelText('Pesquisar técnica'), 'nonexistent')
     expect(screen.getByText('Nenhuma técnica corresponde aos filtros')).toBeInTheDocument()
     await userEvent.clear(screen.getByLabelText('Pesquisar técnica'))
@@ -77,4 +78,35 @@ describe('Coverage and catalog states', () => {
     })
     expect(screen.queryByText(/Unix Shell/)).not.toBeInTheDocument()
   })
+})
+
+it('uses the dialog heading as its name and leaves a refused Escape open', () => {
+  const showModal = HTMLDialogElement.prototype.showModal
+  const close = HTMLDialogElement.prototype.close
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+  }
+  try {
+    const onClose = vi.fn()
+    const mounted = render(
+      <Modal title="Revisar" onClose={onClose}>
+        Em processamento
+      </Modal>,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Revisar' })
+    const cancel = new Event('cancel', { cancelable: true })
+    expect(dialog.dispatchEvent(cancel)).toBe(false)
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(dialog).toHaveAttribute('open')
+    mounted.unmount()
+    expect(dialog).not.toHaveAttribute('open')
+  } finally {
+    if (showModal) HTMLDialogElement.prototype.showModal = showModal
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+    if (close) HTMLDialogElement.prototype.close = close
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
+  }
 })

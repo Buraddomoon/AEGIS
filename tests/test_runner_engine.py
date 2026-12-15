@@ -182,8 +182,11 @@ def test_restart_marks_ambiguous_intent_without_replaying(tmp_path):
     try:
         result = second.journal.get(view.spec.job_id)
         assert result.state == "INTERRUPTED"
+        assert result.generation == view.generation and result.spec_hash == view.spec_hash
         assert second.start(view.spec.job_id, bound(view)).state == "INTERRUPTED"
         assert second.active is None
+        with pytest.raises(Conflict, match="Runner reservado"):
+            prepare(second)
         assert second.cleanup(view.spec.job_id, bound(view)).cleanup_state == "CLEANED"
         rows = (
             sqlite3.connect(second.journal.path)

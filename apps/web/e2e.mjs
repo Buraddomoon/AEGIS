@@ -2,6 +2,16 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import puppeteer from 'puppeteer-core'
+import {
+  activate,
+  assertViewport,
+  contrastInBrowser,
+  desktopNavigation,
+  focusIs,
+  matrixAndTable,
+  mobileNavigation,
+  verifyChartData,
+} from './e2e-accessibility.mjs'
 
 let input = ''
 for await (const chunk of process.stdin) input += chunk
@@ -214,10 +224,22 @@ try {
   await page.goto(origin, { waitUntil: 'networkidle0' })
   await page.waitForSelector('input[autocomplete="username"]')
   await screenshot('login')
-  await page.type('input[autocomplete="username"]', username)
-  await page.type('input[autocomplete="current-password"]', password)
-  await button('Entrar no workspace')
+  const contrast = await contrastInBrowser(page)
+  await page.keyboard.press('Tab')
+  await focusIs(page, 'input[autocomplete="username"]')
+  await page.keyboard.type(username)
+  await page.keyboard.press('Tab')
+  await focusIs(page, 'input[autocomplete="current-password"]')
+  await page.keyboard.type(password)
+  await page.keyboard.press('Enter')
   await text('Visão geral')
+  await desktopNavigation(page)
+  await assertViewport(page, 'Visão geral a 1440px')
+  // Firefox can leave the document unfocused after a native download.
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+  await mobileNavigation(page)
+  await screenshot('accessibility-mobile-table', true)
+  await page.setViewport({ width: 1440, height: 1100, deviceScaleFactor: 1 })
   // Atomic uses official source bytes only as inert data in this disposable schema.
   const atomicFixture = JSON.parse(await readFile('../../fixtures/atomic/T1059.004.json', 'utf8'))
   const atomicBefore = await page.evaluate(async () => ({
@@ -340,14 +362,18 @@ try {
   )
   await page.click('dialog button[aria-label="Fechar"]')
   await screenshot('attack-catalog')
-  await page.locator('input[aria-label="Pesquisar técnica"]').fill('T1059.004')
-  await text('1 técnicas no filtro atual')
-  await page.click('button[aria-label="Visualização em tabela"]')
-  await button('T1059.004')
-  await page.waitForSelector('dialog[open]')
-  await page.click('dialog button[aria-label="Fechar"]')
+  await matrixAndTable(page)
+  await assertViewport(page, 'Matriz ATT&CK a 1440px')
   await navigate('campaigns')
-  await button('Nova campanha')
+  await page.waitForSelector('main .page-heading button')
+  await activate(page, 'main .page-heading button')
+  await focusIs(page, 'dialog[open] button[aria-label="Fechar"]')
+  await page.keyboard.press('Escape')
+  await focusIs(page, 'main .page-heading button')
+  await page.keyboard.press('Enter')
+  await focusIs(page, 'dialog[open] button[aria-label="Fechar"]')
+  await page.keyboard.press('Tab')
+  await focusIs(page, 'dialog input[minlength="3"]')
   await page.locator('dialog input[minlength="3"]').fill('Endpoint Detection Validation')
   await page.type(
     'dialog textarea',
@@ -364,13 +390,26 @@ try {
   await page.waitForSelector('dialog fieldset input[type="checkbox"]')
   const checks = await page.$$('dialog input[type="checkbox"]')
   for (const check of checks) await check.click()
-  await button('Criar campanha', 'dialog button')
+  await activate(page, 'dialog button[type="submit"]:enabled')
   await page.waitForFunction(() => !document.querySelector('dialog[open]'))
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('[role="status"]')].some((el) =>
+      el.textContent.includes('Campanha criada'),
+    ),
+  )
   await button('Solicitar execução')
   await page.waitForFunction(() => location.hash.includes('executions/'))
   const firstId = await page.evaluate(() => location.hash.split('/')[1])
   await approveAndRun()
   await screenshot('execution')
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+  await navigate('overview')
+  await text('4 testes concluídos')
+  await verifyChartData(page, 1)
+  await screenshot('accessibility-chart-data')
+  await page.setViewport({ width: 1440, height: 1100, deviceScaleFactor: 1 })
+  await navigate(`executions/${firstId}`)
+  await text('Execução e cleanup demonstrativos concluídos.')
   const evidence = await page.$('.evidence-button')
   await evidence.click()
   await page.waitForSelector('dialog[open] pre')
@@ -820,11 +859,7 @@ level: informational
     'Later rule changes must not regenerate frozen automatic snapshots',
   )
   await text('20 testes concluídos')
-  assert.equal(
-    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    true,
-    'Mobile layout overflow',
-  )
+  await assertViewport(page, 'Visão geral a 390px após as execuções')
   await screenshot('mobile')
   assert.deepEqual(errors, [], 'Browser errors')
   console.log(
@@ -844,6 +879,21 @@ level: informational
       pdfExports: pdfExportCount,
       automaticReports: 2,
       browserErrors: errors.length,
+      accessibility: {
+        viewports: [1440, 390],
+        keyboard: [
+          'login',
+          'skip link',
+          'quick navigation',
+          'matrix',
+          'dialog',
+          'campaign form',
+          'chart data',
+          'mobile drawer',
+          'table scroll',
+        ],
+        contrast,
+      },
     }),
   )
 } catch (error) {

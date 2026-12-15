@@ -173,6 +173,7 @@ def test_populated_b7_upgrade_preserves_all_existing_rows(db_ready, pg_engine):
         after = inventory()
         for table in ("atomic_documents", "atomic_entries", "atomic_reviews"):
             assert after.pop(table) == []
+        assert after.pop("user_mfa") == []
         assert [json.loads(row)["id"] for row in after.pop("workspaces")] == [LEGACY_WORKSPACE_ID]
         assert len(after.pop("workspace_memberships")) == len(before["users"])
         assert after == before

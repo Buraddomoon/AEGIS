@@ -155,3 +155,17 @@ it('confirms own session revocation and signals session end only after API succe
     removeEventListener('aegis-session-ended', ended)
   }
 })
+
+it('edita o fuso de exibição local sem alterar a conta ou a sessão', async () => {
+  const { fetch } = setup(<Settings user={viewer} />)
+  try {
+    const field = screen.getByLabelText('Fuso de exibição')
+    expect(field).toHaveValue('')
+    await userEvent.selectOptions(field, 'America/Sao_Paulo')
+    expect(field).toHaveValue('America/Sao_Paulo')
+    expect(localStorage.getItem('aegis.display-time-zone')).toBe('America/Sao_Paulo')
+    expect(fetch.mock.calls.every(([, options]) => !options?.method)).toBe(true)
+  } finally {
+    localStorage.clear()
+  }
+})
