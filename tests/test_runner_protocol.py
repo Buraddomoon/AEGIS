@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 from aegis.lab_runner.files import Workspace
-from aegis.lab_runner.protocol import JobSpec
+from aegis.lab_runner.protocol import JobSpec, JobView, WindowsJobSpec, WindowsJobView
 from pydantic import ValidationError
 
 
@@ -37,6 +37,25 @@ def spec(**changes):
 def test_protocol_refuses_commands_paths_unknown_tests_and_invalid_identity(changes):
     with pytest.raises(ValidationError):
         spec(**changes)
+
+
+@pytest.mark.parametrize("view_type", [JobView, WindowsJobView])
+@pytest.mark.parametrize("state", ["PREPARED", "RUNNING"])
+def test_cleanup_confirmation_requires_terminal_job(view_type, state):
+    job = spec()
+    if view_type is WindowsJobView:
+        job = WindowsJobSpec(**job.model_dump(exclude={"protocol", "test_id"}))
+    with pytest.raises(ValidationError, match="estado terminal"):
+        view_type(
+            spec=job,
+            spec_hash="a" * 64,
+            generation=uuid4(),
+            state=state,
+            cleanup_state="CLEANED",
+            reason=None,
+            receipt=None,
+            receipt_sha256=None,
+        )
 
 
 def test_workspace_cleanup_is_scoped_and_idempotent(tmp_path):

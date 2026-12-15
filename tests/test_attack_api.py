@@ -6,6 +6,7 @@ import uuid
 
 import pytest
 from aegis import services, worker
+from aegis.config import settings
 from aegis.domain.validation import digest
 from aegis.main import create_app
 from aegis.models import (
@@ -253,7 +254,24 @@ def test_legacy_scope_is_visible_without_fabricated_version(catalog_client):
     assert (
         coverage["evaluated_techniques"] == 0 and coverage["historical_evaluated_techniques"] == 1
     )
-    assert "não registrada" in client.get("/api/v1/reports/" + identifier + "?format=html").text
+    report_url = "/api/v1/reports/" + identifier
+    exports = {}
+    for format in ("json", "html", "pdf"):
+        response = client.get(report_url, params={"format": format})
+        assert response.status_code == 200
+        exports[format] = response.content
+    assert "não registrada" in exports["html"].decode()
+
+    root = "/api/v1/catalog/attack/ics"
+    release = client.get(root + "/releases").json()["items"][0]
+    snapshot = client.get(
+        root + "/coverage",
+        params={"domain": release["domain"], "release_id": release["release_id"]},
+    ).json()
+    assert snapshot["counts"]["valid_tests"] == 0
+    assert snapshot["counts"]["evaluated_techniques"] == 0
+    for format, before in exports.items():
+        assert client.get(report_url, params={"format": format}).content == before
 
 
 def test_unknown_catalog_scope_cannot_be_claimed_after_upgrade(catalog_client):
@@ -285,3 +303,82 @@ def test_catalog_endpoints_are_authenticated_and_read_only(catalog_client):
     assert client.post("/api/v1/catalog/attack", json={}).status_code == 405
     with TestClient(create_app()) as unauthenticated:
         assert unauthenticated.get("/api/v1/catalog/attack").status_code == 401
+
+
+def test_ics_snapshot_filters_coverage_and_never_joins_enterprise(catalog_client):
+    client, _, _ = catalog_client
+    enterprise = client.get("/api/v1/catalog/attack").json()
+    old_coverage = client.get("/api/v1/coverage").json()
+    root = "/api/v1/catalog/attack/ics"
+    release = client.get(root + "/releases").json()["items"][0]
+    assert release["version"] == "20.1" and release["domain"] == "ics-attack"
+    assert release["release_id"] != enterprise["current"]["id"]
+    assert len(release["tactics"]) == 12 and "None" not in release["platforms"]
+    endpoint = root + "/coverage"
+    scope = {"domain": "ics-attack", "release_id": release["release_id"]}
+    result = client.get(endpoint, params=scope)
+    assert result.status_code == 200, result.text
+    assert result.headers["cache-control"] == "no-store"
+    snapshot = result.json()
+    assert all(snapshot["selection"][key] == value for key, value in scope.items())
+    assert snapshot["scope_sha256"] == digest(snapshot["selection"])
+    assert snapshot == client.get(endpoint, params=scope).json()
+    assert snapshot.pop("snapshot_sha256") == digest(snapshot)
+    assert snapshot["counts"] == {
+        "matching_references": 104,
+        "catalogued_techniques": 104,
+        "evaluated_techniques": 0,
+        "valid_tests": 0,
+        "detected_percentage": None,
+    }
+    assert all(item["coverage"] == "NOT_TESTED" for item in snapshot["items"])
+    filtered = client.get(
+        endpoint, params=scope | {"q": " T ", "tactic": "execution", "platform": "Windows"}
+    ).json()
+    assert 0 < filtered["counts"]["catalogued_techniques"] < 104
+    assert filtered["scope_sha256"] != snapshot["scope_sha256"]
+    assert all(
+        "execution" in t["tactics"] and "Windows" in t["platforms"] for t in filtered["items"]
+    )
+    retired = client.get(endpoint, params=scope | {"lifecycle": "revoked"}).json()
+    assert retired["counts"]["matching_references"] == 9
+    assert retired["counts"]["catalogued_techniques"] == 0
+    assert all(item["coverage"] is None for item in retired["items"])
+    assert client.get(endpoint, params={"release_id": scope["release_id"]}).status_code == 422
+    assert client.get(endpoint, params={"domain": scope["domain"]}).status_code == 422
+    assert client.get(endpoint, params=scope | {"domain": "enterprise-attack"}).status_code == 422
+    assert client.get(endpoint, params=scope | {"mode": "demo"}).status_code == 422
+    assert (
+        client.get(endpoint, params=scope | {"release_id": enterprise["current"]["id"]}).status_code
+        == 404
+    )
+    assert (
+        client.get("/api/v1/coverage", params={"catalog_release": scope["release_id"]}).status_code
+        == 404
+    )
+    assert client.get("/api/v1/catalog/attack").json() == enterprise
+    latest = client.get("/api/v1/coverage").json()
+    latest.pop("snapshot_at")
+    old_coverage.pop("snapshot_at")
+    assert latest == old_coverage
+
+
+def test_ics_routes_require_login(client):
+    for route in ("releases", "coverage"):
+        assert client.get(f"/api/v1/catalog/attack/ics/{route}").status_code == 401
+
+
+def test_ics_drift_does_not_fall_back_to_enterprise(catalog_client, monkeypatch, tmp_path):
+    client, _, _ = catalog_client
+    root = "/api/v1/catalog/attack/ics"
+    release = client.get(root + "/releases").json()["items"][0]
+    monkeypatch.setattr(settings(), "fixtures_path", tmp_path)
+    assert client.get(root + "/releases").status_code == 409
+    assert (
+        client.get(
+            root + "/coverage",
+            params={"domain": release["domain"], "release_id": release["release_id"]},
+        ).status_code
+        == 409
+    )
+    assert client.get("/api/v1/catalog/attack").json()["status"] == "ready"

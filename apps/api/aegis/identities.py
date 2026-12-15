@@ -4,13 +4,14 @@ from fastapi import HTTPException, Request
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from aegis import workspace_db
+from aegis import mfa, workspace_db
 from aegis.models import (
     LEGACY_WORKSPACE_ID,
     Approval,
     CampaignRun,
     LoginSession,
     User,
+    UserMfa,
     WorkspaceMembership,
 )
 from aegis.security import audit, current_user, hasher, rate_limit, verify_password
@@ -99,11 +100,23 @@ def update(db: Session, user: User, item: User, role: str, active: bool) -> None
     )
 
 
-def password(db: Session, user: User, item: User, value: str, current: str | None = None) -> None:
+def password(
+    db: Session,
+    user: User,
+    item: User,
+    value: str,
+    current: str | None = None,
+    *,
+    factor: UserMfa | None = None,
+    code: str | None = None,
+) -> None:
     if current is not None and not verify_password(item.password_hash, current):
         audit(db, user.id, "user.password_failed", item.id)
         db.commit()
         raise HTTPException(403, "Senha atual inválida.")
+    if factor is not None:
+        mfa.limit_management(user.id)
+        mfa.consume_code(factor, code)
     item.password_hash = hasher.hash(value)
     count = revoke(db, item)
     audit(

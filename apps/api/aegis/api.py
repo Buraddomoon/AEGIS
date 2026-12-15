@@ -17,6 +17,7 @@ from aegis import (
     identities,
     lab_registry,
     linux_labs,
+    mfa,
     queries,
     rule_links,
     scheduling,
@@ -34,12 +35,15 @@ from aegis.analytics_api import router as analytics_router
 from aegis.atomic_api import router as atomic_router
 from aegis.catalog import store as catalog
 from aegis.catalog.api import router as catalog_router
+from aegis.cicd_api import router as cicd_router
 from aegis.config import settings
 from aegis.db import get_db
+from aegis.domain.assistance import AssistanceUnavailable
 from aegis.domain.recommendations import analyze_recommendations
 from aegis.domain.validation import digest
 from aegis.integrations import (
     elastic_config,
+    investigation_assistance,
     sigma_conversion,
     sigma_mapping,
     sigma_readiness,
@@ -67,6 +71,7 @@ from aegis.models import (
     TestDefinition,
     TestExecution,
     User,
+    UserMfa,
 )
 from aegis.models import (
     now as models_now,
@@ -93,6 +98,7 @@ router.include_router(catalog_router)
 router.include_router(atomic_router)
 router.include_router(analytics_router)
 router.include_router(scheduled_report_router)
+router.include_router(cicd_router)
 router.include_router(workspaces.router)
 DB = Annotated[Session, Depends(get_db)]
 Account = Annotated[User, Depends(current_user)]
@@ -120,8 +126,19 @@ def ready(db: DB, response: Response) -> dict:
     return {"status": "ready", "database": True, "redis": True}
 
 
+def set_session_cookies(response: Response, token: str, csrf: str) -> None:
+    options = {
+        "secure": settings().secure_cookies,
+        "samesite": "strict",
+        "max_age": settings().session_hours * 3600,
+        "path": "/",
+    }
+    response.set_cookie("aegis_session", token, httponly=True, **options)
+    response.set_cookie("aegis_csrf", csrf, httponly=False, **options)
+
+
 @router.post("/auth/login", tags=["Identity"])
-def login(data: schemas.Login, request: Request, response: Response, db: DB) -> dict:
+def login(data: schemas.LoginAttempt, request: Request, response: Response, db: DB) -> dict:
     if request.headers.get("x-aegis-request") != "browser":
         raise HTTPException(403, "Cabeçalho de proteção do login ausente.")
     host = request.client.host if request.client else "unknown"
@@ -134,30 +151,105 @@ def login(data: schemas.Login, request: Request, response: Response, db: DB) -> 
         audit(db, None, "auth.failed", "login")
         db.commit()
         raise HTTPException(401, "Credenciais inválidas.")
+    factor = db.get(UserMfa, user.id)
+    recovered = False
+    if factor is not None:
+        mfa.require_origin(request)
+        mfa.cipher()
+        if data.factor is None:
+            response.status_code = 202
+            return {"mfa_required": True}
+        recovered = mfa.consume_login_factor(factor, data.factor)
     old_token = request.cookies.get("aegis_session")
-    if old_token:
+    if recovered:
+        identities.revoke(db, user)
+    elif old_token:
         previous = db.get(LoginSession, token_hash(old_token))
         if previous:
             db.delete(previous)
     token, csrf = create_session(db, user)
+    if recovered and factor is not None:
+        mfa.mark_recovery_session(factor, token)
+        audit(db, user.id, "auth.mfa_recovery", user.id)
     if hasher.check_needs_rehash(user.password_hash):
         user.password_hash = hasher.hash(data.password)
     audit(db, user.id, "auth.login", user.id)
     db.commit()
-    options = {
-        "secure": settings().secure_cookies,
-        "samesite": "strict",
-        "max_age": settings().session_hours * 3600,
-        "path": "/",
-    }
-    response.set_cookie("aegis_session", token, httponly=True, **options)
-    response.set_cookie("aegis_csrf", csrf, httponly=False, **options)
+    set_session_cookies(response, token, csrf)
     return {"user": schemas.UserRead.model_validate(user).model_dump(), "csrf_token": csrf}
 
 
 @router.get("/auth/me", response_model=schemas.UserRead, tags=["Identity"])
 def me(user: Account):
     return user
+
+
+@router.get("/auth/mfa", tags=["Identity"])
+def mfa_status(user: Account, request: Request, db: DB) -> dict:
+    factor = db.get(UserMfa, user.id)
+    return {
+        "available": settings().mfa_encryption_key is not None,
+        "enabled": factor is not None,
+        "recovery_setup": factor is not None
+        and mfa.allow_recovery_setup(factor, request.state.session.token_hash),
+    }
+
+
+@router.post("/auth/mfa/setup", tags=["Identity"])
+def mfa_setup(data: schemas.MfaSetup, user: Account, request: Request, db: DB) -> dict:
+    mfa.require_origin(request)
+    user = identities.actor(db, request)
+    mfa.limit_management(user.id)
+    if not verify_password(user.password_hash, data.current_password):
+        raise HTTPException(403, "Senha atual inválida.")
+    factor = db.get(UserMfa, user.id)
+    session_hash = request.state.session.token_hash
+    if factor is not None and not mfa.allow_recovery_setup(factor, session_hash):
+        mfa.consume_code(factor, data.code)
+    result = mfa.start_setup(user.id, session_hash)
+    db.commit()
+    return result
+
+
+@router.post("/auth/mfa/confirm", tags=["Identity"])
+def mfa_confirm(
+    data: schemas.MfaConfirm, user: Account, request: Request, response: Response, db: DB
+) -> dict:
+    mfa.require_origin(request)
+    user = identities.actor(db, request)
+    mfa.limit_management(user.id)
+    factor = db.get(UserMfa, user.id)
+    if factor is None:
+        factor = UserMfa(user_id=user.id)
+        db.add(factor)
+    codes = mfa.confirm_setup(factor, request.state.session.token_hash, data.setup_token, data.code)
+    count = identities.revoke(db, user)
+    token, csrf = create_session(db, user)
+    audit(db, user.id, "auth.mfa_configured", user.id, revoked_sessions=count)
+    db.commit()
+    set_session_cookies(response, token, csrf)
+    return {"recovery_codes": codes}
+
+
+@router.post("/auth/mfa/remove", status_code=204, tags=["Identity"])
+def mfa_remove(
+    data: schemas.MfaRemove, user: Account, request: Request, response: Response, db: DB
+):
+    mfa.require_origin(request)
+    user = identities.actor(db, request)
+    mfa.limit_management(user.id)
+    factor = db.get(UserMfa, user.id)
+    if factor is None:
+        raise HTTPException(409, "A autenticação em duas etapas não está ativa.")
+    if not verify_password(user.password_hash, data.current_password):
+        raise HTTPException(403, "Senha atual inválida.")
+    mfa.consume_code(factor, data.code)
+    db.delete(factor)
+    count = identities.revoke(db, user)
+    audit(db, user.id, "auth.mfa_removed", user.id, revoked_sessions=count)
+    db.commit()
+    response.delete_cookie("aegis_session", path="/", secure=True, httponly=True, samesite="strict")
+    response.delete_cookie("aegis_csrf", path="/", secure=True, samesite="strict")
 
 
 @router.post("/auth/logout", status_code=204, tags=["Identity"])
@@ -208,7 +300,12 @@ def update_user(
 @router.post("/auth/password", status_code=204, tags=["Identity"])
 def change_password(data: schemas.PasswordChange, user: Account, request: Request, db: DB):
     user = identities.actor(db, request)
-    identities.password(db, user, user, data.new_password, data.current_password)
+    factor = db.get(UserMfa, user.id)
+    if factor is not None:
+        mfa.require_origin(request)
+    identities.password(
+        db, user, user, data.new_password, data.current_password, factor=factor, code=data.mfa_code
+    )
     db.commit()
 
 
@@ -787,7 +884,30 @@ def executions(
 def execution_detail(run_id: str, user: Viewer, db: DB) -> dict:
     with analytics.read_snapshot(db) as snapshot:
         detail = jsonable_encoder(queries.execution_detail(snapshot, run_id))
-        return {**detail, "recommendation_analysis": analyze_recommendations(detail)}
+        return {
+            **detail,
+            "recommendation_analysis": analyze_recommendations(detail),
+            "assistance_available": (
+                settings().investigation_assistance_demo
+                and detail["synthetic"]
+                and detail["state"] == "COMPLETED"
+            ),
+        }
+
+
+@router.post("/executions/{run_id}/assistance", tags=["Executions"])
+def investigation_draft(run_id: str, user: Operator, db: DB, response: Response) -> dict:
+    if not settings().investigation_assistance_demo:
+        raise HTTPException(404, "Assistência desativada.")
+    rate_limit("investigation-assistance:" + user.id, 10, 60)
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        with analytics.read_snapshot(db) as snapshot:
+            return investigation_assistance.preview(
+                snapshot, run_id, investigation_assistance.demo_provider
+            )
+    except AssistanceUnavailable as exc:
+        raise HTTPException(422, str(exc)) from None
 
 
 @router.get("/reports/{run_id}/recommendations", tags=["Reports"])

@@ -69,3 +69,39 @@ simula falha de limpeza no adaptador Demo, interrompe Redis e PostgreSQL e
 verifica a retomada, a reserva e o relatório. O resumo e as capturas ficam no
 diretório privado `.local/aegis30-*/`. O script remove apenas os containers,
 volumes e rede que criou. Execute-o fora de um laboratório real.
+
+## Caldera
+
+O adaptador da #134 mantém o Caldera desconectado da execução e da coleta
+defensiva. O único diagnóstico do adaptador é `check_health`, uma leitura da
+rota de saúde da versão fixada em 5.3.0. O diagnóstico exige uma origem HTTPS
+e uma credencial configuradas, com redirecionamentos e proxies de ambiente
+desativados. O formato da resposta e as falhas HTTP, de transporte e de
+decodificação têm cobertura por mocks. A autenticação perante uma instância
+real segue sem validação.
+
+| Comportamento | Resultado da revisão offline |
+| --- | --- |
+| Preparar ou executar | `prepare` rejeita escopos fora da allowlist e sinaliza execução desconectada para os demais. `execute` devolve `False` sem solicitar uma operação. |
+| Coletar evidências | A coleta retorna indisponível, incompleta e vazia. Identificadores de laboratório, ativo e execução precisam de procedência própria para correlação. |
+| Interpretar o diagnóstico ou um recibo | O sucesso do diagnóstico comprova somente a resposta de saúde. O estado `DETECTED` exige execução confirmada e alerta correlacionado de uma fonte defensiva independente. |
+| Confirmar cancelamento | `cleanup` informa falha de confirmação. O estado remoto e a limpeza seguem indeterminados. |
+
+Os caminhos do rascunho para disparo, coleta e cancelamento remoto foram
+desativados. Eles careciam de vínculo verificável com a identidade do ativo,
+a autorização do escopo e a execução externa. A confirmação dos estados
+remotos, o tratamento de efeitos ambíguos em uma operação real e o ensaio de
+laboratório continuam pendentes na #134.
+
+Execute os testes de contrato com o ambiente de desenvolvimento do AEGIS.
+O teste HTTP usa o transporte em memória do HTTPX e respostas simuladas.
+
+```bash
+PYTHONPATH=apps/api .venv/bin/python -m pytest -q \
+  tests/integrations/test_caldera_adapter.py tests/test_caldera_health_fixture.py tests/test_domain.py
+```
+
+O relatório da #133 documenta a origem da fixture de saúde e os vereditos esperados.
+O contrato sintético da #134 cobre estados, prazos e recibos locais.
+[Relatório de validação](../evidence/caldera-2026-12-03/README.md).
+[Contrato offline](caldera-fixture.md).

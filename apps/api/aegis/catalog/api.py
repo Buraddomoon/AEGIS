@@ -1,15 +1,18 @@
 """Authenticated read-only catalog provenance and immutable release browsing."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, load_only
 
 from aegis import workspace_db
-from aegis.catalog import review, store
+from aegis.catalog import ics, review, store
+from aegis.config import settings
 from aegis.db import get_db, session_factory
+from aegis.domain.validation import digest
 from aegis.models import AttackCatalogRelease, AttackTechnique, User
 from aegis.security import administrator, current_user, rate_limit
 
@@ -242,3 +245,90 @@ def snapshot(
         "release": metadata(release),
         "limitation": "Snapshot histórico de metadados. Presença no catálogo não demonstra execução ou detecção.",
     }
+
+
+class IcsScope(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    domain: Literal["ics-attack"]
+    release_id: str = Field(pattern=r"^[a-f0-9]{64}$")
+    q: str = Field(default="", max_length=100)
+    tactic: str = Field(default="", max_length=80)
+    platform: str = Field(default="", max_length=80)
+    lifecycle: Literal["active", "revoked", "deprecated", "all"] = "active"
+
+
+def ics_document(release_id):
+    try:
+        return ics.published(settings().fixtures_path / "attack", release_id)
+    except KeyError:
+        raise HTTPException(404, "Release ATT&CK para ICS não encontrada.") from None
+    except (OSError, ValueError):
+        raise HTTPException(409, "Integridade da release ATT&CK para ICS divergente.") from None
+
+
+def ics_metadata(document, release_id):
+    return {
+        "domain": document.domain,
+        "release_id": release_id,
+        "version": document.version,
+        "profile": document.profile,
+        "source_commit": document.source_commit,
+        "source_url": document.source_url,
+        "source_sha256": document.source_sha256,
+        "license_sha256": document.license_sha256,
+        "license_url": f"{ics.BASE}{document.source_commit}/LICENSE.txt",
+        "copyright": "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.",
+    }
+
+
+@router.get("/ics/releases")
+def ics_releases(user: Viewer, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    items = []
+    for release_id in ics.RELEASES:
+        document = ics_document(release_id)
+        items.append(
+            {
+                **ics_metadata(document, release_id),
+                "tactics": [tactic.model_dump() for tactic in document.tactics],
+                "platforms": sorted(
+                    {p for technique in document.techniques for p in technique.platforms}
+                ),
+            }
+        )
+    return {"items": items}
+
+
+@router.get("/ics/coverage")
+def ics_coverage(user: Viewer, response: Response, scope: Annotated[IcsScope, Query()]):
+    response.headers["Cache-Control"] = "no-store"
+    document = ics_document(scope.release_id)
+    search = scope.q.strip().casefold()
+    items = [
+        {
+            **technique.model_dump(),
+            "coverage": "NOT_TESTED" if technique.lifecycle == "active" else None,
+        }
+        for technique in document.techniques
+        if (scope.lifecycle == "all" or technique.lifecycle == scope.lifecycle)
+        and (not scope.tactic or scope.tactic in technique.tactics)
+        and (not scope.platform or scope.platform in technique.platforms)
+        and search in f"{technique.id} {technique.name}".casefold()
+    ]
+    selection = {"format": "aegis-ics-coverage-scope/1", **scope.model_dump(), "q": search}
+    snapshot = {
+        "format": "aegis-ics-coverage-snapshot/1",
+        "selection": selection,
+        "scope_sha256": digest(selection),
+        "release": ics_metadata(document, scope.release_id),
+        "tactics": [tactic.model_dump() for tactic in document.tactics],
+        "items": items,
+        "counts": {
+            "matching_references": len(items),
+            "catalogued_techniques": sum(item["lifecycle"] == "active" for item in items),
+            "evaluated_techniques": 0,
+            "valid_tests": 0,
+            "detected_percentage": None,
+        },
+    }
+    return {**snapshot, "snapshot_sha256": digest(snapshot)}

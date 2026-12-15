@@ -104,6 +104,9 @@ export default function App() {
   const [switching, setSwitching] = useState(false)
   const [accessDenied, setAccessDenied] = useState(false)
   const workspaceId = workspaceFromUrl()
+  const choices = memberships.data?.items ?? []
+  const workspace = choices.find((item) => item.id === (workspaceId ?? LEGACY_WORKSPACE))
+  const workspaceReady = !!workspace && !accessDenied && !switching && !memberships.isError
   useEffect(() => {
     const denied = () => {
       setAccessDenied(true)
@@ -163,7 +166,7 @@ export default function App() {
     return () => clearTimeout(timeout)
   }, [notice])
   useEffect(() => {
-    if (!user.data) return
+    if (!workspaceReady || mobile) return
     const shortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -172,7 +175,7 @@ export default function App() {
     }
     addEventListener('keydown', shortcut)
     return () => removeEventListener('keydown', shortcut)
-  }, [!!user.data])
+  }, [workspaceReady, mobile])
   useEffect(() => {
     if (!mobile) return
     const previousOverflow = document.body.style.overflow
@@ -212,11 +215,11 @@ export default function App() {
     }
   }, [mobile])
   useEffect(() => {
-    if (user.data) {
+    if (workspaceReady) {
       mainRef.current?.focus({ preventScroll: true })
       window.scrollTo({ top: 0 })
     }
-  }, [route, user.data?.id])
+  }, [route, workspaceReady])
   if (user.isLoading || switching)
     return (
       <div className="fullscreen">
@@ -236,8 +239,6 @@ export default function App() {
         }}
       />
     )
-  const choices = memberships.data?.items ?? []
-  const workspace = choices.find((item) => item.id === (workspaceId ?? LEGACY_WORKSPACE))
   const logout = async () => {
     await api('/auth/logout', { method: 'POST' })
     suspendWorkspaceRequests()
@@ -308,6 +309,7 @@ export default function App() {
         <a
           className="skip-link"
           href="#main"
+          inert={mobile}
           onClick={(event) => {
             event.preventDefault()
             mainRef.current?.focus()
@@ -474,10 +476,16 @@ export default function App() {
         {quickNav && (
           <QuickNavigation groups={visibleNavigation} onClose={() => setQuickNav(false)} />
         )}
+        <div className="sr-only" role="status">
+          {notice && !notice.error ? notice.message : ''}
+        </div>
+        <div className="sr-only" role="alert">
+          {notice?.error ? notice.message : ''}
+        </div>
         {notice && (
-          <div className={`toast ${notice.error ? 'danger' : ''}`} role="alert">
+          <div className={`toast ${notice.error ? 'danger' : ''}`}>
             {notice.error ? <Radio size={18} /> : <CheckCircle2 size={18} />}
-            <span>{notice.message}</span>
+            <span aria-hidden="true">{notice.message}</span>
             <button
               className="icon-button"
               aria-label="Dispensar mensagem"
