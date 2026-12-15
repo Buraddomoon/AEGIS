@@ -294,3 +294,16 @@ sincronização. Atualizar checkpoint curto quando necessário. Não fabricar /c
   Tentativas/falhas anteriores retidas. Provas e ACCEPTANCE-29.md em
   docs/evidence/operational-recovery-2026-11-28/; checkpoint operational-recovery.
   Pacote e autorização consumidos; parar, sem replay/reativação/próxima entrega.
+
+- #34 com aceite conjunto em15/12: #133/#134 atendidas. Revisão do fornecedor
+  Caldera 5.3.0 fixada (b24f6e7) e dois adaptadores — saúde restrita HTTPS com
+  execução desconectada e fixture sintética (connected=False) com estados/
+  cancelamento/timeouts/recibos por allowlist de escopo exato; telemetria
+  independente, recibo não gera DETECTED. Operações/alvos remotos autorizados
+  seguem vazios. Fonte c8b6ef3 e CI49355059256 SUCCESS: quatro partições Python
+  e React;110testes locais (53/37/3/17) e validação VM14/12 no contrato de
+  operação, distinta de ensaio nativo e CI. Autenticação HTTP real, ensaio
+  externo e implantação seguem pendentes por falta de infraestrutura/autorização,
+  não concedidas aqui. Demo preservado, sem operação Lab/SIEM. Ver
+  docs/development/caldera-checkpoint.md e docs/operations/caldera-fixture.md.
+  Entrega encerrada; parar.
