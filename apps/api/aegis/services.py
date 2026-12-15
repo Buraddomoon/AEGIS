@@ -8,6 +8,7 @@ from aegis import linux_labs, rule_links, telemetry, windows_labs, workspace_db
 from aegis.catalog import store as catalog
 from aegis.domain.states import TERMINAL, State, check_transition
 from aegis.domain.validation import LOGIC_VERSION, digest
+from aegis.integrations.elastic_config import PROVIDER as ELASTIC_SECURITY
 from aegis.models import (
     LEGACY_WORKSPACE_ID,
     Approval,
@@ -144,7 +145,7 @@ def snapshot_scope(db: Session, campaign: Campaign) -> dict:
             if backend is windows_labs
             else telemetry.scope_for(db, lab, asset)
         )
-        if scope["telemetry"]["provider"] == "wazuh-indexer":
+        if scope["telemetry"]["provider"] in {"wazuh-indexer", ELASTIC_SECURITY}:
             policy = scope["telemetry"]["policy"]
             scope["clock_skew_seconds"] = policy["clock_skew_seconds"]
             scope["ingestion_window_seconds"] = policy["ingestion_window_seconds"]

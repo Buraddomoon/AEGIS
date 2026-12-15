@@ -4,55 +4,29 @@ Outbound destination is deployment configuration, never request input. IP pinnin
 prevents DNS rebinding; TLS SNI and certificate hostname remain the configured host.
 """
 
-import asyncio
-import ipaddress
-import json
 import re
-import ssl
-import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from fnmatch import fnmatchcase
-from urllib.parse import urlsplit
 
 import httpx
 
 from aegis.config import settings
 from aegis.domain.contracts import Collection, Event, ExecutionContext
 from aegis.domain.validation import correlates, digest
+from aegis.integrations.indexer_transport import PinnedIndexerClient, pinned_origin
 from aegis.integrations.wazuh_config import WazuhCollectionConfig
 
 
 def validate_destination(url: str, allowed_ip: str, alerts_index: str, archives_index: str | None):
-    parsed = urlsplit(url)
-    if (
-        parsed.scheme != "https"
-        or not parsed.hostname
-        or parsed.username
-        or parsed.password
-        or parsed.path not in {"", "/"}
-        or parsed.query
-        or parsed.fragment
-    ):
-        raise ValueError("Indexer exige origem HTTPS sem caminho ou credenciais na URL.")
-    if parsed.port is not None and not 1 <= parsed.port <= 65535:
-        raise ValueError("Porta Indexer inválida.")
-    ip = ipaddress.ip_address(allowed_ip)
-    checked_ip = getattr(ip, "ipv4_mapped", None) or ip
-    if (
-        checked_ip.is_loopback
-        or checked_ip.is_link_local
-        or checked_ip.is_multicast
-        or checked_ip.is_unspecified
-    ):
-        raise ValueError("Destino de integração não permitido.")
+    parsed, ip = pinned_origin(url, allowed_ip)
     for index in [alerts_index, archives_index]:
         if index is not None and not re.fullmatch(r"[a-z0-9][a-z0-9._*-]{0,150}", index):
             raise ValueError("Padrão de índice inválido.")
     return parsed, ip
 
 
-class WazuhIndexerProvider:
+class WazuhIndexerProvider(PinnedIndexerClient):
     def __init__(
         self,
         url: str,
@@ -62,7 +36,7 @@ class WazuhIndexerProvider:
         ca_bundle: str | None = None,
         alerts_index: str = "wazuh-alerts-4.x-*",
         archives_index: str | None = None,
-        transport: httpx.BaseTransport | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
         policy: WazuhCollectionConfig | None = None,
         guard: Callable[[], None] = lambda: None,
         budget_end: float | None = None,
@@ -70,81 +44,22 @@ class WazuhIndexerProvider:
     ):
         if policy:
             alerts_index, archives_index = policy.alerts_index, policy.archives_index
-        parsed, ip = validate_destination(url, allowed_ip, alerts_index, archives_index)
+        validate_destination(url, allowed_ip, alerts_index, archives_index)
         if not username or not password:
             raise ValueError("Credenciais ausentes.")
-        self.policy, self.guard, self.budget_end = policy, guard, budget_end
-        self.bytes_read = 0
-        self.hostname = parsed.hostname
-        self.authority = parsed.netloc
-        address = f"[{ip}]" if ip.version == 6 else str(ip)
-        self.base = f"https://{address}:{parsed.port or 443}"
+        self.policy = policy
         self.alerts_index, self.archives_index = alerts_index, archives_index
-        self.loop, self.closed = asyncio.Runner(), False
-        self.client = httpx.AsyncClient(
+        super().__init__(
+            url,
+            allowed_ip,
             auth=(username, password),
-            verify=ssl.create_default_context(cafile=ca_bundle, cadata=ca_data),
+            ca_bundle=ca_bundle,
+            ca_data=ca_data,
+            request_timeout_seconds=policy.request_timeout_seconds if policy else 5,
+            guard=guard,
+            budget_end=budget_end,
             transport=transport,
-            timeout=httpx.Timeout(10, connect=3),
-            follow_redirects=False,
-            trust_env=False,
-            limits=httpx.Limits(max_connections=2),
         )
-
-    def _request(self, method: str, path: str, body: dict | None = None) -> dict:
-        return self.loop.run(self._request_async(method, path, body))
-
-    async def _request_async(self, method: str, path: str, body: dict | None) -> dict:
-        cleanup = method == "DELETE"
-        if not cleanup:
-            self.guard()
-        timeout = 0.5 if cleanup else (self.policy.request_timeout_seconds if self.policy else 5)
-        if self.budget_end is not None:
-            timeout = min(timeout, self.budget_end + (1 if cleanup else 0) - time.monotonic())
-            if timeout <= 0:
-                raise TimeoutError("Orçamento de consulta esgotado.")
-        request_end = time.monotonic() + timeout
-        # Total timeout covers pool/connect/TLS/headers and even a trickling body.
-        async with asyncio.timeout(timeout):
-            request = self.client.build_request(
-                method,
-                self.base + path,
-                json=body,
-                timeout=httpx.Timeout(timeout, connect=min(timeout, 2)),
-                headers={"Host": self.authority, "Accept-Encoding": "identity"},
-                extensions={"sni_hostname": self.hostname},
-            )
-            response = await self.client.send(request, stream=True)
-            try:
-                response.raise_for_status()
-                if 300 <= response.status_code < 400:
-                    raise ValueError("Redirects de integração são proibidos.")
-                if response.headers.get("content-encoding", "identity") != "identity":
-                    raise ValueError("Resposta comprimida não aceita neste contrato limitado.")
-                chunks, size = [], 0
-                async for chunk in response.aiter_bytes():
-                    if not cleanup:
-                        self.guard()
-                    size += len(chunk)
-                    self.bytes_read += len(chunk)
-                    if size > 8_000_000 or self.bytes_read > 16_000_000:
-                        raise ValueError("Resposta excede limite de tamanho.")
-                    chunks.append(chunk)
-                try:
-                    value = json.loads(b"".join(chunks))
-                except RecursionError:
-                    raise ValueError("Documento JSON excessivamente aninhado.") from None
-                if time.monotonic() > request_end:
-                    raise TimeoutError("Orçamento esgotado durante parsing.")
-            finally:
-                try:
-                    async with asyncio.timeout(0.5):
-                        await response.aclose()
-                except TimeoutError:
-                    pass
-        if not isinstance(value, dict):
-            raise ValueError("Schema de resposta inesperado.")
-        return value
 
     def test_connection(self) -> str:
         try:
@@ -363,20 +278,6 @@ class WazuhIndexerProvider:
             None if complete else " ".join(diagnostics),
             tuple(diagnostics),
         )
-
-    async def _close(self):
-        async with asyncio.timeout(0.5):
-            await self.client.aclose()
-
-    def close(self):
-        if not self.closed:
-            self.closed = True
-            try:
-                self.loop.run(self._close())
-            except TimeoutError:
-                pass
-            finally:
-                self.loop.close()
 
     def collect(self, context: ExecutionContext) -> Collection:
         try:

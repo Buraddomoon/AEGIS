@@ -5,15 +5,18 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from aegis import binding_review
+from aegis import binding_review, workspace_db
 from aegis.config import settings
 from aegis.db import session_factory
 from aegis.domain.contracts import Collection, ExecutionContext
 from aegis.domain.validation import digest
+from aegis.integrations import elastic_config
+from aegis.integrations.elastic import ElasticSecurityProvider
+from aegis.integrations.ingestion_polling import IngestionPollingProvider
 from aegis.integrations.wazuh import configured_provider
 from aegis.integrations.wazuh_config import WazuhCollectionConfig, configured_hash, descriptor
-from aegis.integrations.wazuh_polling import WazuhPollingProvider
 from aegis.models import (
+    LEGACY_WORKSPACE_ID,
     Asset,
     CampaignRun,
     Laboratory,
@@ -32,7 +35,7 @@ class UnavailableProvider:
             False,
             False,
             False,
-            "SIEM não consultado; binding Wazuh revisado ausente ou indisponível.",
+            "Coleta SIEM indisponível por falta de uma conexão defensiva revisada e acessível.",
         )
 
 
@@ -176,6 +179,19 @@ def unbind(db: Session, lab: Laboratory, actor: User, expected_hash: str | None 
 def scope_for(db: Session, lab: Laboratory, asset: Asset) -> dict:
     item = binding(db, lab.id)
     if item is None:
+        if (
+            workspace_db.current(db) == LEGACY_WORKSPACE_ID
+            and lab.kind == "linux"
+            and not asset.synthetic
+        ):
+            try:
+                profile = elastic_config.load_profile()
+            except ValueError:
+                profile = None
+            if profile is not None:
+                policy = profile.profile.policy
+                if str(policy.laboratory_id) == lab.id and str(policy.asset_id) == asset.id:
+                    return profile.scope()
         return {"provider": "unavailable"}
     try:
         value = reviewed_descriptor(item)
@@ -190,6 +206,23 @@ def scope_for(db: Session, lab: Laboratory, asset: Asset) -> dict:
 
 def scope_valid(db: Session, run: CampaignRun) -> bool:
     planned = run.scope.get("telemetry", {})
+    if planned.get("provider") == elastic_config.PROVIDER:
+        if (
+            run.synthetic
+            or workspace_db.current(db) != LEGACY_WORKSPACE_ID
+            or binding(db, run.laboratory_id) is not None
+        ):
+            return False
+        try:
+            profile = elastic_config.load_profile()
+        except ValueError:
+            return False
+        return bool(
+            profile
+            and profile.scope() == planned
+            and str(profile.profile.policy.laboratory_id) == run.laboratory_id
+            and str(profile.profile.policy.asset_id) == run.scope.get("asset_id")
+        )
     if planned.get("provider") != "wazuh-indexer":
         return True  # Older scopes never gain a connector retroactively.
     item = binding(db, run.laboratory_id)
@@ -215,6 +248,21 @@ def collect_real(
     try:
         if planned["provider"] == "windows-security" and windows_adapter is not None:
             result = windows_adapter.collect(context, planned)
+        elif planned["provider"] == elastic_config.PROVIDER:
+            message = "Perfil Elastic Security indisponível ou alterado antes da consulta."
+            if allowed:
+                try:
+                    profile = elastic_config.load_profile()
+                    if profile is None or profile.scope() != planned:
+                        raise ValueError(message)
+                    poll = IngestionPollingProvider(
+                        ElasticSecurityProvider(profile), deadline, guard
+                    )
+                    result = poll.collect(context)
+                except (ValueError, OSError, httpx.HTTPError):
+                    result = Collection((), False, False, False, message)
+            else:
+                result = Collection((), False, False, False, message)
         elif planned["provider"] != "wazuh-indexer" or not allowed:
             result = UnavailableProvider().collect(context)
         else:
@@ -229,7 +277,7 @@ def collect_real(
                     if planned.get("profile")
                     else configured_provider(policy)
                 )
-                poll = WazuhPollingProvider(provider, deadline, guard)
+                poll = IngestionPollingProvider(provider, deadline, guard)
                 result = poll.collect(context)
             except (ValueError, OSError, httpx.HTTPError):
                 result = Collection(

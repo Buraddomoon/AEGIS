@@ -71,11 +71,22 @@ def build_report(detail: dict) -> dict:
         and (item.get("collection") or {}).get("attempts", 0) > 0
         for item in detail["executions"]
     )
+    elastic_queried = any(
+        (item.get("collection") or {}).get("provider") == "elastic-security"
+        and (item.get("collection") or {}).get("attempts", 0) > 0
+        for item in detail["executions"]
+    )
     real_limitation = (
         "Coleta Wazuh registrada neste escopo; disponibilidade, janela e evidências devem ser inspecionadas. Recibo do executor não é alerta. Uma regra de instrumentação do marcador benigno valida somente esse pipeline, sem comprovar proteção empresarial ou técnica ATT&CK."
         if queried
         else REAL_LIMITATION
     )
+    if elastic_queried:
+        real_limitation = (
+            "Coleta Elastic Security registrada neste escopo. Confira a disponibilidade das fontes, "
+            "a janela e as evidências correlacionadas. O resultado é limitado à regra e ao ativo "
+            "revisados para o laboratório."
+        )
     return {
         "product": "ÆGIS",
         "report_version": "1.2",

@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     linux_scheduling_enabled: bool = False
     github_ci_policy: Path | None = None
     defensive_profiles: Path | None = None
+    elastic_security_profile: Path | None = None
     wazuh_collection_config: Path | None = None
     investigation_assistance_demo: bool = False
     sigma_validation_scope: Path | None = None

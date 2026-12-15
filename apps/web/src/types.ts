@@ -113,7 +113,13 @@ export interface Scope {
   attack_techniques?: Record<string, unknown>[]
   telemetry?: {
     provider: string
-    policy?: { agent_id: string; expected_rule: string; ingestion_wait_seconds: number }
+    policy?: {
+      agent_id?: string
+      host_id?: string
+      space_id?: string
+      expected_rule: string
+      ingestion_wait_seconds: number
+    }
   }
   environment_version: number
   asset_id: string
