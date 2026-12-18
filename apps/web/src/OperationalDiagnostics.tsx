@@ -1,26 +1,19 @@
+import { number, translate } from './i18n'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { api, ApiError, date, Empty, Go, labels, Loading, PageHeading, Panel } from './lib'
 
-const workerStates = {
-  recent: ['Heartbeat recente', 'O Redis registrou um heartbeat recente do processo worker.'],
-  missing: [
-    'Heartbeat ausente',
-    'Confirme se o processo worker está ativo e revise seus logs locais. A fila permanece no PostgreSQL e os prazos continuam correndo.',
-  ],
-  stale: [
-    'Heartbeat vencido',
-    'Revise o processo worker e seus logs locais. Verifique o prazo das execuções em fila antes de solicitar outra.',
-  ],
-  invalid: [
-    'Heartbeat inconclusivo',
-    'Revise o relógio da API e do worker e a configuração do heartbeat no Redis.',
-  ],
-  redis_unavailable: [
-    'Redis indisponível',
-    'A API não conseguiu ler o heartbeat. Verifique o Redis e mantenha os jobs na fila do PostgreSQL.',
-  ],
-} as const
+const workerStates = () =>
+  ({
+    recent: [translate('recentHeartbeat'), translate('redisRegisteredARecentHeartbeatOfTheWorker')],
+    missing: [translate('heartbeatAbsent'), translate('confirmThatTheWorkerProcessIsActiveAnd')],
+    stale: [translate('heartbeatDefeated'), translate('reviewTheWorkerProcessAndItsLocalLogs')],
+    invalid: [translate('heartbeatInconclusive'), translate('reviewTheApiAndWorkerClockAndThe')],
+    redis_unavailable: [
+      translate('redisUnavailable'),
+      translate('theApiCouldNotReadTheHeartbeatCheck'),
+    ],
+  }) as const
 
 type Count = { count: number; truncated: boolean; details_truncated: boolean }
 type Finding = {
@@ -59,7 +52,7 @@ type Snapshot = {
     run_stale_seconds: number
     worker_stale_seconds: number
   }
-  worker: { status: keyof typeof workerStates; age_seconds: number | null }
+  worker: { status: keyof ReturnType<typeof workerStates>; age_seconds: number | null }
   queue: Count & { oldest_seconds: number | null; depth_warning: boolean }
   stale_runs: Count
   cleanup: Count
@@ -72,69 +65,71 @@ function findingsText(item: Finding) {
   switch (item.code) {
     case 'queue_wait':
       return {
-        title: item.deadline_expired ? 'Prazo da fila vencido' : 'Espera prolongada na fila',
-        fact: `Espera registrada: ${seconds(item.wait_seconds)}.`,
-        next: 'Verifique o heartbeat e aguarde a revalidação do worker antes de solicitar outra execução.',
+        title: item.deadline_expired
+          ? translate('timeLimitForTheQueueExpired')
+          : translate('longTermWaitingInLine'),
+        fact: translate('registeredWait', seconds(item.wait_seconds)),
+        next: translate('checkTheHeartbeatAndWaitForTheWorker'),
       }
     case 'run_heartbeat':
       return {
         title: item.heartbeat_at
-          ? 'Execução sem atualização recente'
-          : 'Heartbeat da execução ausente',
+          ? translate('executionWithoutRecentUpdate')
+          : translate('heartbeatOfMissingExecution'),
         fact: item.heartbeat_at
-          ? `Último registro em ${date(item.heartbeat_at)}.`
-          : 'Progresso inconclusivo.',
-        next: 'Abra a execução, confira o último passo persistido e aguarde a reconciliação do worker. Mantenha a reserva do laboratório.',
+          ? translate('lastRecorded', date(item.heartbeat_at))
+          : translate('inconclusiveProgress'),
+        next: translate('openTheExecutionCheckOutTheLastPersistent'),
       }
     case 'cleanup_retained':
       return {
-        title: 'Limpeza falhou · reserva retida',
+        title: translate('cleaningFailedRetainedReserve'),
         fact: item.ended_at
-          ? `Falha registrada em ${date(item.ended_at)}.`
-          : 'Limpeza não confirmada.',
+          ? translate('failureRecordedIn', date(item.ended_at))
+          : translate('unconfirmedCleaning'),
         next: item.synthetic
-          ? 'Revise os passos da execução e confirme que o contexto sintético foi descartado antes da revisão administrativa.'
-          : 'Solicite recuperação verificada do job original. Preserve a reserva e evite repetir a execução.',
+          ? translate('reviewTheImplementationStepsAndConfirmThatThe')
+          : translate('requestVerifiedRecoveryFromTheOriginalJobPreserve'),
       }
     case 'run_error':
       return {
-        title: labels[item.state] ?? 'Falha de execução',
+        title: labels[item.state] ?? translate('runError'),
         fact: item.ended_at
-          ? `Estado registrado em ${date(item.ended_at)}.`
-          : 'Horário indisponível.',
-        next: 'Revise a linha do tempo da execução, o prazo e o estado da limpeza antes de considerar nova solicitação.',
+          ? translate('stateRegisteredAt', date(item.ended_at))
+          : translate('timeSNotAvailable'),
+        next: translate('reviewTheExecutionTimeLineTheTimeFrame'),
       }
     case 'collection_incomplete': {
       const fact = item.without_source
-        ? 'O escopo da execução estava sem fonte de coleta disponível.'
+        ? translate('theScopeOfTheExecutionWasWithoutA')
         : [
             item.complete
-              ? 'Coleta registrada como completa.'
-              : 'Coleta registrada como incompleta.',
+              ? translate('collectRegisteredAsComplete')
+              : translate('collectRegisteredAsIncomplete'),
             item.alerts_available
-              ? 'Consulta de alertas disponível.'
-              : 'Disponibilidade de alertas não confirmada.',
+              ? translate('alertConsultationAvailable')
+              : translate('unconfirmedAlertAvailability'),
             item.telemetry_available
-              ? 'Fonte de telemetria disponível.'
-              : 'Disponibilidade de telemetria não confirmada.',
+              ? translate('telemetrySourceAvailable')
+              : translate('unconfirmedTelemetryAvailability'),
           ].join(' ')
       return {
-        title: 'Disponibilidade limitada da coleta',
+        title: translate('limitedCollectionAvailability'),
         fact,
         next: item.synthetic
-          ? 'Consulte os resultados do teste sintético na execução.'
-          : 'Confira o binding revisado, a disponibilidade da fonte e o orçamento de ingestão na execução.',
+          ? translate('seeTheResultsOfTheSyntheticTestIn')
+          : translate('checkOutTheRevisedBindingSourceAvailabilityAnd'),
       }
     }
   }
 }
 
 function seconds(value: number | null) {
-  return value == null ? 'indisponível' : `${value} s`
+  return value == null ? translate('unavailable2') : `${number(value)} s`
 }
 
 function count(value: Count) {
-  return value.truncated ? `${value.count}+` : value.count
+  return value.truncated ? `${number(value.count)}+` : number(value.count)
 }
 
 export default function OperationalDiagnostics() {
@@ -152,8 +147,8 @@ export default function OperationalDiagnostics() {
   return (
     <>
       <PageHeading
-        title="Diagnóstico operacional"
-        description="Estado da fila, da limpeza e da coleta. Consulte os vereditos e as evidências na execução."
+        title={translate('operationalDiagnostics')}
+        description={translate('queueCleaningAndCollectionStatusPleaseReferTo')}
         action={
           <button
             type="button"
@@ -161,7 +156,7 @@ export default function OperationalDiagnostics() {
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
           >
-            <RefreshCw size={16} /> Atualizar diagnóstico
+            <RefreshCw size={16} /> {translate('updateDiagnosis')}
           </button>
         }
       />
@@ -169,11 +164,11 @@ export default function OperationalDiagnostics() {
       {query.isError && (
         <div className="notice danger" role="alert">
           <p>
-            Diagnóstico indisponível. Verifique a API e a prontidão do PostgreSQL e do Redis.
+            {translate('unavailableDiagnosisCheckApiAndReadinessOfPostgresql')}
             {errorId && (
               <>
                 <br />
-                ID da solicitação <code>{errorId}</code>
+                {translate('requestId')} <code>{errorId}</code>
               </>
             )}
           </p>
@@ -181,61 +176,72 @@ export default function OperationalDiagnostics() {
       )}
       {data && (
         <>
-          <Panel title="Disponibilidade e fila" className="operational-panel">
+          <Panel title={translate('availabilityAndQueue')} className="operational-panel">
             <div className="operational-summary">
               <div>
-                <h3>Worker e Redis</h3>
-                <strong role="status">{workerStates[data.worker.status][0]}</strong>
-                <p>{workerStates[data.worker.status][1]}</p>
+                <h3>{translate('workerAndRedis')}</h3>
+                <strong role="status">{workerStates()[data.worker.status][0]}</strong>
+                <p>{workerStates()[data.worker.status][1]}</p>
                 <p>
-                  Idade: {seconds(data.worker.age_seconds)} · limiar:{' '}
-                  {data.limits.worker_stale_seconds} s
+                  {translate('age')} {seconds(data.worker.age_seconds)} {translate('threshold')}{' '}
+                  {data.limits.worker_stale_seconds} {translate('s')}
                 </p>
               </div>
               <div>
-                <h3>Fila no PostgreSQL</h3>
-                <strong>{count(data.queue)} na fila</strong>
-                <p>Maior espera registrada: {seconds(data.queue.oldest_seconds)}</p>
+                <h3>{translate('rowPostgresql')}</h3>
+                <strong>
+                  {count(data.queue)} {translate('inLine')}
+                </strong>
+                <p>
+                  {translate('largestRecordedWait')} {seconds(data.queue.oldest_seconds)}
+                </p>
                 {data.queue.depth_warning && (
                   <p className="operational-warning">
-                    Pressão na fila: limiar de {data.limits.queue_depth_warning} jobs atingido.
-                    Acompanhe a evolução da fila e a disponibilidade do worker.
+                    {translate('linePressureThreshold')} {data.limits.queue_depth_warning}{' '}
+                    {translate('jobsHitFollowQueueEvolutionAndWorkerAvailability')}
                   </p>
                 )}
                 <p>
-                  Alerta de espera a partir de {data.limits.queue_age_seconds} s ou após o prazo do
-                  job.
+                  {translate('standbyAlertFrom')} {data.limits.queue_age_seconds}{' '}
+                  {translate('sOrAfterTheDeadlineOfTheJob')}
                 </p>
               </div>
             </div>
           </Panel>
           <Panel
-            title="Problemas acionáveis"
-            subtitle={`Heartbeat da execução considerado antigo a partir de ${data.limits.run_stale_seconds} s.`}
+            title={translate('actionableProblems')}
+            subtitle={translate(
+              'heartbeatOfTheExecutionConsideredOldFromS',
+              data.limits.run_stale_seconds,
+            )}
             className="operational-panel"
           >
             <dl className="operational-counts">
               <div>
-                <dt>Execuções sem heartbeat recente</dt>
+                <dt>{translate('executionsWithoutRecentHeartbeat')}</dt>
                 <dd>{count(data.stale_runs)}</dd>
               </div>
               <div>
-                <dt>Reservas retidas por falha de limpeza</dt>
+                <dt>{translate('reservesWithheldDueToCleaningFailure')}</dt>
                 <dd>{count(data.cleanup)}</dd>
               </div>
               <div>
-                <dt>Execuções com erro em {data.limits.history_hours} h</dt>
+                <dt>
+                  {translate('errorExecutionsOn')} {data.limits.history_hours} {translate('h')}
+                </dt>
                 <dd>{count(data.recent_errors)}</dd>
               </div>
               <div>
-                <dt>Coletas com disponibilidade limitada em {data.limits.history_hours} h</dt>
+                <dt>
+                  {translate('collectionsWithLimitedAvailabilityIn')} {data.limits.history_hours}{' '}
+                  {translate('h')}
+                </dt>
                 <dd>{count(data.recent_collections)}</dd>
               </div>
             </dl>
             {data.findings.length === 0 ? (
-              <Empty title="Nenhum problema por execução na amostra">
-                Consulte a disponibilidade acima. Sem registros de coleta limitada, a
-                disponibilidade de fontes externas permanece sem confirmação aqui.
+              <Empty title={translate('noProblemsPerExecutionInTheSample')}>
+                {translate('seeAvailabilityAboveNoLimitedCollectionRecordsAvailability')}
               </Empty>
             ) : (
               <ul className="operational-findings">
@@ -247,35 +253,44 @@ export default function OperationalDiagnostics() {
                     >
                       <h3>{detail.title}</h3>
                       <p>
-                        {item.synthetic ? 'Demo sintético' : 'Ambiente real'} ·{' '}
-                        {labels[item.state] ?? item.state}
+                        {item.synthetic ? translate('syntheticDemo') : translate('realEnvironment')}{' '}
+                        · {labels[item.state] ?? item.state}
                       </p>
                       <p>{detail.fact}</p>
                       {item.code === 'collection_incomplete' && (
                         <>
                           <p>
-                            Teste <code>{item.execution_id}</code> · {date(item.recorded_at)}
+                            {translate('test')} <code>{item.execution_id}</code> ·{' '}
+                            {date(item.recorded_at)}
                           </p>
                           <p>
-                            Janela{' '}
+                            {translate('window')}{' '}
                             {item.window_satisfied == null
-                              ? 'sem registro'
+                              ? translate('noRecord')
                               : item.window_satisfied
-                                ? 'atingida'
-                                : 'não atingida'}
-                            {' · '}Espera aprovada: {seconds(item.wait_seconds)}
-                            {' · '}Duração registrada: {seconds(item.elapsed_seconds)}
-                            {' · '}Tentativas: {item.attempts ?? 'indisponíveis'}
+                                ? translate('reached')
+                                : translate('notReached')}
+                            {' · '}
+                            {translate('approvedWait')} {seconds(item.wait_seconds)}
+                            {' · '}
+                            {translate('recordedDuration')} {seconds(item.elapsed_seconds)}
+                            {' · '}
+                            {translate('attempts')}{' '}
+                            {item.attempts ?? translate('unavailablePlural')}
                           </p>
                         </>
                       )}
-                      {item.deadline_at && <p>Prazo da execução: {date(item.deadline_at)}</p>}
+                      {item.deadline_at && (
+                        <p>
+                          {translate('deadlineForImplementation')} {date(item.deadline_at)}
+                        </p>
+                      )}
                       <p>{detail.next}</p>
                       <p>
-                        Laboratório <code>{item.lab_id}</code>
+                        {translate('laboratory')} <code>{item.lab_id}</code>
                       </p>
                       <Go to={`executions/${item.run_id}`}>
-                        Ver execução <code>{item.run_id}</code>
+                        {translate('viewExecution')} <code>{item.run_id}</code>
                       </Go>
                     </li>
                   )
@@ -290,12 +305,12 @@ export default function OperationalDiagnostics() {
               data.recent_collections,
             ].some((group) => group.details_truncated) && (
               <p>
-                Até {data.limits.detail_limit} detalhes por categoria. Abra Execuções para consultar
-                outros registros.
+                {translate('until')} {data.limits.detail_limit}{' '}
+                {translate('categoryDetailsOpenExecutionsToConsultOtherRecords')}
               </p>
             )}
             <p>
-              Observação em {date(data.observed_at)} · ID da solicitação{' '}
+              {translate('observationOn')} {date(data.observed_at)} {translate('requestId2')}{' '}
               <code>{data.request_id}</code>
             </p>
           </Panel>

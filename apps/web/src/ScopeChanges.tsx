@@ -1,30 +1,26 @@
+import { countMessage, translate } from './i18n'
 import type { Comparison, ScopeChange } from './types'
 
 export function ScopeChanges({ changes }: { changes: Comparison['scope_changes'] }) {
   const groups: [string, ScopeChange[] | null][] = [
-    ['Versões do inventário Sigma', changes.rule_versions],
-    ['Associações entre regras e testes', changes.rule_test_links],
-    ['Definições dos testes', changes.test_definitions],
-    ['Ambiente e coleta', changes.environment],
+    [translate('inventoryVersionsSigma'), changes.rule_versions],
+    [translate('associationsBetweenRulesAndTests'), changes.rule_test_links],
+    [translate('testDefinitions'), changes.test_definitions],
+    [translate('environmentAndCollection'), changes.environment],
   ]
   return (
     <section className="scope-differences">
-      <h3>Alterações do escopo registrado</h3>
+      <h3>{translate('changesInTheRegisteredScope')}</h3>
       <p className="muted-text">
-        Diferenças de configuração são contexto da avaliação; não demonstram que uma regra causou
-        melhora ou regressão. Vínculos Sigma não comprovam implantação.
+        {translate('configurationDifferencesAreTheContextOfTheEvaluation')}
       </p>
       {!changes.link_context_recorded && (
         <div className="notice warning">
-          O histórico anterior não registrava associações entre regras e testes. Esse contexto é
-          desconhecido; não equivale a ausência de vínculos.
+          {translate('thePreviousHistoryDidNotRecordAssociationsBetween')}
         </div>
       )}
       {changes.catalog_context_recorded === false && (
-        <div className="notice warning">
-          Uma das execuções não registrou a versão do catálogo ATT&CK. Esse contexto histórico é
-          desconhecido e não será preenchido retroativamente.
-        </div>
+        <div className="notice warning">{translate('oneOfTheExecutionsDidNotRecordThe')}</div>
       )}
       {groups.map(
         ([label, rows]) =>
@@ -33,15 +29,15 @@ export function ScopeChanges({ changes }: { changes: Comparison['scope_changes']
               {rows.length ? (
                 <details className="scope-details">
                   <summary>
-                    {label} · {rows.length} alteração(ões)
+                    {label} · {countMessage('changes', rows.length)}
                   </summary>
                   <div className="table-scroll">
                     <table>
                       <thead>
                         <tr>
-                          <th>Campo ou identificador</th>
-                          <th>Anterior</th>
-                          <th>Atual</th>
+                          <th>{translate('fieldOrIdentifier')}</th>
+                          <th>{translate('previous')}</th>
+                          <th>{translate('current')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -63,7 +59,9 @@ export function ScopeChanges({ changes }: { changes: Comparison['scope_changes']
                   </div>
                 </details>
               ) : (
-                <p className="muted-text">{label} · sem alterações registradas</p>
+                <p className="muted-text">
+                  {label} {translate('noChangesRecorded')}
+                </p>
               )}
             </div>
           ),

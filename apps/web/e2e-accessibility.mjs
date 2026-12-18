@@ -64,11 +64,27 @@ export async function desktopNavigation(page) {
   await focusIs(page, 'main')
 }
 
-export async function matrixAndTable(page) {
+const accessibilityNames = {
+  en: {
+    technique: 'Search techniques', table: 'Table view', close: 'Close',
+    matrix: 'ATT&CK matrix', oneTechnique: '1 matching technique', notEvaluated: 'Not evaluated',
+    menu: 'Open menu', signOut: 'Sign out',
+  },
+  'pt-BR': {
+    technique: 'Pesquisar técnica', table: 'Visualização em tabela', close: 'Fechar',
+    matrix: 'Matriz ATT&CK', oneTechnique: '1 técnica', notEvaluated: 'Não avaliado',
+    menu: 'Abrir menu', signOut: 'Sair',
+  },
+}
+
+export async function matrixAndTable(page, language = 'pt-BR', expectUnevaluated = true) {
   const matrix = '.attack-matrix'
   const technique = `${matrix} .technique-cell`
-  const filter = 'input[aria-label="Pesquisar técnica"]'
-  const tableView = 'button[aria-label="Visualização em tabela"]'
+  const names = accessibilityNames[language]
+  const filter = `input[aria-label="${names.technique}"]`
+  const tableView = `button[aria-label="${names.table}"]`
+  const close = `dialog[open] button[aria-label="${names.close}"]`
+  const scroller = `.table-scroll[aria-label="${names.matrix}"]`
   await tabTo(page, filter)
   assert.equal(
     await page.$eval('.search', (el) => getComputedStyle(el).outlineStyle),
@@ -76,16 +92,19 @@ export async function matrixAndTable(page) {
     'The keyboard focus marker must be visible on the search control',
   )
   await page.keyboard.type('T1059.004')
-  await page.waitForFunction(() =>
-    document
-      .querySelector('.matrix-description [role="status"]')
-      ?.textContent.includes('1 técnicas'),
+  await page.waitForFunction(
+    (expected) => document.querySelector('.matrix-description [role="status"]')
+      ?.textContent.includes(expected),
+    {},
+    names.oneTechnique,
   )
   await page.waitForSelector(technique)
-  assert.match(await page.$eval(technique, (el) => el.textContent), /T1059\.004.*Não avaliado/s)
+  const techniqueText = await page.$eval(technique, (element) => element.textContent)
+  assert(techniqueText.includes('T1059.004'))
+  if (expectUnevaluated) assert(techniqueText.includes(names.notEvaluated))
   await tabTo(page, technique)
   await page.keyboard.press('Enter')
-  await focusIs(page, 'dialog[open] button[aria-label="Fechar"]')
+  await focusIs(page, close)
   const title = await page.$eval(
     'dialog[open]',
     (el) => document.getElementById(el.getAttribute('aria-labelledby'))?.textContent,
@@ -95,15 +114,16 @@ export async function matrixAndTable(page) {
   await focusIs(page, technique)
   await tabTo(page, tableView, true)
   await page.keyboard.press('Enter')
-  await page.waitForSelector('.table-scroll[aria-label="Matriz ATT&CK"] table')
+  await page.waitForSelector(`${scroller} table`)
   await activate(page, 'table tbody button')
-  await focusIs(page, 'dialog[open] button[aria-label="Fechar"]')
+  await focusIs(page, close)
   await page.keyboard.press('Enter')
   await focusIs(page, 'table tbody button')
 }
 
-export async function mobileNavigation(page) {
-  const menu = 'button.mobile-menu[aria-label="Abrir menu"]'
+export async function mobileNavigation(page, language = 'pt-BR') {
+  const names = accessibilityNames[language]
+  const menu = `button.mobile-menu[aria-label="${names.menu}"]`
   const sidebar = '.sidebar[aria-modal="true"]'
   await assertViewport(page, 'Visão geral a 390px')
   await page.bringToFront()
@@ -117,7 +137,7 @@ export async function mobileNavigation(page) {
   await page.keyboard.down('Shift')
   await page.keyboard.press('Tab')
   await page.keyboard.up('Shift')
-  await focusIs(page, `${sidebar} button[aria-label="Sair"]`)
+  await focusIs(page, `${sidebar} button[aria-label="${names.signOut}"]`)
   await page.keyboard.press('Escape')
   await focusIs(page, menu)
   await page.keyboard.press('Enter')
@@ -127,8 +147,8 @@ export async function mobileNavigation(page) {
   await focusIs(page, 'main')
   await page.waitForSelector('.attack-matrix')
   await assertViewport(page, 'Matriz ATT&CK a 390px')
-  await activate(page, 'button[aria-label="Visualização em tabela"]')
-  const scroller = '.table-scroll[aria-label="Matriz ATT&CK"]'
+  await activate(page, `button[aria-label="${names.table}"]`)
+  const scroller = `.table-scroll[aria-label="${names.matrix}"]`
   await tabTo(page, scroller)
   await page.keyboard.press('ArrowRight')
   await page.waitForFunction(

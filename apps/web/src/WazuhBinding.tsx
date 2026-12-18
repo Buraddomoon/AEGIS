@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { useState } from 'react'
 import { api, Badge, date, Failure, Loading, Modal, useAction, useData } from './lib'
 import type { Lab, User } from './types'
@@ -43,7 +44,7 @@ export function WazuhBinding({
 }) {
   const data = useData<WazuhBindingState>(`/labs/${lab.id}/wazuh-binding`)
   return (
-    <Modal title="Coleta Wazuh do laboratório" onClose={onClose}>
+    <Modal title={translate('laboratoryCollectionWazuh')} onClose={onClose}>
       {data.isFetching ? (
         <Loading />
       ) : data.error ? (
@@ -73,31 +74,28 @@ function Configuration({ lab, user, state }: { lab: Lab; user: User; state: Wazu
     <>
       <Badge value={state.status} />
       <p>{state.limitation}</p>
-      <div className="notice">
-        Revisar não consulta o Indexer. O diagnóstico é pontual e não busca eventos. Para revisar,
-        testar ou remover, revogue o laboratório e finalize o cleanup.
-      </div>
+      <div className="notice">{translate('reviewDoesNotConsultTheIndexerDiagnosisIs')}</div>
       {state.binding && (
         <dl>
-          <dt>Agente / regra esperada</dt>
+          <dt>{translate('agentExpectedRule')}</dt>
           <dd>
             {state.binding.agent_id} / {state.binding.expected_rule}
           </dd>
-          <dt>SHA-256 da configuração revisada</dt>
+          <dt>{translate('shaOfRevisedConfiguration')}</dt>
           <dd className="mono">{state.binding.configuration_hash}</dd>
-          <dt>Revisão registrada</dt>
+          <dt>{translate('registeredRevision')}</dt>
           <dd>{state.binding.review}</dd>
         </dl>
       )}
       {state.profiles_enabled && (
         <label>
-          Perfil defensivo conhecido
+          {translate('knownDefensiveProfile')}
           <select value={selected} onChange={(event) => setSelected(event.target.value)}>
-            <option value="">Selecione um perfil para revisar</option>
+            <option value="">{translate('selectAProfileToReview')}</option>
             {state.profiles?.map((p) => (
               <option key={p.id} value={p.id} disabled={!p.available}>
-                {p.id} · revisão {p.revision}
-                {p.available ? '' : ' · indisponível'}
+                {p.id} {translate('review2')} {p.revision}
+                {p.available ? '' : translate('unavailable')}
               </option>
             ))}
           </select>
@@ -105,15 +103,16 @@ function Configuration({ lab, user, state }: { lab: Lab; user: User; state: Wazu
       )}
       {policy ? (
         <details className="scope-details" open>
-          <summary>Política proposta pela implantação</summary>
-          {hash && <p className="mono">SHA-256: {hash}</p>}
+          <summary>{translate('policyProposedByTheImplementation')}</summary>
+          {hash && (
+            <p className="mono">
+              {translate('sha2')} {hash}
+            </p>
+          )}
           <pre>{JSON.stringify(policy, null, 2)}</pre>
         </details>
       ) : (
-        <div className="notice warning">
-          Política Wazuh válida para este laboratório não está disponível na implantação. Selecione
-          um perfil disponível quando houver. Nenhuma conexão ou detecção foi validada.
-        </div>
+        <div className="notice warning">{translate('policyWazuhValidForThisLaboratoryIsNot')}</div>
       )}
       {user.role === 'administrator' && (
         <ReviewActions
@@ -171,12 +170,12 @@ function ReviewActions({
                     : {}),
               }),
             }),
-          'Binding revisado; versão do ambiente alterada. Renove o preflight antes de autorizar.',
+          translate('bindingRevisedEnvironmentVersionChangedRenewThePrelight'),
         )
       }}
     >
       <label>
-        Revisão do mapeamento e escopo
+        {translate('reviewOfMappingAndScope')}
         <textarea
           required
           minLength={20}
@@ -184,7 +183,7 @@ function ReviewActions({
           value={review}
           onChange={(e) => setReview(e.target.value)}
           disabled={!editable || busy}
-          placeholder="Revise identidade, agente, regra, índices e limites; não inclua credenciais."
+          placeholder={translate('reviewIdentityAgentRuleIndexesAndLimitsDo')}
         />
       </label>
       <label className="checkbox-label">
@@ -195,10 +194,7 @@ function ReviewActions({
           disabled={!editable || busy}
           onChange={(e) => setConfirmed(e.target.checked)}
         />
-        <span>
-          Revisei o agente, regra, índices e limites. Autorizo somente a coleta de leitura neste
-          escopo quando a campanha for aprovada.
-        </span>
+        <span>{translate('iReviewedTheAgentRuleIndexesAndLimits')}</span>
       </label>
       <div className="form-actions wazuh-actions">
         {state.binding && (
@@ -219,11 +215,11 @@ function ReviewActions({
                         confirm_configuration_hash: state.binding!.configuration_hash,
                       }),
                     }),
-                  'Vínculo removido; histórico preservado.',
+                  translate('linkRemovedHistoryPreserved'),
                 )
               }}
             >
-              Remover vínculo
+              {translate('removeBond')}
             </button>
             <button
               className="button"
@@ -247,11 +243,11 @@ function ReviewActions({
                       result.configuration_hash !== state.binding!.configuration_hash ||
                       result.events_queried !== false
                     )
-                      throw new Error('Diagnóstico divergente; recarregue a revisão.')
+                      throw new Error(translate('divergingDiagnosisReloadTheReview'))
                     setDiagnostic(result)
                   } catch (error) {
                     setTestError(
-                      error instanceof Error ? error : new Error('Diagnóstico indisponível.'),
+                      error instanceof Error ? error : new Error(translate('diagnosisUnavailable')),
                     )
                   } finally {
                     setTesting(false)
@@ -259,7 +255,7 @@ function ReviewActions({
                 })()
               }}
             >
-              Testar conexão revisada
+              {translate('testRevisedConnection')}
             </button>
           </>
         )}
@@ -268,7 +264,7 @@ function ReviewActions({
           type="submit"
           disabled={busy || !editable || !confirmed || !available}
         >
-          Registrar revisão
+          {translate('registerRevision')}
         </button>
       </div>
       {testError && <Failure error={testError} />}
@@ -277,10 +273,10 @@ function ReviewActions({
           <div>
             <p>
               {diagnostic.status === 'reachable'
-                ? 'Transporte respondeu ao diagnóstico pontual.'
+                ? translate('transportRespondedToThePunctualDiagnosis')
                 : diagnostic.status === 'stale'
-                  ? 'Revisão alterada; resultado descartado.'
-                  : 'Conector indisponível; quantidade de eventos desconhecida.'}
+                  ? translate('revisionChangedResultDiscarded')
+                  : translate('connectorUnavailableAmountOfUnknownEvents')}
             </p>
             <p>{diagnostic.limitation}</p>
             <p>{date(diagnostic.checked_at)}</p>

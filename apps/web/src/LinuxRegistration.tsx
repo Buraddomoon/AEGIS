@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { useState } from 'react'
 import { api, Failure, Loading, Modal, Submit, useAction, useData } from './lib'
 import type { Page } from './types'
@@ -19,7 +20,7 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
       '/labs/linux/connections?limit=100',
     ),
     [connectionId, setConnectionId] = useState(''),
-    [name, setName] = useState('Linux Lab'),
+    [name, setName] = useState(translate('linuxLab')),
     [owner, setOwner] = useState(''),
     [review, setReview] = useState(''),
     [confirmed, setConfirmed] = useState<string | null>(null),
@@ -27,17 +28,13 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
   const entry = connections.data?.items?.find((item) => item.id === connectionId)
   const registry = connections.data?.mode === 'registry'
   return (
-    <Modal title="Registrar Linux Lab revisado" onClose={onClose}>
-      <div className="notice">
-        Somente o runner fixado na implantação será cadastrado. Esta ação não executa testes. Após o
-        cadastro, valide mTLS e autorize o laboratório. Cada execução exige aprovação de outro
-        administrador.
-      </div>
+    <Modal title={translate('registrationLinuxLabRevised')} onClose={onClose}>
+      <div className="notice">{translate('onlyTheRunnerFixedInTheDeploymentWill')}</div>
       {connections.isLoading && <Loading />}
       {connections.error && <Failure error={connections.error} />}
       {registry && (
         <label>
-          Conexão aprovada
+          {translate('connectionApproved')}
           <select
             required
             value={connectionId}
@@ -46,10 +43,10 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
               setConfirmed(null)
             }}
           >
-            <option value="">Selecione uma revisão</option>
+            <option value="">{translate('selectARevision')}</option>
             {connections.data?.items.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.id} · revisão {item.revision}
+                {item.id} {translate('review2')} {item.revision}
               </option>
             ))}
           </select>
@@ -57,9 +54,11 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
       )}
       {entry && (
         <div className="notice registry-review">
-          <p>Linux · {entry.test_id}</p>
           <p>
-            Laboratório {entry.laboratory_id} · Ativo {entry.asset_id}
+            {translate('linux')} {entry.test_id}
+          </p>
+          <p>
+            {translate('laboratory')} {entry.laboratory_id} {translate('active4')} {entry.asset_id}
           </p>
           <p>
             {entry.owner} · {entry.isolation}
@@ -84,11 +83,11 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
               }),
             })
             onClose()
-          }, 'Binding Linux registrado, ainda sem autorização de execução.')
+          }, translate('bindingLinuxRegisteredStillNoExecutionAuthorization'))
         }}
       >
         <label>
-          Nome
+          {translate('name')}
           <input
             required
             minLength={3}
@@ -98,7 +97,7 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
           />
         </label>
         <label>
-          Responsável
+          {translate('responsible')}
           <input
             required
             minLength={3}
@@ -109,14 +108,14 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
           />
         </label>
         <label>
-          Revisão do isolamento
+          {translate('isolationReview')}
           <textarea
             required
             minLength={20}
             maxLength={4000}
             value={review}
             onChange={(e) => setReview(e.target.value)}
-            placeholder="Descreva identidade, rede isolada, tmpfs, privilégios e limites revisados."
+            placeholder={translate('describeIdentityIsolatedNetworkTmpfsPrivilegesAndRevised')}
           />
         </label>
         <label className="checkbox-label">
@@ -128,18 +127,16 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
               setConfirmed(e.target.checked ? (entry?.review_hash ?? 'legacy') : null)
             }
           />
-          <span>
-            Revisei e autorizo o cadastro deste ambiente isolado sob minha responsabilidade.
-          </span>
+          <span>{translate('iReviewedAndAuthorizedTheRegistrationOfThis')}</span>
         </label>
         <div className="form-actions">
           <button type="button" className="button" onClick={onClose}>
-            Cancelar
+            {translate('cancel')}
           </button>
           <Submit
             busy={busy || connections.isLoading || !!connections.error || (registry && !entry)}
           >
-            Registrar binding
+            {translate('registerBinding')}
           </Submit>
         </div>
       </form>

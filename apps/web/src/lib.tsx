@@ -29,10 +29,14 @@ export class ApiError extends Error {
   }
 }
 
-const workspaceLifetime = new AbortController()
+let workspaceLifetime = new AbortController()
+let activeWorkspace: string | null = null
 
-export function workspaceFromUrl() {
-  return new URLSearchParams(window.location.search).get('workspace')
+export function setRequestWorkspace(workspace: string | null) {
+  if (workspace === activeWorkspace) return
+  workspaceLifetime.abort()
+  workspaceLifetime = new AbortController()
+  activeWorkspace = workspace
 }
 
 export function suspendWorkspaceRequests() {
@@ -51,7 +55,7 @@ function checkWorkspaceAccess(response: Response) {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const signal = requestSignal(options.signal)
-  const workspace = workspaceFromUrl()
+  const workspace = activeWorkspace
   signal.throwIfAborted()
   const response = await fetch(`/api/v1${path}`, {
     ...options,
@@ -69,11 +73,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (!response.ok) {
     checkWorkspaceAccess(response)
     if (response.status === 401 && path !== '/auth/login') {
-      window.dispatchEvent(
-        new CustomEvent('aegis-session-ended', {
-          detail: common.sessionEnded,
-        }),
-      )
+      window.dispatchEvent(new Event('aegis-session-ended'))
     }
     const error = await response.json().catch(() => null)
     throw new ApiError(
@@ -198,10 +198,12 @@ export function Modal({
   title,
   onClose,
   children,
+  variant,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
+  variant?: 'navigation'
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -217,7 +219,7 @@ export function Modal({
         event.preventDefault()
         onClose()
       }}
-      className="modal"
+      className={variant === 'navigation' ? 'modal modal-navigation' : 'modal'}
       aria-labelledby={titleId}
     >
       <div className="modal-heading">
@@ -276,7 +278,7 @@ export function Go({ to, children }: { to: string; children: ReactNode }) {
 }
 export async function downloadFile(path: string, filename: string, caller?: AbortSignal) {
   const signal = requestSignal(caller)
-  const workspace = workspaceFromUrl()
+  const workspace = activeWorkspace
   signal.throwIfAborted()
   const response = await fetch(`/api/v1${path}`, {
     credentials: 'same-origin',

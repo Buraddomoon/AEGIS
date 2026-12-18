@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 // One delegated listener for all pages: pointer feedback never updates React state.
 const surfaces =
-  '.panel, .metric, .login-card, .workflow-steps > a, .technique-cell, .evidence-button'
+  '.sidebar, .topbar, .panel, .metric, .overview-banner, .result-card, .login-card, .modal'
 
 export function SurfaceEffects() {
   useEffect(() => {
@@ -25,6 +25,7 @@ export function SurfaceEffects() {
       const bounds = current.getBoundingClientRect()
       current.style.setProperty('--glow-x', `${x - bounds.left}px`)
       current.style.setProperty('--glow-y', `${y - bounds.top}px`)
+      if (!current.hasAttribute('data-glow-active')) current.setAttribute('data-glow-active', '')
     }
     const move = (event: PointerEvent) => {
       if (!preference.matches || event.pointerType === 'touch') return clear()
@@ -33,7 +34,6 @@ export function SurfaceEffects() {
       if (target !== current) {
         clear()
         current = target
-        current?.setAttribute('data-glow-active', '')
       }
       if (!current) return
       x = event.clientX

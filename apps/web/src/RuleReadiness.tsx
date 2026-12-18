@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { useState } from 'react'
 import { Empty, Failure, Loading, Modal, useData } from './lib'
 import { MappingPreview } from './MappingPreview'
@@ -19,22 +20,20 @@ export function RuleReadiness({ rule, onClose }: { rule: Rule; onClose: () => vo
   const profile = profiles.data?.items.find((p) => p.id === profileId) ?? profiles.data?.items[0]
   const error = versions.error ?? profiles.error
   return (
-    <Modal title={`Preparação Sigma · ${rule.title}`} onClose={onClose}>
-      <p className="notice">
-        Diagnóstico offline do perfil candidato. Para gerar uma consulta, use a ação Gerar consulta.
-      </p>
+    <Modal title={translate('preparationSigma', rule.title)} onClose={onClose}>
+      <p className="notice">{translate('offlineDiagnosisOfTheCandidateProfileToGenerate')}</p>
       {versions.isLoading || profiles.isLoading ? (
         <Loading />
       ) : error ? (
         <Failure error={error} />
       ) : !saved || !profile ? (
-        <Empty title="Preparação indisponível">
-          É necessária uma versão salva e um perfil revisado.
+        <Empty title={translate('preparationNotAvailable')}>
+          {translate('aSavedVersionAndARevisedProfileAre')}
         </Empty>
       ) : (
         <>
           <label>
-            Versão para preparação
+            {translate('preparationVersion')}
             <select value={saved.id} onChange={(e) => setVersionId(e.target.value)}>
               {versions.data!.items.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -44,7 +43,7 @@ export function RuleReadiness({ rule, onClose }: { rule: Rule; onClose: () => vo
             </select>
           </label>
           <label>
-            Perfil candidato
+            {translate('candidateProfile')}
             <select value={profile.id} onChange={(e) => setProfileId(e.target.value)}>
               {profiles.data!.items.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -101,11 +100,11 @@ function ReadinessResult({
       <p className="mono muted-text">
         v{data.rule_version} · {data.rule_version_id}
         <br />
-        SHA-256: {data.sha256}
+        {translate('sha2')} {data.sha256}
         <br />
-        {data.readiness_version} · pySigma {data.pysigma_version}
+        {data.readiness_version} {translate('pysigma')} {data.pysigma_version}
       </p>
-      <h3>Perfil candidato não executável</h3>
+      <h3>{translate('nonExecutableCandidateProfile')}</h3>
       <ul className="readiness-blockers">
         {data.blockers.map((b, i) => (
           <li key={i}>
@@ -114,73 +113,81 @@ function ReadinessResult({
           </li>
         ))}
       </ul>
-      <h3>Mapeamento candidato de campos</h3>
+      <h3>{translate('fieldsCandidateMapping')}</h3>
       <p>
-        Logsource corresponde: {data.logsource_matches ? 'Sim' : 'Não'} · Campos declarados
-        mapeados: {data.field_mapping_complete ? 'Sim' : 'Não'}.
+        {translate('logsourceMatches')}{' '}
+        {data.logsource_matches ? translate('yes') : translate('no')}{' '}
+        {translate('declaredFieldsMapped')}{' '}
+        {data.field_mapping_complete ? translate('yes') : translate('no')}.
       </p>
-      <p className="muted-text">
-        Nomes mapeados não comprovam equivalência da condição nem mapping físico do índice.
-      </p>
+      <p className="muted-text">{translate('mappedNamesDoNotProveEquivalenceOfThe')}</p>
       <div className="table-scroll">
         <table>
           <thead>
             <tr>
-              <th>Campo Sigma declarado</th>
-              <th>Caminho candidato</th>
+              <th>{translate('fieldSigmaDeclared')}</th>
+              <th>{translate('candidatePath')}</th>
             </tr>
           </thead>
           <tbody>
             {data.mappings.map((row) => (
               <tr key={row.source_field}>
                 <td className="mono">{row.source_field}</td>
-                <td className="mono">{row.target_field ?? 'Sem mapeamento'}</td>
+                <td className="mono">{row.target_field ?? translate('noMapping')}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {data.keyword_selections.length > 0 && (
-        <p>Palavras-chave sem destino: {data.keyword_selections.join(', ')}</p>
+        <p>
+          {translate('targetlessKeywords')} {data.keyword_selections.join(', ')}
+        </p>
       )}
       {data.field_references.length > 0 && (
-        <p>Referências fieldref sem tratamento: {data.field_references.join(', ')}</p>
+        <p>
+          {translate('treatmentFreeFediedrefReferences')} {data.field_references.join(', ')}
+        </p>
       )}
       <MappingPreview ruleId={ruleId} saved={saved} profile={profile} />
       <details>
-        <summary>Metadados e proveniência</summary>
+        <summary>{translate('metadataAndProvenance')}</summary>
         <p>
-          Snapshot de pacotes revisado em {data.backend.snapshot_reviewed_at}. Este diagnóstico usa
-          versões instaladas; não consulta PyPI ou SIEM.
+          {translate('packageSnapshotRevisedOn')} {data.backend.snapshot_reviewed_at}
+          {translate('thisDiagnosisUsesInstalledVersionsDoesNotConsult')}
         </p>
         <p className="mono muted-text">
-          SHA-256 do snapshot: {data.backend.snapshot_sha256}
+          {translate('snapshotSha')} {data.backend.snapshot_sha256}
           <br />
-          Perfil: {data.profile.id} · {data.profile.sha256}
+          {translate('profile')} {data.profile.id} · {data.profile.sha256}
         </p>
         {data.backend.packages.map((pkg) => (
           <div key={pkg.name}>
             <h4>
-              {pkg.name} · revisada {pkg.version}
+              {pkg.name} {translate('revised')} {pkg.version}
             </h4>
             <p>
-              Instalada: {pkg.installed ?? 'Ausente'} · Licença do pacote: {pkg.license}.
+              {translate('installed2')} {pkg.installed ?? 'Ausente'} {translate('packageLicense')}{' '}
+              {pkg.license}.
             </p>
             <ul>
               {pkg.requirements.map((r, i) => (
                 <li key={i}>
-                  {r.name} {r.required}: instalada {r.installed ?? 'ausente'} ·{' '}
-                  {r.satisfied ? 'Requisito atendido' : 'Requisito não atendido'}
+                  {r.name} {r.required}
+                  {translate('installed')} {r.installed ?? translate('absentDisplay')} ·{' '}
+                  {r.satisfied
+                    ? translate('requisitionServed')
+                    : translate('requisitionNotAnswered')}
                 </li>
               ))}
             </ul>
             <a className="text-link" href={pkg.source} target="_blank" rel="noreferrer">
-              Metadados oficiais da versão revisada
+              {translate('officialMetadataOfTheRevisedVersion')}
             </a>
           </div>
         ))}
       </details>
-      <h3>Limites da preparação</h3>
+      <h3>{translate('preparationLimits')}</h3>
       <ul>
         {data.limitations.map((limit) => (
           <li key={limit}>{limit}</li>

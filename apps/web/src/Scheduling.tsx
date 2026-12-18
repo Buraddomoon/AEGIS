@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useState } from 'react'
 import { CalendarClock, Pause, Plus, ShieldCheck, XCircle } from 'lucide-react'
 import { ScheduledReports } from './ScheduledReports'
@@ -35,25 +36,23 @@ export function Scheduling({ user, id }: { user: User; id?: string }) {
   return (
     <>
       <PageHeading
-        eyebrow="AUTOMAÇÃO CONTROLADA"
-        title="Agendamentos"
-        description="Campanhas recorrentes, com modo, autorização explícita e limites persistentes."
+        eyebrow={translate('controlAuthorization')}
+        title={translate('schedules')}
+        description={translate('recurringCampaignsWithExplicitPermissionAndPersistentLimits')}
         action={
           user.role !== 'viewer' && (
             <button className="button primary" onClick={() => setCreating(true)}>
-              <Plus size={17} /> Novo agendamento
+              <Plus size={17} /> {translate('newSchedule')}
             </button>
           )
         }
       />
       <div className="notice">
-        <CalendarClock size={19} /> Demo usa dados sintéticos; Linux opera um marcador real sob
-        revisão segregada. Cada horário executado ou descartado consome o limite aprovado. Atrasos
-        acima de 30 segundos e laboratório ocupado não geram execução retroativa.
+        <CalendarClock size={19} /> {translate('demoUsesSyntheticDataLinuxOperatesAReal')}
       </div>
       <Panel
-        title="Planos de execução"
-        subtitle="A criação não autoriza execução. Somente administradores podem aprovar e retomar planos."
+        title={translate('implementationPlans')}
+        subtitle={translate('creationDoesNotAuthorizeExecutionOnlyAdministratorsCan')}
       >
         {list.isLoading ? (
           <Loading />
@@ -65,11 +64,11 @@ export function Scheduling({ user, id }: { user: User; id?: string }) {
               <table>
                 <thead>
                   <tr>
-                    <th>Campanha</th>
-                    <th>Estado</th>
-                    <th>Próximo horário</th>
-                    <th>Consumo</th>
-                    <th>Cadência</th>
+                    <th>{translate('campaign')}</th>
+                    <th>{translate('status')}</th>
+                    <th>{translate('nextTime')}</th>
+                    <th>{translate('consumption')}</th>
+                    <th>{translate('cadence')}</th>
                     <th />
                   </tr>
                 </thead>
@@ -84,10 +83,10 @@ export function Scheduling({ user, id }: { user: User; id?: string }) {
                         <small>
                           {s.id.slice(0, 8)} ·{' '}
                           {s.scope.mode === 'demo' && s.scope.synthetic === true
-                            ? 'Demo · sintético'
+                            ? translate('syntheticDemo2')
                             : s.scope.mode === 'linux' && s.scope.synthetic === false
                               ? 'Linux · real'
-                              : 'Origem desconhecida'}
+                              : translate('unknownOrigin')}
                         </small>
                       </td>
                       <td>
@@ -95,11 +94,13 @@ export function Scheduling({ user, id }: { user: User; id?: string }) {
                       </td>
                       <td>{s.state === 'ACTIVE' ? date(s.next_due_at) : '—'}</td>
                       <td>
-                        {s.occurrences_count} / {s.max_occurrences} horários
+                        {s.occurrences_count} / {s.max_occurrences} {translate('schedules2')}
                       </td>
-                      <td>{s.interval_seconds} s</td>
                       <td>
-                        <Go to={`schedules/${s.id}`}>Detalhes</Go>
+                        {s.interval_seconds} {translate('s')}
+                      </td>
+                      <td>
+                        <Go to={`schedules/${s.id}`}>{translate('details')}</Go>
                       </td>
                     </tr>
                   ))}
@@ -112,23 +113,24 @@ export function Scheduling({ user, id }: { user: User; id?: string }) {
                 disabled={!offset}
                 onClick={() => setOffset(Math.max(0, offset - 25))}
               >
-                Anterior
+                {translate('previous')}
               </button>
               <span>
-                {offset + 1}–{Math.min(offset + 25, list.data.total)} de {list.data.total}
+                {offset + 1}–{Math.min(offset + 25, list.data.total)} {translate('of')}{' '}
+                {list.data.total}
               </span>
               <button
                 className="button"
                 disabled={offset + 25 >= list.data.total}
                 onClick={() => setOffset(offset + 25)}
               >
-                Próxima
+                {translate('next')}
               </button>
             </div>
           </>
         ) : (
-          <Empty title="Nenhum agendamento criado">
-            Crie uma campanha e defina o período, a cadência e o limite de horários.
+          <Empty title={translate('noScheduleCreated')}>
+            {translate('createACampaignAndSetThePeriodCadence')}
           </Empty>
         )}
       </Panel>
@@ -159,12 +161,12 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
   const real = selectedLab?.kind === 'linux'
   const supported = ['demo', 'linux'].includes(selectedLab?.kind ?? '')
   return (
-    <Modal title="Novo agendamento" onClose={onClose}>
+    <Modal title={translate('newSchedule')} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           if (!supported || (real && !confirmedReal)) {
-            setError('Confirme o modo do laboratório e a intenção real antes de propor o plano.')
+            setError(translate('confirmLabModeAndActualIntentBeforeProposing'))
             return
           }
           if (
@@ -172,7 +174,7 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
             new Date(end) <= new Date(start) ||
             new Date(start).getTime() <= Date.now()
           ) {
-            setError('Verifique o período futuro e use intervalo maior ou igual à duração máxima.')
+            setError(translate('checkTheFuturePeriodAndUseIntervalGreater'))
             return
           }
           setError('')
@@ -191,13 +193,13 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
             })
             onClose()
             navigate(`schedules/${created.id}`)
-          }, 'Plano criado. Aguarda aprovação explícita de um administrador.')
+          }, translate('planCreatedExpectsExplicitApprovalFromAnAdministrator'))
         }}
       >
         {campaigns.error && <Failure error={campaigns.error} />}
         {labs.error && <Failure error={labs.error} />}
         <label>
-          Campanha
+          {translate('campaign')}
           <select
             required
             value={campaign}
@@ -206,26 +208,22 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
               setConfirmedReal(false)
             }}
           >
-            <option value="">Selecione a campanha</option>
+            <option value="">{translate('selectTheCampaign')}</option>
             {campaigns.data?.items.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} ·{' '}
                 {labs.data?.items.find((l) => l.id === c.laboratory_id)?.kind === 'linux'
-                  ? 'Linux real'
+                  ? translate('realLinux')
                   : labs.data?.items.find((l) => l.id === c.laboratory_id)?.kind === 'demo'
                     ? 'Demo'
-                    : 'Modo indisponível'}
+                    : translate('unavailableMode')}
               </option>
             ))}
           </select>
         </label>
         {real && (
           <>
-            <p className="notice">
-              Linux real: somente o marcador benigno original, uma execução por laboratório. Criar o
-              plano não autoriza efeitos. Um administrador diferente do solicitante revisará o
-              escopo, a validade e o orçamento exatos.
-            </p>
+            <p className="notice">{translate('realLinuxOnlyTheOriginalBenignMarkerOne')}</p>
             <label className="checkbox-label">
               <input
                 type="checkbox"
@@ -233,13 +231,13 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
                 checked={confirmedReal}
                 onChange={(e) => setConfirmedReal(e.target.checked)}
               />{' '}
-              Estou propondo execuções reais delimitadas neste laboratório.
+              {translate('iMProposingActualExecutionsDelimitedInThis')}
             </label>
           </>
         )}
         <div className="form-grid">
           <label>
-            Início (horário local)
+            {translate('startLocalTime')}
             <input
               required
               type="datetime-local"
@@ -249,7 +247,7 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
             />
           </label>
           <label>
-            Fim da autorização (horário local)
+            {translate('endOfAuthorisationLocalTime')}
             <input
               required
               type="datetime-local"
@@ -261,7 +259,7 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
         </div>
         <div className="form-grid">
           <label>
-            Intervalo em segundos
+            {translate('intervalInSeconds')}
             <input
               required
               type="number"
@@ -272,7 +270,7 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
             />
           </label>
           <label>
-            Máximo de horários
+            {translate('maximumTimes')}
             <input
               required
               type="number"
@@ -284,7 +282,7 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         <label>
-          Duração máxima por execução (segundos)
+          {translate('maximumDurationPerExecutionSeconds')}
           <input
             required
             type="number"
@@ -294,10 +292,7 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
             onChange={(e) => setDuration(Number(e.target.value))}
           />
         </label>
-        <p className="muted-text">
-          Início em até 30 dias; fim em até 90 dias. Horários ancorados no início, sem acumular
-          execuções. Limite global: 64 planos abertos e 16 ativos.
-        </p>
+        <p className="muted-text">{translate('startInUpToDaysEndInUp')}</p>
         {error && (
           <div className="notice danger" role="alert">
             {error}
@@ -305,9 +300,11 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
         )}
         <div className="form-actions">
           <button type="button" className="button" onClick={onClose}>
-            Cancelar
+            {translate('cancel')}
           </button>
-          <Submit busy={busy || !supported || (real && !confirmedReal)}>Criar plano</Submit>
+          <Submit busy={busy || !supported || (real && !confirmedReal)}>
+            {translate('createPlan')}
+          </Submit>
         </div>
       </form>
     </Modal>
@@ -343,50 +340,55 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
   return (
     <>
       <Panel
-        title={`Plano ${s.id.slice(0, 8)}`}
-        subtitle="Escopo e limites imutáveis. Uma mudança exige novo plano."
+        title={translate('plan', s.id.slice(0, 8))}
+        subtitle={translate('aChangeRequiresANewPlan')}
       >
         <div className="schedule-detail">
           <div className="toolbar">
             <Badge value={s.state} />
-            <span className="subtle-tag">{real ? 'LINUX REAL' : 'SINTÉTICO'}</span>
+            <span className="subtle-tag">
+              {real ? translate('linuxReal') : translate('synthetic')}
+            </span>
           </div>
           <div className="schedule-facts">
             <p>
-              <small>Período aprovado</small>
+              <small>{translate('periodApproved')}</small>
               {date(s.starts_at)} → {date(s.ends_at)}
             </p>
             <p>
-              <small>Cadência / duração máxima</small>
-              {s.interval_seconds} s / {s.max_duration_seconds} s
+              <small>{translate('cadenceMaximumDuration')}</small>
+              {s.interval_seconds} {translate('s2')} {s.max_duration_seconds} {translate('s')}
             </p>
             <p>
-              <small>Orçamento consumido</small>
-              {s.occurrences_count} de {s.max_occurrences} horários
+              <small>{translate('budgetConsumed')}</small>
+              {s.occurrences_count} {translate('of')} {s.max_occurrences} {translate('schedules2')}
             </p>
             <p>
-              <small>Ambiente</small>
-              {real ? 'Linux real' : 'Demo'} · versão {s.scope.environment_version}
+              <small>{translate('environment2')}</small>
+              {real ? translate('realLinux') : 'Demo'} {translate('version')}{' '}
+              {s.scope.environment_version}
             </p>
             <p>
-              <small>Concorrência máxima</small>Uma execução por laboratório; cleanup falho mantém a
-              reserva.
+              <small>{translate('maximumCompetition')}</small>
+              {translate('oneExecutionPerLaboratoryFailedCleanupKeepsThe')}
             </p>
           </div>
           <p>{s.scope.test_definitions.map((t) => `${t.name} (v${t.version})`).join(' · ')}</p>
           {real && (
             <p className="notice">
-              Ativo {s.scope.asset_id}. Preflight, usuários e confiança são revalidados em cada
-              ocorrência. Recibo do runner não comprova detecção; revogação não dispensa cleanup.
+              {translate('active2')} {s.scope.asset_id}
+              {translate('preflightUsersAndTrustAreRevalidatedInEach')}
             </p>
           )}
-          {real && s.created_by === user.id && <p>Revisão exige outro administrador ativo.</p>}
+          {real && s.created_by === user.id && (
+            <p>{translate('reviewRequiresAnotherActiveAdministrator')}</p>
+          )}
           <p className="muted-text">
-            Versões de regras no snapshot: {Object.keys(s.scope.rule_versions).length}. Cadastro
-            Sigma não significa implantação no SIEM.
+            {translate('ruleVersionsInSnapshot')} {Object.keys(s.scope.rule_versions).length}
+            {translate('registerSigmaDoesNotMeanImplantationInSiem')}
           </p>
           <details>
-            <summary>Hash e plano autorizado</summary>
+            <summary>{translate('hashAndAuthorisedPlan')}</summary>
             <pre>
               {JSON.stringify({ plan_hash: s.plan_hash, ...s.plan, scope: s.scope }, null, 2)}
             </pre>
@@ -403,29 +405,32 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
                   setIntent('approve')
                 }}
               >
-                <ShieldCheck size={16} /> Revisar autorização recorrente
+                <ShieldCheck size={16} /> {translate('reviewRecurrentAuthorisation')}
               </button>
             )}
             {user.role !== 'viewer' && ['ACTIVE', 'PENDING_APPROVAL'].includes(s.state) && (
               <button className="button" onClick={() => setIntent('pause')}>
-                <Pause size={16} /> Pausar plano
+                <Pause size={16} /> {translate('pausePlan')}
               </button>
             )}
             {user.role === 'administrator' && s.state !== 'REVOKED' && (
               <button className="button danger" onClick={() => setIntent('revoke')}>
-                <XCircle size={16} /> Revogar autorização
+                <XCircle size={16} /> {translate('repealAuthorization')}
               </button>
             )}
           </div>
           {s.authorizations.length > 0 && (
             <details>
-              <summary>Histórico de autorizações ({s.authorizations.length})</summary>
+              <summary>
+                {translate('historyOfAuthorisations')}
+                {s.authorizations.length})
+              </summary>
               {s.authorizations.map((g) => (
                 <p key={g.id}>
                   <code>{g.id}</code> · {date(g.created_at)} ·{' '}
                   {g.revoked_at
-                    ? `revogada em ${date(g.revoked_at)}`
-                    : `validade até ${date(g.expires_at)}`}
+                    ? translate('repealedIn', date(g.revoked_at))
+                    : translate('validityUpTo', date(g.expires_at))}
                 </p>
               ))}
             </details>
@@ -433,8 +438,8 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
         </div>
       </Panel>
       <Panel
-        title="Histórico de horários"
-        subtitle="Cada ocorrência preserva a autorização de origem. Descartes não produzem evidências de execução."
+        title={translate('timeHistory')}
+        subtitle={translate('eachOccurrencePreservesTheAuthorizationOfOriginDescartes')}
       >
         {history.isLoading ? (
           <Loading />
@@ -446,10 +451,10 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
               <table>
                 <thead>
                   <tr>
-                    <th>Horário previsto</th>
-                    <th>Resultado do disparo</th>
-                    <th>Justificativa</th>
-                    <th>Execução</th>
+                    <th>{translate('scheduledTime')}</th>
+                    <th>{translate('shootingResult')}</th>
+                    <th>{translate('reason')}</th>
+                    <th>{translate('execution')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -461,13 +466,15 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
                       </td>
                       <td>
                         {o.reason}
-                        <small>Autorização {o.authorization_id.slice(0, 8)}</small>
+                        <small>
+                          {translate('authorisation')} {o.authorization_id.slice(0, 8)}
+                        </small>
                       </td>
                       <td>
                         {o.run_id ? (
-                          <Go to={`executions/${o.run_id}`}>Ver execução</Go>
+                          <Go to={`executions/${o.run_id}`}>{translate('viewExecution')}</Go>
                         ) : (
-                          'Não executado'
+                          translate('notExecuted')
                         )}
                       </td>
                     </tr>
@@ -481,21 +488,21 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
                 disabled={!offset}
                 onClick={() => setOffset(Math.max(0, offset - 25))}
               >
-                Anterior
+                {translate('previous')}
               </button>
-              <span>{history.data.total} ocorrências</span>
+              <span>{countMessage('occurrences', history.data.total)}</span>
               <button
                 className="button"
                 disabled={offset + 25 >= history.data.total}
                 onClick={() => setOffset(offset + 25)}
               >
-                Próxima
+                {translate('next')}
               </button>
             </div>
           </>
         ) : (
-          <Empty title="Nenhum horário processado">
-            O worker só dispara planos ativos dentro da janela autorizada.
+          <Empty title={translate('noHoursProcessed')}>
+            {translate('theWorkerOnlyFiresActivePlansInsideThe')}
           </Empty>
         )}
       </Panel>
@@ -504,10 +511,10 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
         <Modal
           title={
             intent === 'approve'
-              ? 'Autorizar execuções recorrentes'
+              ? translate('authorizeRecurringExecutions')
               : intent === 'pause'
-                ? 'Pausar agendamento'
-                : 'Revogar agendamento'
+                ? translate('pauseSchedule')
+                : translate('repealSchedule')
           }
           onClose={() => setIntent(null)}
         >
@@ -531,8 +538,8 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
                   setIntent(null)
                 },
                 intent === 'approve'
-                  ? 'Autorização registrada. Worker pode iniciar automaticamente dentro dos limites.'
-                  : 'Autorização encerrada. Execuções ativas observarão cancelamento e farão cleanup.',
+                  ? translate('authorizationRegisteredWorkerCanStartAutomaticallyWithinLimits')
+                  : translate('activeExecutionsWillObserveCancellationAndCleanup'),
               )
             }}
           >
@@ -540,23 +547,26 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
               <>
                 <p>
                   {real
-                    ? 'Autorize o início automático de efeitos reais do marcador benigno original neste laboratório.'
-                    : 'Autorize o início automático das simulações Demo sem novas confirmações por execução.'}
+                    ? translate('authorizeTheAutomaticOnsetOfRealEffectsOf')
+                    : translate('autostartTheDemoSimulationsWithoutFurtherConfirmationsPer')}
                 </p>
                 <ul>
-                  <li>Cadência: {s.interval_seconds} segundos.</li>
                   <li>
-                    Restam até {s.max_occurrences - s.occurrences_count} horários, incluindo
-                    descartes.
+                    {translate('cadence2')} {s.interval_seconds} {translate('seconds')}
                   </li>
                   <li>
-                    Duração máxima: {s.max_duration_seconds} segundos por execução, limitada pelo
-                    fim da autorização.
+                    {translate('theyReStillLeft')} {s.max_occurrences - s.occurrences_count}{' '}
+                    {translate('schedulesIncludingDiscards')}
                   </li>
                   <li>
-                    Janela: {date(s.starts_at)} até {date(s.ends_at)}.
+                    {translate('maximumDuration')} {s.max_duration_seconds}{' '}
+                    {translate('secondsPerExecutionLimitedByTheEndOf')}
                   </li>
-                  <li>Pausar exige nova aprovação para retomar e preserva o consumo.</li>
+                  <li>
+                    {translate('window2')} {date(s.starts_at)} {translate('until2')}{' '}
+                    {date(s.ends_at)}.
+                  </li>
+                  <li>{translate('pauseRequiresNewApprovalToResumeAndPreserve')}</li>
                 </ul>
                 <code className="schedule-hash">{s.plan_hash}</code>
                 <label className="checkbox-label">
@@ -567,31 +577,30 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
                     onChange={(e) => setConfirmed(e.target.checked)}
                   />{' '}
                   {real
-                    ? 'Revisei ativo, teste, versões, confiança, isolamento e limites; autorizo este plano real.'
-                    : 'Revisei o escopo e autorizo a execução automática deste plano sintético.'}
+                    ? translate('iReviewedActiveTestVersionsTrustIsolationAnd')
+                    : translate('iVeReviewedTheScopeAndAuthorizedThe')}
                 </label>
               </>
             ) : (
               <p>
-                As execuções na fila serão canceladas. Uma etapa já iniciada pode terminar antes do
-                cancelamento cooperativo e cleanup.{' '}
+                {translate('queueExecutionsWillBeCancelledAStepThat')}{' '}
                 {intent === 'pause'
-                  ? 'Retomar exige nova aprovação administrativa.'
-                  : 'Esta revogação é definitiva; crie outro plano se necessário.'}
+                  ? translate('resumingRequiresNewAdministrativeApproval')
+                  : translate('thisRevocationIsFinalCreateAnotherPlanIf')}
               </p>
             )}
             <div className="form-actions">
               <button type="button" className="button" onClick={() => setIntent(null)}>
-                Voltar
+                {translate('back')}
               </button>
               <Submit busy={busy || (intent === 'approve' && !confirmed)}>
                 {intent === 'approve'
                   ? real
-                    ? 'Autorizar plano real'
-                    : 'Autorizar plano Demo'
+                    ? translate('authorizeRealPlan')
+                    : translate('authorizeDemoPlan')
                   : intent === 'pause'
-                    ? 'Confirmar pausa'
-                    : 'Confirmar revogação'}
+                    ? translate('confirmPause')
+                    : translate('confirmRevocation')}
               </Submit>
             </div>
           </form>

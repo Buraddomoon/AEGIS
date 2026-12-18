@@ -1,3 +1,4 @@
+import { countMessage, number, percent, translate } from './i18n'
 import { lazy, Suspense } from 'react'
 import {
   Activity,
@@ -39,14 +40,14 @@ export default function Overview({ user }: { user: User }) {
   return (
     <>
       <PageHeading
-        eyebrow="CENTRO DE OPERAÇÕES"
-        title="Visão geral"
-        description="Escopo Demo · simulações e evidências sintéticas, com indicadores separados do Linux real."
+        eyebrow={translate('centreOfOperations')}
+        title={translate('overview')}
+        description={translate('demoScopeSimulationsAndSyntheticEvidenceWithIndicators')}
         action={
           user.role !== 'viewer' && (
             <button className="button primary" onClick={() => navigate('campaigns/new')}>
               <Plus size={17} />
-              Nova campanha
+              {translate('newCampaign')}
             </button>
           )
         }
@@ -57,61 +58,58 @@ export default function Overview({ user }: { user: User }) {
         </div>
         <div>
           <strong>
-            Demo Lab <span className="subtle-tag">DADOS SINTÉTICOS</span>
+            {translate('demoLab')} <span className="subtle-tag">{translate('syntheticData')}</span>
           </strong>
-          <p>
-            Explore o ciclo de validação. Os resultados deste painel não representam detecções
-            reais.
-          </p>
+          <p>{translate('exploreTheValidationCycleTheResultsOfThis')}</p>
         </div>
         <a href="#tests">
-          Explorar testes <ArrowUpRight size={17} />
+          {translate('exploreTests')} <ArrowUpRight size={17} />
         </a>
       </div>
       <div className="stats-grid">
         <Metric
-          label="Técnicas avaliadas nesta release"
+          label={translate('techniquesEvaluatedInThisRelease')}
           value={c.evaluated_techniques ?? '—'}
           icon={<Grid2X2 size={18} />}
           detail={
             c.catalogued_techniques === null
-              ? 'Catálogo atual indisponível'
-              : `de ${c.catalogued_techniques} técnicas ativas no catálogo atual`
+              ? translate('currentCatalogUnavailable')
+              : countMessage('outOfActiveTechniques', c.catalogued_techniques)
           }
         />
         <Metric
-          label="Execuções solicitadas"
+          label={translate('executionsRequested')}
           value={c.total_runs}
           icon={<Activity size={18} />}
-          detail={`${c.completed_tests} testes concluídos`}
+          detail={countMessage('completedTests', c.completed_tests)}
         />
         <Metric
-          label="Simulações detectadas"
+          label={translate('simulationsDetected')}
           value={c.outcomes.DETECTED ?? 0}
           icon={<ShieldCheck size={18} />}
-          detail={`${c.valid_tests} testes válidos no escopo`}
+          detail={countMessage('validTestsInScope', c.valid_tests)}
         />
         <Metric
-          label="Taxa de detecção no escopo"
-          value={c.detected_percentage === null ? '—' : `${c.detected_percentage}%`}
+          label={translate('detectionRateInScope')}
+          value={c.detected_percentage === null ? '—' : percent(c.detected_percentage)}
           icon={<Target size={18} />}
-          detail="Dados sintéticos · denominador explícito"
+          detail={translate('syntheticDataExplicitDenominator')}
         />
       </div>
       <div className="dashboard-grid">
         <Panel
-          title="Evolução das detecções"
-          subtitle="Resultados por execução concluída · dados sintéticos"
-          action={<Go to="coverage">Ver cobertura</Go>}
+          title={translate('developmentOfDetections')}
+          subtitle={translate('resultsPerExecutionCompletedSyntheticData')}
+          action={<Go to="coverage">{translate('seeCoverage')}</Go>}
         >
           <div className="chart-legend">
             <span>
               <i className="legend-dot detection" />
-              Detectados
+              {translate('detected')}
             </span>
             <span>
               <i className="legend-dot muted" />
-              Avaliados
+              {translate('evaluated')}
             </span>
           </div>
           {c.trend.length ? (
@@ -119,36 +117,37 @@ export default function Overview({ user }: { user: User }) {
               <TrendChart trend={c.trend} />
             </Suspense>
           ) : (
-            <Empty title="A evolução começa na primeira campanha">
-              Conclua uma execução para visualizar a tendência de detecção.
+            <Empty title={translate('evolutionBeginsInTheFirstCampaign')}>
+              {translate('completeAnExecutionToVisualizeTheDetectionTrend')}
             </Empty>
           )}
         </Panel>
-        <Panel title="Resultados de validação" subtitle="Distribuição dos testes concluídos">
+        <Panel
+          title={translate('validationResults')}
+          subtitle={translate('distributionOfCompletedTests')}
+        >
           <OutcomeSummary outcomes={c.outcomes} />
-          <div className="panel-footnote">
-            Somente testes concluídos. Ausência de alerta não comprova falha de detecção.
-          </div>
+          <div className="panel-footnote">{translate('onlyTestsCompletedNoWarningIsProvenTo')}</div>
         </Panel>
       </div>
       <Panel
-        title="Últimas execuções"
-        subtitle="Histórico rastreável de validação"
-        action={<Go to="executions">Ver todas</Go>}
+        title={translate('lastExecutions')}
+        subtitle={translate('trackableValidationHistory')}
+        action={<Go to="executions">{translate('viewAll')}</Go>}
       >
         {runs.error ? (
           <Failure error={runs.error} />
         ) : runs.isLoading ? (
           <Loading />
         ) : runs.data?.items.length ? (
-          <TableScroll label="Últimas execuções">
+          <TableScroll label={translate('lastExecutions')}>
             <thead>
               <tr>
-                <th scope="col">Campanha / execução</th>
-                <th scope="col">Modo</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Solicitada em</th>
-                <th scope="col">Ações</th>
+                <th scope="col">{translate('campaignImplementation')}</th>
+                <th scope="col">{translate('mode')}</th>
+                <th scope="col">{translate('status')}</th>
+                <th scope="col">{translate('requestedIn')}</th>
+                <th scope="col">{translate('actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -157,32 +156,35 @@ export default function Overview({ user }: { user: User }) {
                   <td>
                     <a href={`#executions/${r.id}`} className="table-title">
                       {campaigns.data?.items.find((x) => x.id === r.campaign_id)?.name ??
-                        'Campanha'}
+                        translate('campaign')}
                       <small>{r.id.slice(0, 8)}</small>
                     </a>
                   </td>
                   <td>
-                    <span className="subtle-tag">Demo Lab</span>
+                    <span className="subtle-tag">{translate('demoLab')}</span>
                   </td>
                   <td>
                     <Badge value={r.state} />
                   </td>
                   <td className="muted-text">{date(r.created_at)}</td>
                   <td>
-                    <Go to={`executions/${r.id}`}>Detalhes</Go>
+                    <Go to={`executions/${r.id}`}>{translate('details')}</Go>
                   </td>
                 </tr>
               ))}
             </tbody>
           </TableScroll>
         ) : (
-          <Empty title="Nenhuma execução por aqui">
-            Crie uma campanha, revise o escopo e autorize sua primeira simulação.
+          <Empty title={translate('noExecutionsHere')}>
+            {translate('createACampaignReviewTheScopeAndAuthorize')}
           </Empty>
         )}
       </Panel>
       <div className="dashboard-grid lower">
-        <Panel title="Saúde das integrações" subtitle="Estado real dos componentes configurados">
+        <Panel
+          title={translate('integrationHealth')}
+          subtitle={translate('realConditionOfConfiguredComponents')}
+        >
           {connectors.error ? (
             <Failure error={connectors.error} />
           ) : connectors.isLoading ? (
@@ -204,7 +206,10 @@ export default function Overview({ user }: { user: User }) {
             </div>
           )}
         </Panel>
-        <Panel title="Worker de execução" subtitle="Fila durável no PostgreSQL">
+        <Panel
+          title={translate('executionWorker')}
+          subtitle={translate('durableQueueNoPostgresql')}
+        >
           {connectors.error ? (
             <Failure error={connectors.error} />
           ) : connectors.isLoading ? (
@@ -217,31 +222,30 @@ export default function Overview({ user }: { user: User }) {
               <div>
                 <strong>
                   {connectors.data?.worker_online
-                    ? 'Heartbeat recente do worker'
-                    : 'Worker sem heartbeat recente'}
+                    ? translate('newWorkerHeartbeat')
+                    : translate('workerWithoutRecentHeartbeat')}
                 </strong>
                 <p>
                   {connectors.data?.worker_online
-                    ? 'O heartbeat informa a presença do processo.'
-                    : 'O heartbeat está ausente ou a leitura do Redis falhou. A fila é mantida no PostgreSQL.'}
+                    ? translate('theHeartbeatInformsThePresenceOfTheProcess')
+                    : translate('theHeartbeatIsMissingOrReadingRedisFailed')}
                 </p>
               </div>
             </div>
           )}
           <div className="panel-footnote">
-            Agendamentos Demo exigem aprovação administrativa com validade e limites. Linux real
-            exige configuração opt-in e aprovação por outra pessoa.
+            {translate('demoSchedulesRequireAdministrativeApprovalWithValidityAnd')}
             {user.role !== 'viewer' && (
               <p>
-                <Go to="operations">Abrir diagnóstico operacional</Go>
+                <Go to="operations">{translate('openOperationalDiagnosis')}</Go>
               </p>
             )}
           </div>
         </Panel>
       </div>
       <Panel
-        title="Seu próximo passo"
-        subtitle="Um fluxo, da hipótese à evidência"
+        title={translate('yourNextStep')}
+        subtitle={translate('aFlowFromHypothesisToEvidence')}
         className="workflow-panel"
       >
         <div className="workflow-steps">
@@ -250,22 +254,22 @@ export default function Overview({ user }: { user: User }) {
               to: 'tests',
               number: '01',
               icon: BookOpen,
-              title: 'Escolha o comportamento',
-              text: 'Consulte os testes e seus pré-requisitos.',
+              title: translate('chooseBehavior'),
+              text: translate('seeTheTestsAndTheirPrerequisites'),
             },
             {
               to: 'campaigns',
               number: '02',
               icon: Target,
-              title: 'Defina uma campanha',
-              text: 'Revise o laboratório, os ativos e o escopo.',
+              title: translate('setACampaign'),
+              text: translate('reviewTheLabAssetsAndScope'),
             },
             {
               to: 'reports',
               number: '03',
               icon: ShieldCheck,
-              title: 'Examine as evidências',
-              text: 'Conecte resultados a observações registradas.',
+              title: translate('examineTheEvidence'),
+              text: translate('connectResultsToRecordedObservations'),
             },
           ].map((step) => (
             <a key={step.number} href={`#${step.to}`}>
@@ -312,13 +316,14 @@ export function OutcomeSummary({ outcomes }: { outcomes: Record<string, number> 
           style={{ background: total ? `conic-gradient(${stops.join(',')})` : 'var(--steel)' }}
         >
           <div>
-            <strong>{total}</strong>
-            <span>concluídos</span>
+            <strong>{number(total)}</strong>
+            <span>{translate('completed')}</span>
           </div>
         </div>
         <p>
-          Resultados no escopo<strong>Demo Lab</strong>
-          <span>Simulação sintética</span>
+          {translate('resultsInScope')}
+          <strong>{translate('demoLab')}</strong>
+          <span>{translate('syntheticSimulation')}</span>
         </p>
       </div>
       <div className="outcome-list">
@@ -327,7 +332,7 @@ export function OutcomeSummary({ outcomes }: { outcomes: Record<string, number> 
           .map((key) => (
             <div key={key}>
               <Badge value={key} />
-              <strong>{outcomes[key] ?? 0}</strong>
+              <strong>{number(outcomes[key] ?? 0)}</strong>
             </div>
           ))}
       </div>
@@ -352,7 +357,7 @@ function Metric({
         <span>{label}</span>
         {icon}
       </div>
-      <strong>{value}</strong>
+      <strong>{typeof value === 'number' ? number(value) : value}</strong>
       <p>{detail}</p>
     </div>
   )

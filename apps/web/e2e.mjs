@@ -28,6 +28,18 @@ const browser = await puppeteer.launch({
 })
 const page = await browser.newPage(),
   errors = []
+await page.evaluateOnNewDocument(() => {
+  const toBlob = Response.prototype.blob
+  globalThis.__demoDownloads = new Map()
+  Response.prototype.blob = async function () {
+    const blob = await toBlob.call(this)
+    if (this.url.startsWith(location.origin + '/api/')) {
+      const digest = this.headers.get('x-aegis-report-sha256') ?? ''
+      globalThis.__demoDownloads.set(this.url + digest, blob)
+    }
+    return blob
+  }
+})
 page.on('pageerror', (e) => errors.push(e.message))
 page.setDefaultTimeout(20000)
 await page.setViewport({ width: 1440, height: 1100, deviceScaleFactor: 1 })
@@ -35,6 +47,13 @@ let screenshotCount = 0,
   pdfExportCount = 0
 const screenshotDirectory = process.env.AEGIS_E2E_SCREENSHOTS ?? '../../docs/images'
 await mkdir(screenshotDirectory, { recursive: true })
+async function activateLanguageTab() {
+  await page.keyboard.press('Tab')
+  if (await page.evaluate(() => document.activeElement.matches('.language-selector select'))) {
+    await page.keyboard.press('Tab')
+  }
+}
+
 async function button(text, selector = 'button') {
   console.log(JSON.stringify({ browserAction: 'button', label: text }))
   await page.bringToFront()
@@ -88,6 +107,19 @@ async function screenshot(name, preservePointer = false) {
   await page.screenshot({ path: `${screenshotDirectory}/${name}.png`, fullPage: true })
   screenshotCount += 1
 }
+async function downloadBytes(response) {
+  const bytes = await response.buffer()
+  if (bytes.length > 0) return bytes
+  // Chromium may hand attachments to the download manager before DevTools reads them.
+  const key = response.url() + (response.headers()['x-aegis-report-sha256'] ?? '')
+  await page.waitForFunction((key) => globalThis.__demoDownloads.has(key), {}, key)
+  const payload = await page.evaluate(async (key) => {
+    const blob = globalThis.__demoDownloads.get(key)
+    globalThis.__demoDownloads.delete(key)
+    return Array.from(new Uint8Array(await blob.arrayBuffer()))
+  }, key)
+  return Buffer.from(payload)
+}
 async function exportPdf(label, path, filename) {
   const waiting = page.waitForResponse(
     (r) => r.url().includes(path) && r.url().includes('format=pdf'),
@@ -96,7 +128,7 @@ async function exportPdf(label, path, filename) {
   const response = await waiting
   assert.equal(response.status(), 200)
   assert.equal(response.headers()['content-type'], 'application/pdf')
-  const bytes = await response.buffer()
+  const bytes = await downloadBytes(response)
   assert.equal(bytes.subarray(0, 5).toString(), '%PDF-')
   assert.match(response.headers()['x-aegis-report-sha256'], /^[a-f0-9]{64}$/)
   await writeFile(`../../.local/e2e/${filename}.pdf`, bytes)
@@ -139,7 +171,7 @@ async function verifyRecommendations(id) {
       new URL(response.url()).searchParams.get('expected_analysis_sha256'),
       source.analysis.integrity_sha256,
     )
-    const bytes = await response.buffer()
+    const bytes = await downloadBytes(response)
     await writeFile(`../../.local/e2e/recommendations.${format}`, bytes)
     if (format === 'json') assert.deepEqual(JSON.parse(bytes.toString()).analysis, source.analysis)
     if (format === 'html') assert(bytes.toString().includes(source.analysis.policy_sha256))
@@ -223,9 +255,12 @@ async function approveAndRun() {
 try {
   await page.goto(origin, { waitUntil: 'networkidle0' })
   await page.waitForSelector('input[autocomplete="username"]')
+  assert.equal(await page.$eval('html', (element) => element.lang), 'en')
+  await page.select('.language-selector select', 'pt-BR')
+  await page.waitForFunction(() => document.documentElement.lang === 'pt-BR')
   await screenshot('login')
   const contrast = await contrastInBrowser(page)
-  await page.keyboard.press('Tab')
+  await activateLanguageTab()
   await focusIs(page, 'input[autocomplete="username"]')
   await page.keyboard.type(username)
   await page.keyboard.press('Tab')
@@ -447,7 +482,7 @@ try {
     (r) => r.url().includes('/coverage/compare/report?') && r.url().includes('format=json'),
   )
   await button('Exportar comparação JSON')
-  const comparedReport = await (await exportedComparison).json()
+  const comparedReport = JSON.parse((await downloadBytes(await exportedComparison)).toString())
   assert.equal(comparedReport.synthetic, true)
   assert.equal(comparedReport.comparison.before_id, firstId)
   assert.equal(comparedReport.comparison.after_id, secondId)
@@ -460,7 +495,7 @@ try {
     (r) => r.url().includes('/coverage/report?') && r.url().includes('format=json'),
   )
   await button('Exportar recorte JSON')
-  const scopedReport = await (await exportedScope).json()
+  const scopedReport = JSON.parse((await downloadBytes(await exportedScope)).toString())
   assert.equal(scopedReport.metrics.total_runs, 2)
   assert.equal(scopedReport.metrics.valid_tests, 6)
   assert.equal(scopedReport.metrics.members.length, 2)
@@ -495,13 +530,21 @@ try {
   assert.equal(coverage.valid_tests, 6)
   assert.equal(coverage.detected_percentage, 33.3)
   await screenshot('overview')
-  await page.hover('.metric')
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.metric')?.hasAttribute('data-glow-active') &&
-      getComputedStyle(document.querySelector('.metric'), '::before').opacity === '1',
+  const supportsPointerGlow = await page.evaluate(() =>
+    matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches,
   )
-  await screenshot('overview-hover', true)
+  await page.hover('.metric')
+  if (supportsPointerGlow) {
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.metric')?.hasAttribute('data-glow-active') &&
+        getComputedStyle(document.querySelector('.metric'), '::before').opacity === '1',
+    )
+    await screenshot('overview-hover', true)
+  } else {
+    assert.equal(await page.$eval('.metric', (element) => element.hasAttribute('data-glow-active')), false)
+    await screenshot('overview-static', true)
+  }
   await page.click('button[aria-label="Buscar página"]')
   await page.waitForSelector('dialog[open]')
   await page.waitForFunction(() =>
@@ -724,8 +767,8 @@ level: informational
   await selectComparisonPair(firstId, reviewedId)
   await button('Comparar execuções')
   await text('Equivalência não confirmada')
-  await text('Versões do inventário Sigma · 1 alteração(ões)')
-  await text('Associações entre regras e testes · 1 alteração(ões)')
+  await text('Versões do inventário Sigma · 1 alteração')
+  await text('Associações entre regras e testes · 1 alteração')
   await screenshot('scope-comparison')
   await navigate('rules')
   await importSigma(await readFile('../../fixtures/sigma/aegis-marker-candidate.yml', 'utf8'))

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { translate, useLocale } from './i18n'
+import { lazy, Suspense, useState } from 'react'
 import {
   ArrowRight,
-  ChevronRight,
   Eye,
   EyeOff,
   Fingerprint,
@@ -13,8 +13,10 @@ import {
   Target,
 } from 'lucide-react'
 import { api } from './lib'
-import { Brand } from './Brand'
+import { LanguageSelector } from './LanguageSelector'
 import type { User } from './types'
+
+const LoginPlasma = lazy(() => import('./LoginPlasma'))
 
 export default function Login({
   onLogin,
@@ -23,6 +25,7 @@ export default function Login({
   onLogin: (user: User) => void | Promise<void>
   message?: string
 }) {
+  useLocale()
   const [username, setUsername] = useState(''),
     [password, setPassword] = useState('')
   const [needsFactor, setNeedsFactor] = useState(false),
@@ -32,23 +35,17 @@ export default function Login({
     [visible, setVisible] = useState(false)
   return (
     <div className="login-page">
+      <Suspense fallback={null}>
+        <LoginPlasma />
+      </Suspense>
       <header className="login-header">
-        <Brand />
-        <span>
-          <LockKeyhole size={14} /> ACESSO AO WORKSPACE
-        </span>
+        <LanguageSelector />
       </header>
       <div className="login-layout">
-        <section className="login-brand" aria-label="Sobre o AEGIS">
-          <span className="eyebrow">SIMULAÇÃO CONTROLADA. DEFESA VALIDADA.</span>
-          <h1>
-            Confiança se constrói.
-            <br />
-            <span>Com evidências.</span>
-          </h1>
-          <p>
-            Do comportamento simulado à detecção comprovada. Um workspace para conectar operações e
-            entender o que sua defesa realmente observa.
+        <section className="login-brand" aria-label={translate('aboutGis')}>
+          <h1>ÆGIS</h1>
+          <p className="product-expansion" lang="en">
+            {translate('productExpansion')}
           </p>
           <div className="defense-visual" aria-hidden="true">
             <div className="defense-orbit orbit-outer" />
@@ -58,21 +55,20 @@ export default function Login({
               <span>Æ</span>
             </div>
             <span className="orbit-node node-offensive">
-              <Target size={16} /> Simular
+              <Target size={16} /> {translate('diagramSimulate')}
             </span>
             <span className="orbit-node node-defensive">
-              <Radio size={16} /> Observar
+              <Radio size={16} /> {translate('diagramObserve')}
             </span>
             <span className="orbit-node node-validation">
-              <ShieldCheck size={16} /> Validar
+              <ShieldCheck size={16} /> {translate('diagramValidate')}
             </span>
-            <span className="defense-caption">OPERAÇÕES CONECTADAS POR EVIDÊNCIAS</span>
           </div>
         </section>
         <section className="login-access">
           <form
             className="login-card"
-            aria-label="Acessar workspace"
+            aria-label={translate('signInToTheConsole')}
             onSubmit={async (event) => {
               event.preventDefault()
               if (busy) return
@@ -100,22 +96,22 @@ export default function Login({
             <span className="login-access-icon">
               <Fingerprint size={25} strokeWidth={1.5} />
             </span>
-            <span className="eyebrow">SEU CENTRO DE VALIDAÇÃO</span>
-            <h2>Bem-vindo ao ÆGIS</h2>
-            <p>Entre com sua conta para acessar o workspace.</p>
+            <span className="eyebrow">{translate('securityValidation')}</span>
+            <h2>{translate('welcomeToGis')}</h2>
+            <p>{translate('signInWithYourAccountToAccessThe')}</p>
             {message && (
               <div className="notice" role="status">
                 {message}
               </div>
             )}
             <label>
-              Usuário
+              {translate('username')}
               <input
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
                 required
-                placeholder="Seu usuário"
+                placeholder={translate('yourUsername')}
                 value={username}
                 onChange={(event) => {
                   setUsername(event.target.value)
@@ -125,14 +121,14 @@ export default function Login({
                 disabled={busy}
               />
             </label>
-            <label htmlFor="login-password">Senha</label>
+            <label htmlFor="login-password">{translate('password')}</label>
             <div className="password-field">
               <input
                 id="login-password"
                 type={visible ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
-                placeholder="Sua senha"
+                placeholder={translate('yourPassword')}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 disabled={busy}
@@ -141,7 +137,7 @@ export default function Login({
               <button
                 type="button"
                 className="icon-button"
-                aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}
+                aria-label={visible ? translate('hidePassword') : translate('showPassword')}
                 aria-pressed={visible}
                 onClick={() => setVisible(!visible)}
               >
@@ -150,7 +146,7 @@ export default function Login({
             </div>
             {needsFactor && (
               <label>
-                Código do autenticador ou de recuperação
+                {translate('authenticatorOrRecoveryCode')}
                 <input
                   type="text"
                   autoComplete="one-time-code"
@@ -174,38 +170,22 @@ export default function Login({
               {busy ? (
                 <>
                   <LoaderCircle size={17} className="spin" />
-                  Autenticando…
+                  {translate('signingIn')}
                 </>
               ) : (
                 <>
-                  Entrar no workspace
+                  {translate('signIn')}
                   <ArrowRight size={17} />
                 </>
               )}
             </button>
             <div className="login-security">
               <LockKeyhole size={14} />
-              <span>Acesso restrito a contas autorizadas</span>
+              <span>{translate('accessRestrictedToAuthorisedAccounts')}</span>
             </div>
           </form>
-          <div className="login-context">
-            <FlaskIcon />
-            <p>
-              <strong>Explore com o Demo Lab</strong>Simulações sintéticas para conhecer o fluxo.
-              Laboratórios reais exigem configuração e autorização específicas.
-            </p>
-            <ChevronRight size={16} />
-          </div>
         </section>
       </div>
-      <footer className="login-footer">
-        <span>ÆGIS · Purple Team & Detection Validation</span>
-        <span>Somente em ambientes autorizados</span>
-      </footer>
     </div>
   )
-}
-
-function FlaskIcon() {
-  return <Target size={20} aria-hidden="true" />
 }

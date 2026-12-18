@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useState } from 'react'
 import { ExternalLink, History } from 'lucide-react'
 import { api, date, Empty, Failure, Loading, Modal, Panel, useData } from './lib'
@@ -35,25 +36,25 @@ export async function loadTechniques(mode: string, lifecycle: string): Promise<T
       result.total < 0 ||
       result.total > 100_000
     ) {
-      throw new Error('Metadados do catálogo indisponíveis ou incompatíveis.')
+      throw new Error(translate('catalogMetadataUnavailableOrIncompatible'))
     }
     if (
       first &&
       (result.catalog_release_id !== first.catalog_release_id || result.total !== first.total)
     ) {
-      throw new Error('Catálogo mudou durante a consulta. Recarregue os resultados.')
+      throw new Error(translate('catalogChangedDuringConsultationReloadResults'))
     }
     first ??= result
     for (const technique of result.items) {
-      if (seen.has(technique.id)) throw new Error('Paginação do catálogo inconsistente.')
+      if (seen.has(technique.id)) throw new Error(translate('pageOfTheInconsistentCatalogue'))
       seen.add(technique.id)
       items.push(technique)
     }
     if (items.length === first.total) return { ...first, items }
     if (!result.items.length || items.length > first.total)
-      throw new Error('Catálogo recebido está incompleto.')
+      throw new Error(translate('catalogueReceivedIsIncomplete'))
   }
-  throw new Error('Catálogo excede o limite desta visualização.')
+  throw new Error(translate('catalogExceedsTheLimitOfThisView'))
 }
 
 export function AttackCatalogStatus({
@@ -70,13 +71,13 @@ export function AttackCatalogStatus({
   const current = data.data?.current,
     counts = data.data?.counts
   if (!current || !counts)
-    return <div className="notice warning">Catálogo pendente de inicialização e revisão.</div>
+    return <div className="notice warning">{translate('cataloguePendingStartupAndReview')}</div>
   if (current.id !== expectedRelease)
     return (
       <div className="notice warning">
-        O catálogo mudou.{' '}
+        {translate('theCatalogSChanged')}{' '}
         <button className="text-link" onClick={onRefresh}>
-          Recarregar consulta
+          {translate('reloadQuery')}
         </button>
       </div>
     )
@@ -84,46 +85,50 @@ export function AttackCatalogStatus({
     <>
       <Panel className="catalog-provenance">
         <div>
-          <div className="eyebrow">CATÁLOGO VERSIONADO</div>
-          <strong>Enterprise v{current.dataset_version}</strong>
+          <div className="eyebrow">{translate('verssionatedCatalogue')}</div>
+          <strong>
+            {translate('enterpriseV')}
+            {current.dataset_version}
+          </strong>
           <p className="muted-text">
-            {counts.active} ativas · {counts.revoked} revogadas · {counts.deprecated} descontinuadas
-            · {counts.absent} fora da versão atual
+            {counts.active} {translate('active3')} {counts.revoked} {translate('repealed3')}{' '}
+            {counts.deprecated} {translate('discontinued2')} {counts.absent}{' '}
+            {translate('outOfCurrentVersion')}
           </p>
           <p className="muted-text">
             {current.provenance === 'official_commit'
-              ? 'Fonte oficial fixada por commit'
-              : 'Snapshot inicial distribuído · somente técnicas ativas · commit não registrado'}{' '}
-            · registrado em {date(current.created_at)}
+              ? translate('officialSourceSetByCommit')
+              : translate('initialSnapshotDistributedActiveTechniquesOnlyNonRegistered')}{' '}
+            {translate('registeredIn')} {date(current.created_at)}
           </p>
           <details className="catalog-identifiers">
-            <summary>Origem e integridade</summary>
+            <summary>{translate('originAndIntegrity')}</summary>
             <dl>
-              <dt>Release no ÆGIS</dt>
+              <dt>{translate('releaseNoGis')}</dt>
               <dd>
                 <code>{current.id}</code>
               </dd>
-              <dt>Commit da fonte</dt>
+              <dt>{translate('fontCommit')}</dt>
               <dd>
-                <code>{current.source_commit ?? 'Não registrado no snapshot inicial'}</code>
+                <code>{current.source_commit ?? translate('notRecordedInInitialSnapshot')}</code>
               </dd>
-              <dt>SHA256 do bundle</dt>
+              <dt>{translate('sha256OfBundle')}</dt>
               <dd>
                 <code>{current.source_sha256}</code>
               </dd>
-              <dt>SHA256 da licença</dt>
+              <dt>{translate('sha256OfTheLicence')}</dt>
               <dd>
                 <code>{current.license_sha256}</code>
               </dd>
             </dl>
             <a className="text-link" href={current.source_url} target="_blank" rel="noreferrer">
-              Fonte STIX oficial <ExternalLink size={14} />
+              {translate('officialSourceStix')} <ExternalLink size={14} />
             </a>
           </details>
         </div>
         <button className="button" onClick={() => setHistory(true)}>
           <History size={16} />
-          Histórico do catálogo
+          {translate('catalogHistory')}
         </button>
       </Panel>
       {history && <CatalogHistory onClose={() => setHistory(false)} />}
@@ -138,11 +143,11 @@ function CatalogHistory({ onClose }: { onClose: () => void }) {
     `/catalog/attack/releases?limit=20&offset=${page * 20}`,
   )
   return (
-    <Modal title="Histórico do catálogo ATT&CK" onClose={onClose}>
+    <Modal title={translate('catalogHistoryAttCk')} onClose={onClose}>
       {selected ? (
         <>
           <button className="button" onClick={() => setSelected(null)}>
-            Voltar às releases
+            {translate('backToReleases')}
           </button>
           <HistoricalSnapshot release={selected} />
         </>
@@ -152,39 +157,41 @@ function CatalogHistory({ onClose }: { onClose: () => void }) {
         <Failure error={data.error} />
       ) : (
         <>
-          <p className="muted-text">
-            Releases preservadas. Uma mudança de catálogo não reescreve escopos nem evidências
-            anteriores.
-          </p>
+          <p className="muted-text">{translate('aCatalogueChangeDoesNotRewritePreviousScopes')}</p>
           {data.data?.items.map((release) => (
             <div className="catalog-history-row" key={release.id}>
               <div>
-                <strong>Enterprise v{release.dataset_version}</strong>
+                <strong>
+                  {translate('enterpriseV')}
+                  {release.dataset_version}
+                </strong>
                 <p>
                   {release.provenance === 'official_commit'
-                    ? 'Commit oficial fixado'
-                    : 'Snapshot inicial'}{' '}
+                    ? translate('officialCommitFixed')
+                    : translate('startSnapshot')}{' '}
                   · {date(release.created_at)}
                 </p>
                 <code>{release.id.slice(0, 12)}</code>
               </div>
               <button className="button" onClick={() => setSelected(release)}>
-                Inspecionar snapshot
+                {translate('inspectSnapshot')}
               </button>
             </div>
           ))}
-          {!data.data?.items.length && <Empty title="Nenhuma release registrada" />}
+          {!data.data?.items.length && <Empty title={translate('noReleaseRegistered')} />}
           <div className="pagination">
             <button className="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
-              Anterior
+              {translate('previous')}
             </button>
-            <span>Página {page + 1}</span>
+            <span>
+              {translate('page2')} {page + 1}
+            </span>
             <button
               className="button"
               disabled={(page + 1) * 20 >= (data.data?.total ?? 0)}
               onClick={() => setPage(page + 1)}
             >
-              Próxima
+              {translate('next')}
             </button>
           </div>
         </>
@@ -202,14 +209,13 @@ function HistoricalSnapshot({ release }: { release: CatalogRelease }) {
   return (
     <>
       <h3>
-        Enterprise v{release.dataset_version} · {release.id.slice(0, 12)}
+        {translate('enterpriseV')}
+        {release.dataset_version} · {release.id.slice(0, 12)}
       </h3>
-      <p className="muted-text">
-        Estado dos metadados naquela release. Este inventário não comprova execução ou detecção.
-      </p>
+      <p className="muted-text">{translate('statusOfMetadataInThatReleaseThisInventory')}</p>
       <input
-        aria-label="Pesquisar no snapshot histórico"
-        placeholder="Nome ou ID…"
+        aria-label={translate('searchInHistoricalSnapshot')}
+        placeholder={translate('nameOrId')}
         maxLength={100}
         value={query}
         onChange={(e) => {
@@ -223,14 +229,14 @@ function HistoricalSnapshot({ release }: { release: CatalogRelease }) {
         <Failure error={data.error} />
       ) : (
         <>
-          <p className="muted-text">{data.data?.total} referências no filtro</p>
+          <p className="muted-text">{countMessage('references', data.data?.total ?? 0)}</p>
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Técnica</th>
-                  <th>Estado nesta release</th>
+                  <th>{translate('id')}</th>
+                  <th>{translate('technique')}</th>
+                  <th>{translate('statusInThisRelease')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -238,24 +244,34 @@ function HistoricalSnapshot({ release }: { release: CatalogRelease }) {
                   <tr key={t.id}>
                     <td>{t.id}</td>
                     <td>{t.name}</td>
-                    <td>{t.revoked ? 'Revogada' : t.deprecated ? 'Descontinuada' : 'Ativa'}</td>
+                    <td>
+                      {t.revoked
+                        ? translate('repealed')
+                        : t.deprecated
+                          ? translate('discontinued')
+                          : translate('active')}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {!data.data?.items.length && <Empty title="Nenhuma técnica neste filtro histórico" />}
+          {!data.data?.items.length && (
+            <Empty title={translate('noTechniquesInThisHistoricalFilter')} />
+          )}
           <div className="pagination">
             <button className="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
-              Anterior
+              {translate('previous')}
             </button>
-            <span>Página {page + 1}</span>
+            <span>
+              {translate('page2')} {page + 1}
+            </span>
             <button
               className="button"
               disabled={(page + 1) * 50 >= (data.data?.total ?? 0)}
               onClick={() => setPage(page + 1)}
             >
-              Próxima
+              {translate('next')}
             </button>
           </div>
         </>

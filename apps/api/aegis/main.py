@@ -107,8 +107,8 @@ def create_app(config: Settings | None = None):
     config = config or settings()
     recovery = config.operating_mode == "recovery"
     app = FastAPI(
-        title="ÆGIS — Purple Team Validation",
-        version="0.2.0",
+        title="ÆGIS",
+        version="1.0.0",
         description="Aplicação em quarentena de recuperação."
         if recovery
         else "Validação apoiada em evidências; Demo sintético e Linux opt-in.",

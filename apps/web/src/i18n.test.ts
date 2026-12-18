@@ -1,5 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { date, displayTimeZonePreference, number, saveDisplayTimeZone, statusLabel } from './i18n'
+import {
+  countMessage,
+  date,
+  defaultLocale,
+  displayTimeZonePreference,
+  number,
+  saveDisplayTimeZone,
+  saveLocale,
+  statusLabel,
+} from './i18n'
+import { en } from './messages.en'
+import { ptBR } from './messages.pt-BR'
+import { zhCN } from './messages.zh-CN'
+import { ru } from './messages.ru'
 
 const instant = '2026-12-04T01:15:00Z'
 
@@ -58,5 +71,44 @@ describe('formatos da interface', () => {
     expect(statusLabel('DETECTED')).toBe('Detectado')
     expect(statusLabel('NEW_STATUS')).toBe('NEW_STATUS')
     expect(statusLabel('constructor')).toBe('constructor')
+  })
+})
+
+describe('catalogs and language selection', () => {
+  it('has the same keys, message parameters and plural families in all four catalogs', () => {
+    for (const catalog of [ptBR, zhCN, ru]) {
+      expect(Object.keys(catalog).sort()).toEqual(Object.keys(en).sort())
+      for (const key of Object.keys(en) as (keyof typeof en)[]) {
+        expect(Object.keys(catalog[key]).sort()).toEqual(Object.keys(en[key]).sort())
+      }
+      for (const key of Object.keys(en.ui) as (keyof typeof en.ui)[]) {
+        const parameters = (value: string) => (value.match(/\{\d+\}/g) ?? []).sort()
+        expect(parameters(catalog.ui[key]), key).toEqual(parameters(en.ui[key]))
+      }
+    }
+    for (const forms of Object.values(ru.counts)) {
+      expect(Object.keys(forms).sort()).toEqual(['few', 'many', 'one', 'other'])
+    }
+  })
+
+  it('uses English by default and formats dates, numbers and Russian plurals by selection', () => {
+    expect(defaultLocale).toBe('en')
+    saveLocale('pt-BR')
+    expect(countMessage('executionsInScope', 0)).toBe('0 execuções no recorte')
+    saveLocale('en')
+    expect(number(12345.67)).toBe('12,345.67')
+    expect(date(instant, { timeZone: 'UTC' })).toContain('12/4/26')
+    saveLocale('ru')
+    expect(document.documentElement.lang).toBe('ru')
+    expect(localStorage.getItem('aegis.display-language')).toBe('ru')
+    expect(number(12345.67)).toBe('12\u00a0345,67')
+    expect([1, 2, 5, 21].map((count) => countMessage('executions', count))).toEqual([
+      '1 запуск',
+      '2 запуска',
+      '5 запусков',
+      '21 запуск',
+    ])
+    saveLocale('zh-CN')
+    expect(date(instant, { timeZone: 'UTC' })).toContain('2026/12/4')
   })
 })

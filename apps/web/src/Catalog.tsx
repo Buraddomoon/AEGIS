@@ -1,4 +1,4 @@
-import { labels, messages, number, statusLabel } from './i18n'
+import { countMessage, labels, messages, number, statusLabel } from './i18n'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -33,22 +33,53 @@ import type { ObservedTelemetry, TechniqueCatalogContext } from './TechniqueCont
 
 const catalog = messages.catalog
 
-const tactics: Readonly<Partial<Record<string, string>>> = Object.assign(Object.create(null), {
-  reconnaissance: catalog.tacticReconnaissance,
-  'resource-development': catalog.tacticResources,
-  'initial-access': catalog.tacticInitialAccess,
-  execution: catalog.tacticExecution,
-  persistence: catalog.tacticPersistence,
-  'privilege-escalation': catalog.tacticPrivilegeEscalation,
-  'defense-evasion': catalog.tacticDefenseEvasion,
-  'credential-access': catalog.tacticCredentials,
-  discovery: catalog.tacticDiscovery,
-  'lateral-movement': catalog.tacticLateralMovement,
-  collection: catalog.tacticCollection,
-  'command-and-control': catalog.tacticCommandControl,
-  exfiltration: catalog.tacticExfiltration,
-  impact: catalog.tacticImpact,
-})
+const tactics: Readonly<Partial<Record<string, string>>> = Object.setPrototypeOf(
+  {
+    get reconnaissance() {
+      return catalog.tacticReconnaissance
+    },
+    get 'resource-development'() {
+      return catalog.tacticResources
+    },
+    get 'initial-access'() {
+      return catalog.tacticInitialAccess
+    },
+    get execution() {
+      return catalog.tacticExecution
+    },
+    get persistence() {
+      return catalog.tacticPersistence
+    },
+    get 'privilege-escalation'() {
+      return catalog.tacticPrivilegeEscalation
+    },
+    get 'defense-evasion'() {
+      return catalog.tacticDefenseEvasion
+    },
+    get 'credential-access'() {
+      return catalog.tacticCredentials
+    },
+    get discovery() {
+      return catalog.tacticDiscovery
+    },
+    get 'lateral-movement'() {
+      return catalog.tacticLateralMovement
+    },
+    get collection() {
+      return catalog.tacticCollection
+    },
+    get 'command-and-control'() {
+      return catalog.tacticCommandControl
+    },
+    get exfiltration() {
+      return catalog.tacticExfiltration
+    },
+    get impact() {
+      return catalog.tacticImpact
+    },
+  },
+  null,
+)
 export function Catalog({ canReview = false }: { canReview?: boolean }) {
   return (
     <AttackDomainView matrix>
@@ -224,7 +255,7 @@ function EnterpriseCatalog({ canReview }: { canReview: boolean }) {
         </div>
       </div>
       <div className="matrix-description">
-        <span role="status">{catalog.filteredTechniques(number(filtered.length))}</span>
+        <span role="status">{countMessage('filteredTechniques', filtered.length)}</span>
         <div className="chart-legend">
           <span>
             <i className="legend-dot detection" />
@@ -255,8 +286,9 @@ function EnterpriseCatalog({ canReview }: { canReview: boolean }) {
                 <header>
                   <strong>{tactics[t] ?? t}</strong>
                   <small>
-                    {catalog.tacticCount(
-                      number(filtered.filter((x) => x.tactics.includes(t)).length),
+                    {countMessage(
+                      'techniques',
+                      filtered.filter((technique) => technique.tactics.includes(t)).length,
                     )}
                   </small>
                 </header>
@@ -536,7 +568,7 @@ function AllowlistLibrary() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <span className="subtle-tag">{catalog.testsAvailable(number(tests.length))}</span>
+        <span className="subtle-tag">{countMessage('testsAvailable', tests.length)}</span>
       </div>
       <div className="test-grid">
         {tests.map((t) => (

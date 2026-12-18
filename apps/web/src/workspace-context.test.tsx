@@ -6,9 +6,9 @@ afterEach(() => {
 })
 
 it('cancels in-flight data and downloads when the workspace document closes', async () => {
-  const { api, downloadFile, suspendWorkspaceRequests } = await import('./lib')
+  const { api, downloadFile, setRequestWorkspace, suspendWorkspaceRequests } = await import('./lib')
   const workspace = '00000000-0000-0000-0000-000000000002'
-  history.replaceState(null, '', '/?workspace=' + workspace)
+  setRequestWorkspace(workspace)
   let resolve!: (response: Partial<Response>) => void
   const delayed = new Promise<Partial<Response>>((done) => {
     resolve = done

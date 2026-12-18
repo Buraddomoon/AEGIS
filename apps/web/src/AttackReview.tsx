@@ -1,3 +1,4 @@
+import { countMessage, number, translate } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, Empty, Failure, Loading, Modal, Panel } from './lib'
@@ -52,22 +53,50 @@ interface Instruction {
 }
 const base = '/catalog/attack/reviews'
 const countLabels: Record<string, string> = {
-  active: 'Técnicas ativas após publicação',
-  added: 'Adições',
-  changed: 'Alterações',
-  absent: 'Fora da versão candidata',
-  pending_runs: 'Execuções pendentes',
-  reservations: 'Reservas de laboratório',
-  resumable_schedules: 'Agendamentos retomáveis',
+  get active() {
+    return translate('activeTechniquesAfterPublication')
+  },
+  get added() {
+    return translate('additions')
+  },
+  get changed() {
+    return translate('amendments')
+  },
+  get absent() {
+    return translate('outOfTheCandidateVersion')
+  },
+  get pending_runs() {
+    return translate('pendingExecutions')
+  },
+  get reservations() {
+    return translate('laboratoryReserves')
+  },
+  get resumable_schedules() {
+    return translate('resumableSchedules')
+  },
 }
 const blockerLabels: Record<string, string> = {
-  projection_or_state_drift: 'Projeção ou estado diverge do histórico',
-  license_review_required: 'Licença exige revisão no repositório',
-  catalog_downgrade: 'Downgrade recusado',
-  same_version_source_changed: 'Fonte da mesma versão foi alterada',
-  immutable_version_conflict: 'Conflito com versão imutável',
-  technique_identity_conflict: 'Conflito de identidade ATT&CK/STIX',
-  execution_or_schedule_in_scope: 'Existem execuções, reservas ou agendamentos pendentes',
+  get projection_or_state_drift() {
+    return translate('projectionOrStateDiffersFromHistory')
+  },
+  get license_review_required() {
+    return translate('licenseRequiresRevisionInTheRepository')
+  },
+  get catalog_downgrade() {
+    return translate('downgradeRefused')
+  },
+  get same_version_source_changed() {
+    return translate('sourceOfTheSameVersionWasChanged')
+  },
+  get immutable_version_conflict() {
+    return translate('conflictWithUnchangeableVersion')
+  },
+  get technique_identity_conflict() {
+    return translate('conflictOfIdentityAttCkStix')
+  },
+  get execution_or_schedule_in_scope() {
+    return translate('thereAreExecutionsReservationsOrPendingAppointments')
+  },
 }
 
 export function AttackReview() {
@@ -75,7 +104,7 @@ export function AttackReview() {
   return (
     <>
       <button className="button" onClick={() => setOpen(true)}>
-        Revisar atualização ATT&CK
+        {translate('reviewUpdateAttCk')}
       </button>
       {open && <ReviewBrowser onClose={() => setOpen(false)} />}
     </>
@@ -96,11 +125,8 @@ function ReviewBrowser({ onClose }: { onClose: () => void }) {
     gcTime: 0,
   })
   return (
-    <Modal title="Revisão administrativa ATT&CK" onClose={onClose}>
-      <p>
-        Planos preparados no host. Publicação exige o artefato exato e a credencial administrativa
-        local. Nenhuma atualização é aplicada por esta tela.
-      </p>
+    <Modal title={translate('administrativeRevisionAttCk')} onClose={onClose}>
+      <p>{translate('plansPreparedInTheHostPublicationRequiresExact')}</p>
       <button
         className="button"
         onClick={() => {
@@ -110,12 +136,12 @@ function ReviewBrowser({ onClose }: { onClose: () => void }) {
           setRevision((value) => value + 1)
         }}
       >
-        Recarregar planos
+        {translate('reloadPlans')}
       </button>
       {selected ? (
         <>
           <button className="button" onClick={() => setSelected(null)}>
-            Voltar aos planos
+            {translate('backToPlan')}
           </button>
           <ReviewDetail
             key={`${selected}:${changePage}:${testPage}:${revision}`}
@@ -131,15 +157,18 @@ function ReviewBrowser({ onClose }: { onClose: () => void }) {
       ) : listing.error ? (
         <Failure error={listing.error} />
       ) : listing.data?.status === 'disabled' ? (
-        <Empty title="Revisão web desabilitada nesta implantação">
-          A preparação e o planejamento permanecem disponíveis no host.
+        <Empty title={translate('webReviewDisabledInThisDeployment')}>
+          {translate('preparationAndPlanningRemainAvailableAtTheHost')}
         </Empty>
       ) : (
         <>
           {listing.data?.items.map((item) => (
             <Panel key={item.plan_sha256}>
-              <h3>Enterprise v{item.candidate_version}</h3>
-              <p>Plano salvo · situação será revalidada ao abrir</p>
+              <h3>
+                {translate('enterpriseV')}
+                {item.candidate_version}
+              </h3>
+              <p>{translate('planSavedSituationWillBeRevalidatedWhenOpening')}</p>
               <code className="review-hash">{item.plan_sha256}</code>
               <button
                 className="button"
@@ -149,17 +178,17 @@ function ReviewBrowser({ onClose }: { onClose: () => void }) {
                   setSelected(item.plan_sha256)
                 }}
               >
-                Inspecionar plano
+                {translate('inspectPlan')}
               </button>
             </Panel>
           ))}
           {!listing.data?.items.length && (
-            <Empty title="Nenhum plano preparado">
-              Prepare e planeje um candidato oficial no host. Uma release nova não é presumida.
+            <Empty title={translate('noPlanPrepared')}>
+              {translate('prepareAndPlanAnOfficialCandidateAtThe')}
             </Empty>
           )}
           <Pagination
-            label="planos"
+            label={translate('plan2')}
             page={page}
             total={listing.data?.total ?? 0}
             onPage={setPage}
@@ -182,19 +211,19 @@ function Pagination({
   onPage: (page: number) => void
 }) {
   return (
-    <div className="pagination attack-review-pagination" aria-label={`Paginação de ${label}`}>
+    <div className="pagination attack-review-pagination" aria-label={translate('page', label)}>
       <button className="button" disabled={!page} onClick={() => onPage(page - 1)}>
-        Anterior · {label}
+        {translate('prev')} {label}
       </button>
       <span>
-        Página {page + 1} · {total} registros
+        {translate('page2')} {number(page + 1)} · {countMessage('records', total)}
       </span>
       <button
         className="button"
         disabled={(page + 1) * 20 >= total}
         onClick={() => onPage(page + 1)}
       >
-        Próxima · {label}
+        {translate('next2')} {label}
       </button>
     </div>
   )
@@ -240,7 +269,7 @@ function ReviewDetail({
   if (data.error) return <Failure error={data.error} />
   const plan = data.data
   if (!plan || plan.plan_sha256 !== identity)
-    return <Empty title="Identidade do plano divergente; recarregue" />
+    return <Empty title={translate('identityOfTheDivergentPlanReload')} />
   const blocked = plan.blockers.length > 0 || plan.publication_status !== 'not_applied'
   async function validate() {
     const token = ++request.current
@@ -257,7 +286,7 @@ function ReviewDetail({
         result.candidate_id !== plan!.candidate_id ||
         result.status !== 'host_only_not_applied'
       )
-        throw new Error('Confirmação diverge do artefato revisado. Recarregue os planos.')
+        throw new Error(translate('confirmationDiffersFromTheRevisedArtifact'))
       setInstruction(result)
     } catch (reason) {
       if (token === request.current) {
@@ -269,22 +298,31 @@ function ReviewDetail({
     }
   }
   return (
-    <section className="attack-review" aria-label="Plano ATT&CK revalidado">
+    <section className="attack-review" aria-label={translate('planAttCkRevalidated')}>
       <h3>
-        Enterprise v{plan.candidate_version} ·{' '}
-        {plan.publication_status === 'already_applied' ? 'Já aplicado' : 'Ainda não aplicado'}
+        {translate('enterpriseV')}
+        {plan.candidate_version} ·{' '}
+        {plan.publication_status === 'already_applied'
+          ? translate('alreadyApplied')
+          : translate('notYetApplied')}
       </h3>
       <dl className="review-identifiers">
         {Object.entries({
-          'SHA256 do plano': plan.plan_sha256,
-          'Candidato exato': plan.candidate_id,
-          'Release anterior': plan.base_release_id,
-          Proveniência: plan.provenance,
-          'Commit oficial': plan.source_commit,
-          'SHA256 do bundle': plan.source_sha256,
-          'SHA256 da licença': plan.license_sha256,
-          Fonte: plan.source_url,
-          'Destino revisado': `${plan.database_scope.host}:${plan.database_scope.port}/${plan.database_scope.database} · schema ${plan.database_scope.schema}`,
+          [translate('planSha256')]: plan.plan_sha256,
+          [translate('exactCandidate')]: plan.candidate_id,
+          [translate('previousRelease')]: plan.base_release_id,
+          [translate('provenance')]: plan.provenance,
+          [translate('officialCommitDisplay')]: plan.source_commit,
+          [translate('bundleSha256')]: plan.source_sha256,
+          [translate('licenceSha256')]: plan.license_sha256,
+          [translate('source')]: plan.source_url,
+          [translate('reviewedDestination')]: translate(
+            'schema',
+            plan.database_scope.host,
+            String(plan.database_scope.port),
+            plan.database_scope.database,
+            plan.database_scope.schema,
+          ),
         }).map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
@@ -294,13 +332,13 @@ function ReviewDetail({
           </div>
         ))}
       </dl>
-      <h4>Impacto e bloqueadores</h4>
+      <h4>{translate('impactAndBlockers')}</h4>
       {plan.reference_context && (
         <p>
-          Perfil de catálogo: {plan.reference_context.previous_format} →{' '}
-          {plan.reference_context.candidate_format} · {plan.reference_context.objects} referências
-          de contexto · {plan.reference_context.relationships} relações. Publicar uma nova release
-          separa a cobertura atual do histórico, mesmo sem mudança nas técnicas.
+          {translate('catalogueProfile')} {plan.reference_context.previous_format} →{' '}
+          {plan.reference_context.candidate_format} · {plan.reference_context.objects}{' '}
+          {translate('contextReferences')} {plan.reference_context.relationships}{' '}
+          {translate('publishingANewReleaseSeparatesTheCurrentCoverage')}
         </p>
       )}
       <dl>
@@ -312,59 +350,58 @@ function ReviewDetail({
         ))}
       </dl>
       <p>{plan.authorization_policy}</p>
-      <p>
-        Ausência significa fora da versão candidata; não implica revogação. Importar catálogo não
-        comprova execução ou detecção.
-      </p>
+      <p>{translate('absenceMeansOutsideTheCandidateVersionItDoes')}</p>
       {plan.blockers.map((blocker) => (
         <p className="notice warning" key={blocker}>
           {blockerLabels[blocker] ?? blocker}
         </p>
       ))}
-      <h4>Diff de técnicas</h4>
+      <h4>{translate('technicalDiff')}</h4>
       {plan.changes.items.map((change) => (
         <details key={change.id}>
           <summary>
             {change.id} · {change.name} ·{' '}
             {change.kind === 'absent'
-              ? 'Fora da versão candidata'
+              ? translate('outOfTheCandidateVersion')
               : change.kind === 'added'
-                ? 'Adição'
-                : 'Alteração'}
+                ? translate('addition')
+                : translate('amendment')}
           </summary>
           {change.fields.map((field) => (
             <div key={field}>
               <h5>{field}</h5>
-              <p>Antes</p>
+              <p>{translate('before')}</p>
               <pre>{JSON.stringify(change.before[field], null, 2)}</pre>
-              <p>Depois</p>
+              <p>{translate('later')}</p>
               <pre>{JSON.stringify(change.after[field], null, 2)}</pre>
             </div>
           ))}
         </details>
       ))}
-      {!plan.changes.total && <p>Nenhuma mudança na projeção de técnicas.</p>}
+      {!plan.changes.total && <p>{translate('noChangeInTheProjectionOfTechniques')}</p>}
       <Pagination
-        label="mudanças"
+        label={translate('changes')}
         page={changePage}
         total={plan.changes.total}
         onPage={onChangePage}
       />
-      <h4>Testes afetados por retirada ou ausência</h4>
-      <p>{plan.test_reference_count} referências de testes incluídas no hash do plano.</p>
+      <h4>{translate('testsAffectedByWithdrawalOrAbsence')}</h4>
+      <p>
+        {plan.test_reference_count} {translate('testReferencesIncludedInThePlanHash')}
+      </p>
       {plan.tests_requiring_review.items.map((test) => (
         <p key={test.id}>
           {test.id} v{test.version} · {test.technique_id} ·{' '}
           {test.approved
-            ? 'Aprovado no cadastro; revisar disponibilidade'
-            : 'Sem aprovação no cadastro'}
+            ? translate('approvedOnRegistrationReviewAvailability')
+            : translate('noRegistrationApproval')}
         </p>
       ))}
       {!plan.tests_requiring_review.total && (
-        <p>Nenhum teste exige revisão por retirada ou ausência.</p>
+        <p>{translate('noTestRequiresReviewByWithdrawalOrAbsence')}</p>
       )}
       <Pagination
-        label="testes"
+        label={translate('tests')}
         page={testPage}
         total={plan.tests_requiring_review.total}
         onPage={onTestPage}
@@ -379,20 +416,20 @@ function ReviewDetail({
             setInstruction(null)
           }}
         />{' '}
-        Revisei integralmente o destino, a licença, o diff e os impactos deste hash exato.
+        {translate('iVeFullyReviewedTheFateLicenseDiff')}
       </label>
       <button
         className="button primary"
         disabled={!confirmed || blocked || busy || !!error}
         onClick={() => void validate()}
       >
-        {busy ? 'Revalidando…' : 'Validar instrução local'}
+        {busy ? translate('revalidating') : translate('validateLocalInstruction')}
       </button>
       {error && <Failure error={error} />}
-      {error && <p>Confirmação descartada. Recarregue e revise um plano vigente.</p>}
+      {error && <p>{translate('confirmationDiscardedReloadAndReviewAnExistingPlan')}</p>}
       {instruction && confirmed && (
         <div role="status">
-          <p>Instrução validada · publicação ainda não aplicada por esta ação.</p>
+          <p>{translate('validatedInstructionPublicationNotYetAppliedByThis')}</p>
           <pre>{instruction.command}</pre>
           <p>{instruction.limitation}</p>
         </div>

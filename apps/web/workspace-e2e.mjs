@@ -1,174 +1,214 @@
-// UI-only acceptance against an explicitly supplied disposable Demo instance.
-// Credentials arrive on stdin; screenshots stay in the ignored local directory.
+// Localized UI acceptance against a disposable Demo. Credentials arrive on stdin.
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import puppeteer from 'puppeteer-core'
+import {
+  assertViewport,
+  contrastInBrowser,
+  desktopNavigation,
+  matrixAndTable,
+  mobileNavigation,
+  tabTo,
+} from './e2e-accessibility.mjs'
 
 let input = ''
 for await (const chunk of process.stdin) input += chunk
 const { username, password, origin } = JSON.parse(input)
 assert(['localhost', '127.0.0.1'].includes(new URL(origin).hostname))
 const output = process.env.AEGIS_UI_SCREENSHOTS ?? '../../.local/frontend-preview/workspace'
+const engine = process.env.AEGIS_BROWSER ?? 'firefox'
 await mkdir(output, { recursive: true })
 const browser = await puppeteer.launch({
-  browser: 'firefox',
-  executablePath: '/usr/bin/firefox',
+  browser: engine,
+  executablePath: process.env.AEGIS_BROWSER_PATH ?? '/usr/bin/firefox',
   headless: true,
 })
-const errors = [],
-  checks = []
+const errors = []
+const screenshots = []
+const routes = [
+  'overview',
+  'attack',
+  'tests',
+  'campaigns',
+  'executions',
+  'schedules',
+  'operations',
+  'coverage',
+  'rules',
+  'reports',
+  'labs',
+  'settings',
+]
+const labels = {
+  en: { login: 'Welcome to ÆGIS', overview: 'Overview', find: 'Find a page' },
+  'pt-BR': { login: 'Bem-vindo ao ÆGIS', overview: 'Visão geral', find: 'Buscar página' },
+  'zh-CN': { login: '欢迎使用 ÆGIS', overview: '概览', find: '查找页面' },
+  ru: { login: 'Добро пожаловать в ÆGIS', overview: 'Обзор', find: 'Найти страницу' },
+}
+const selector = '.language-selector select'
 try {
   const page = await browser.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
-  page.setDefaultTimeout(15000)
-  await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 })
-  await page.goto(origin, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('input[autocomplete="username"]')
-  assert.equal(
-    await page.$('.login-card [role="status"]'),
-    null,
-    'Fresh visit must not claim an expired session',
+  page.setDefaultTimeout(12000)
+
+  async function capture(name) {
+    const file = `${engine}-${name}.png`
+    await page.screenshot({ path: join(output, file) })
+    screenshots.push(file)
+  }
+
+  async function setViewport(width) {
+    await page.setViewport({ width, height: width === 1440 ? 1000 : 844, deviceScaleFactor: 1 })
+  }
+
+  async function language(locale) {
+    await page.waitForSelector(selector, { visible: true })
+    await page.select(selector, locale)
+    await page.waitForFunction((id) => document.documentElement.lang === id, {}, locale)
+    assert.equal(await page.$eval(selector, (element) => element.value), locale)
+  }
+
+  async function visit(route) {
+    await page.evaluate((target) => { location.hash = target }, route)
+    await page.waitForFunction(
+      (target) =>
+        document.querySelector('.nav-item[aria-current="page"]')?.getAttribute('href') ===
+        `#${target}`,
+      {},
+      route,
+    )
+    await page.waitForFunction(() => !document.querySelector('main .loading'))
+  }
+
+  await setViewport(1440)
+  await page.goto(origin, { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.login-card')
+  assert.equal(await page.title(), 'ÆGIS')
+  assert.equal(await page.$eval('html', (element) => element.lang), 'en')
+  assert.equal(await page.$eval('.login-card h2', (element) => element.textContent), labels.en.login)
+  assert.equal(await page.$('.login-card [role="status"]'), null)
+  assert.deepEqual(
+    await page.$$eval(`${selector} option`, (items) => items.map((item) => item.label)),
+    ['English', 'Português', '中文', 'Русский'],
   )
-  await page.screenshot({ path: `${output}/login-desktop.png`, fullPage: true })
-  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
-  assert(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    'Mobile login overflow',
-  )
-  await page.screenshot({ path: `${output}/login-mobile.png`, fullPage: true })
+  await contrastInBrowser(page)
+  await tabTo(page, selector)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.documentElement.lang === 'pt-BR')
+
+  if (engine === 'chrome') {
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+    await page.waitForFunction(() => !document.querySelector('.login-plasma[data-running]'))
+  }
+  for (const locale of Object.keys(labels)) {
+    await language(locale)
+    assert.equal(await page.$eval('.login-card h2', (element) => element.textContent), labels[locale].login)
+    for (const width of [1440, 768, 390]) {
+      await setViewport(width)
+      await assertViewport(page, `${locale} login at ${width}`)
+      assert.equal(await page.$('.login-header .brand, .login-page footer'), null)
+      assert(await page.$('.login-brand > h1 + .product-expansion + .defense-visual'))
+      assert.equal(await page.$('.login-access > .login-card + *'), null)
+      assert(await page.$('.login-brand .defense-core'))
+      assert.equal((await page.$$('.defense-orbit')).length, 2)
+      assert.equal((await page.$$('.orbit-node')).length, 3)
+      assert.equal(
+        await page.$eval('.product-expansion', (element) => element.textContent),
+        'Automated Evaluation and Grading of Infrastructure Security',
+      )
+      assert.equal(await page.$('.sidebar-note'), null)
+      if (width !== 768) await capture(`${locale}-login-${width}`)
+    }
+  }
+
+  await language('en')
+  await setViewport(1440)
   await page.type('input[autocomplete="username"]', username)
   await page.type('input[autocomplete="current-password"]', password)
-  await page.click('button[aria-label="Mostrar senha"]')
+  await page.click('button[aria-label="Show password"]')
   assert.equal(await page.$eval('#login-password', (element) => element.type), 'text')
-  await page.click('button[aria-label="Ocultar senha"]')
-  // A periodic anonymous check used to detach the identity query from the UI.
-  // Reproduce that transition before submitting valid credentials.
-  await page.evaluate(() =>
-    window.dispatchEvent(
-      new CustomEvent('aegis-session-ended', {
-        detail: 'Sessão expirada ou revogada. Entre novamente.',
-      }),
-    ),
-  )
+  await page.click('button[aria-label="Hide password"]')
   await page.click('button[type="submit"]')
   await page.waitForSelector('.stats-grid')
-  const identity = await page.evaluate(async () => {
+  await desktopNavigation(page)
+  await visit('attack')
+  await matrixAndTable(page, 'en', false)
+  await visit('overview')
+  await setViewport(390)
+  await mobileNavigation(page, 'en')
+  await setViewport(1440)
+
+  const identity = () => page.evaluate(async () => {
     const response = await fetch('/api/v1/auth/me')
-    if (!response.ok) throw new Error(`Session not established: ${response.status}`)
-    const user = await response.json()
-    return { username: user.username, role: user.role }
+    return response.ok ? (await response.json()).id : null
   })
-  assert.equal(identity.username, username)
-  assert.equal(identity.role, 'administrator')
-  checks.push('login, password visibility, fresh-session message and mobile layout')
+  const userId = await identity()
+  assert(userId)
 
-  await page.click('button[aria-label="Abrir menu"]')
-  await page.waitForSelector('.sidebar[aria-modal="true"]')
-  assert(await page.$eval('.main-shell', (element) => element.inert))
-  const bounds = await page.$eval('.sidebar', (element) => {
-    const items = [...element.querySelectorAll('a[href], button:not([disabled])')]
-    items[0].focus()
-    return {
-      first: items[0].getAttribute('aria-label'),
-      last: items.at(-1).getAttribute('aria-label'),
-    }
-  })
-  await page.keyboard.down('Shift')
-  await page.keyboard.press('Tab')
-  await page.keyboard.up('Shift')
-  assert.equal(
-    await page.evaluate(() => document.activeElement.getAttribute('aria-label')),
-    bounds.last,
-  )
-  await page.keyboard.press('Tab')
-  assert.equal(
-    await page.evaluate(() => document.activeElement.getAttribute('aria-label')),
-    bounds.first,
-  )
-  await page.screenshot({ path: `${output}/navigation-mobile.png`, fullPage: false })
-  await page.keyboard.press('Escape')
-  assert.equal(await page.$eval('.main-shell', (element) => element.inert), false)
-  assert.equal(
-    await page.evaluate(() => document.activeElement.getAttribute('aria-label')),
-    'Abrir menu',
-  )
-  await page.click('button[aria-label="Abrir menu"]')
-  await page.click('.sidebar a[href="#overview"]')
-  await page.waitForFunction(
-    () => !document.querySelector('.sidebar').classList.contains('mobile-open'),
-  )
-  checks.push('mobile focus trap, Escape, focus return and closing the current route')
-
-  await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 1 })
-  await page.click('button[aria-label="Buscar página"]')
-  await page.waitForSelector('dialog[open] input[type="search"]')
-  assert.equal(
-    await page.evaluate(() => document.activeElement.getAttribute('aria-label')),
-    'Pesquisar páginas',
-  )
-  await page.type('input[aria-label="Pesquisar páginas"]', 'relatorios')
-  await page.screenshot({ path: `${output}/quick-navigation.png`, fullPage: false })
-  await page.keyboard.press('Enter')
-  await page.waitForFunction(
-    () => location.hash === '#reports' && document.activeElement.id === 'main',
-  )
-  await page.keyboard.down('Control')
-  await page.keyboard.press('k')
-  await page.keyboard.up('Control')
-  await page.waitForSelector('dialog[open]')
-  await page.keyboard.press('Escape')
-  await page.waitForFunction(() => !document.querySelector('dialog[open]'))
-  checks.push('accent-insensitive page search, Enter, Ctrl K and route focus')
-
-  const routes = [
-    'overview',
-    'attack',
-    'tests',
-    'campaigns',
-    'executions',
-    'schedules',
-    'coverage',
-    'rules',
-    'reports',
-    'labs',
-    'settings',
-  ]
   for (const width of [1440, 768, 390]) {
-    await page.setViewport({ width, height: width === 1440 ? 1000 : 844, deviceScaleFactor: 1 })
-    for (const route of routes) {
-      await page.evaluate((route) => {
-        location.hash = route
-      }, route)
-      await page.waitForFunction(
-        (route) =>
-          document.querySelector('.nav-item[aria-current="page"]')?.getAttribute('href') ===
-          `#${route}`,
-        {},
-        route,
-      )
-      await page.waitForFunction(() => !document.querySelector('main .loading'))
-      const dimensions = await page.evaluate(() => ({
-        viewport: innerWidth,
-        document: document.documentElement.scrollWidth,
-      }))
-      assert(
-        dimensions.document <= dimensions.viewport,
-        `${route} overflows at ${width}px: ${JSON.stringify(dimensions)}`,
-      )
-      if ([1440, 390].includes(width))
-        await page.screenshot({ path: `${output}/${route}-${width}.png`, fullPage: true })
+    await setViewport(width)
+    for (const locale of Object.keys(labels)) {
+      await language(locale)
+      await visit('overview')
+      assert.equal(await page.$eval('main h1', (element) => element.textContent), labels[locale].overview)
+      await page.click(`button[aria-label="${labels[locale].find}"]`)
+      await page.waitForSelector('dialog[open]')
+      if (width !== 768 && locale === 'en') await capture(`${locale}-quick-nav-${width}`)
+      await page.keyboard.press('Escape')
+      await page.waitForSelector('dialog[open]', { hidden: true })
+      for (const route of routes) {
+        await visit(route)
+        await assertViewport(page, `${locale} ${route} at ${width}`)
+        assert.equal(await page.title(), 'ÆGIS')
+        assert.equal(await page.$eval('.version-dock', (element) => element.textContent), 'v1.0.0')
+        assert(await page.evaluate(() => {
+          const shell = document.querySelector('.main-shell').getBoundingClientRect()
+          const dock = document.querySelector('.version-dock').getBoundingClientRect()
+          return shell.bottom <= dock.top
+        }), 'The version strip must not overlap the scroll area')
+        await page.$eval(selector, (element) => {
+          const rect = element.getBoundingClientRect()
+          if (rect.left < 0 || rect.right > innerWidth || rect.width === 0) {
+            throw new Error('Language selector is offscreen')
+          }
+        })
+        assert.equal(await page.$('.workspace-picker, .sidebar-note'), null)
+        if (
+          (width !== 768 && ['overview', 'attack', 'coverage', 'executions', 'settings'].includes(route)) ||
+          (width === 768 && locale === 'pt-BR' && route === 'overview')
+        ) {
+          await capture(`${locale}-${route}-${width}`)
+        }
+      }
     }
   }
-  checks.push('all 11 primary pages without document overflow at 1440, 768 and 390 pixels')
+
+  await language('pt-BR')
+  await setViewport(390)
+  await visit('overview')
+  await mobileNavigation(page)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.topbar')
+  assert.equal(await page.$eval('html', (element) => element.lang), 'pt-BR')
+  assert.equal(await identity(), userId)
+  await setViewport(1440)
+  await page.click('button[aria-label="Sair"]')
+  await page.waitForSelector('.login-card')
+  assert.equal(await page.$eval('.login-card h2', (element) => element.textContent), labels['pt-BR'].login)
+  await page.type('input[autocomplete="username"]', username)
+  await page.type('input[autocomplete="current-password"]', password)
+  await page.click('button[type="submit"]')
+  await page.waitForSelector('.topbar')
+  assert.equal(await identity(), userId)
   assert.deepEqual(errors, [])
+
   const result = {
-    checks,
-    browserErrors: errors,
-    routes: routes.length,
-    widths: [1440, 768, 390],
-    mode: 'synthetic Demo; UI-only; no native labs',
+    browser: engine, locales: Object.keys(labels), widths: [1440, 768, 390],
+    routes: routes.length, screenshots, browserErrors: errors,
   }
-  await writeFile(`${output}/result.json`, JSON.stringify(result, null, 2))
+  await writeFile(join(output, `${engine}-result.json`), JSON.stringify(result, null, 2))
   console.log(JSON.stringify(result))
 } finally {
   await browser.close()

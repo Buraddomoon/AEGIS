@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useState } from 'react'
 import { api, date, Failure, Loading, Modal, Panel, Submit, useAction, useData } from './lib'
 import type { User } from './types'
@@ -13,10 +14,13 @@ export function AccountSettings({ user }: { user: User }) {
   const [changing, setChanging] = useState(false)
   const mfa = useData<MfaStatus>('/auth/mfa')
   return (
-    <Panel title="Minha conta" subtitle={`${user.username} · Senha e sessões pessoais.`}>
+    <Panel
+      title={translate('myAccount')}
+      subtitle={translate('passwordAndPersonalSessions', user.username)}
+    >
       <div className="account-controls">
         <button className="button" onClick={() => setChanging(true)}>
-          Trocar minha senha
+          {translate('changeMyPassword')}
         </button>
         <SessionsControl user={user} self />
         {mfa.isLoading ? (
@@ -26,7 +30,7 @@ export function AccountSettings({ user }: { user: User }) {
         ) : mfa.data?.available ? (
           <MfaSettings status={mfa.data} />
         ) : mfa.data?.enabled ? (
-          <p role="status">Autenticação em duas etapas indisponível nesta instalação.</p>
+          <p role="status">{translate('twoStepAuthenticationNotAvailableAtThisInstallation')}</p>
         ) : null}
       </div>
       {changing && (
@@ -53,7 +57,7 @@ function PasswordForm({
   const own = !target
   return (
     <Modal
-      title={own ? 'Trocar minha senha' : `Redefinir senha · ${target.username}`}
+      title={own ? translate('changeMyPassword') : translate('resetPassword', target.username)}
       onClose={() => {
         if (!busy) onClose()
       }}
@@ -78,20 +82,20 @@ function PasswordForm({
                 ),
               })
               onClose()
-              if (own) endSession('Senha alterada. Entre novamente com a nova senha.')
+              if (own) endSession(translate('passwordChangedEnterTheNewPasswordAgain'))
             } finally {
               setCurrent('')
               setPassword('')
               setConfirmation('')
               setCode('')
             }
-          }, 'Senha redefinida; as sessões da conta foram encerradas.')
+          }, translate('redefinedPasswordAccountSessionsAreClosed'))
         }}
       >
         <fieldset disabled={busy}>
           {own && (
             <label>
-              Senha atual
+              {translate('currentPassword')}
               <input
                 type="password"
                 required
@@ -104,7 +108,7 @@ function PasswordForm({
           )}
           {own && mfaEnabled && <AuthenticatorCode code={code} setCode={setCode} />}
           <label>
-            Nova senha
+            {translate('newPassword')}
             <input
               type="password"
               required
@@ -116,7 +120,7 @@ function PasswordForm({
             />
           </label>
           <label>
-            Confirmar nova senha
+            {translate('confirmNewPassword')}
             <input
               type="password"
               required
@@ -128,10 +132,12 @@ function PasswordForm({
             />
           </label>
           {confirmation && password !== confirmation && (
-            <p role="alert">As senhas devem ser iguais.</p>
+            <p role="alert">{translate('passwordsShouldBeTheSame')}</p>
           )}
-          <p>Todas as sessões desta conta serão encerradas. Confirme para continuar.</p>
-          <Submit busy={busy || password !== confirmation}>Confirmar troca de senha</Submit>
+          <p>{translate('allSessionsOfThisAccountWillBeTerminated')}</p>
+          <Submit busy={busy || password !== confirmation}>
+            {translate('confirmPasswordExchange')}
+          </Submit>
         </fieldset>
       </form>
     </Modal>
@@ -141,7 +147,7 @@ function PasswordForm({
 function AuthenticatorCode({ code, setCode }: { code: string; setCode: (value: string) => void }) {
   return (
     <label>
-      Código atual do aplicativo autenticador
+      {translate('currentCodeOfTheAuthenticatorApplication')}
       <input
         autoComplete="one-time-code"
         inputMode="numeric"
@@ -173,27 +179,27 @@ function MfaSettings({ status }: { status: MfaStatus }) {
 
   return (
     <div className="session-controls">
-      <h3>Autenticação em duas etapas</h3>
-      <p>{status.enabled ? 'Ativa' : 'Inativa'}</p>
+      <h3>{translate('twoStepAuthentication')}</h3>
+      <p>{status.enabled ? translate('active') : translate('inactive')}</p>
       {status.recovery_setup && (
-        <p role="status">
-          Cadastre um novo autenticador enquanto esta sessão de recuperação está vigente.
-        </p>
+        <p role="status">{translate('registerANewAuthenticatorWhileThisRecoverySession')}</p>
       )}
       <button className="button" onClick={() => setAction('setup')}>
-        {status.enabled ? 'Substituir autenticador' : 'Ativar autenticação em duas etapas'}
+        {status.enabled
+          ? translate('replaceAuthenticator')
+          : translate('enableTwoStepAuthentication')}
       </button>
       {status.enabled && (
         <button className="button" onClick={() => setAction('remove')}>
-          Desativar autenticação em duas etapas
+          {translate('disableTwoStepAuthentication')}
         </button>
       )}
       {action && (
         <Modal
           title={
             action === 'remove'
-              ? 'Desativar autenticação em duas etapas'
-              : 'Configurar autenticador'
+              ? translate('disableTwoStepAuthentication')
+              : translate('configureAuthenticator')
           }
           onClose={() => {
             if (!busy) close()
@@ -201,8 +207,8 @@ function MfaSettings({ status }: { status: MfaStatus }) {
         >
           {recoveryCodes.length > 0 ? (
             <>
-              <p>Guarde estes códigos em local seguro. Cada código só pode ser usado uma vez.</p>
-              <ul aria-label="Códigos de recuperação">
+              <p>{translate('saveTheseCodesInASafePlaceEach')}</p>
+              <ul aria-label={translate('recoveryCodes')}>
                 {recoveryCodes.map((item) => (
                   <li key={item}>
                     <code>{item}</code>
@@ -210,7 +216,7 @@ function MfaSettings({ status }: { status: MfaStatus }) {
                 ))}
               </ul>
               <button className="button primary" onClick={close}>
-                Concluir
+                {translate('finish')}
               </button>
             </>
           ) : (
@@ -232,7 +238,7 @@ function MfaSettings({ status }: { status: MfaStatus }) {
                         body: JSON.stringify({ current_password: password, code, confirm: true }),
                       })
                       close()
-                      endSession('Autenticador removido. Entre novamente.')
+                      endSession(translate('authenticatorRemoved'))
                     } else {
                       setSetup(
                         await api('/auth/mfa/setup', {
@@ -254,17 +260,14 @@ function MfaSettings({ status }: { status: MfaStatus }) {
               <fieldset disabled={busy}>
                 {setup ? (
                   <>
+                    <p>{translate('addATimeBasedAccountToTheApplication')}</p>
                     <p>
-                      Adicione uma conta baseada em tempo no aplicativo e copie esta chave. Digite o
-                      código gerado para confirmar.
-                    </p>
-                    <p>
-                      <code aria-label="Chave do autenticador">{setup.secret}</code>
+                      <code aria-label={translate('authenticatorKey')}>{setup.secret}</code>
                     </p>
                   </>
                 ) : (
                   <label>
-                    Senha atual
+                    {translate('currentPassword')}
                     <input
                       type="password"
                       autoComplete="current-password"
@@ -279,7 +282,7 @@ function MfaSettings({ status }: { status: MfaStatus }) {
                   <AuthenticatorCode code={code} setCode={setCode} />
                 )}
                 <Submit busy={busy}>
-                  {setup || action === 'remove' ? 'Confirmar' : 'Continuar'}
+                  {setup || action === 'remove' ? translate('confirm') : translate('continue')}
                 </Submit>
               </fieldset>
             </form>
@@ -296,19 +299,21 @@ export function SessionsControl({ user, self }: { user: User; self: boolean }) {
     { busy, run } = useAction()
   return (
     <div className="session-controls">
-      <h3>Sessões de {user.username}</h3>
+      <h3>
+        {translate('sessionsOf')} {user.username}
+      </h3>
       {data.isLoading ? (
         <Loading />
       ) : data.error ? (
         <Failure error={data.error} />
       ) : (
         <>
-          <p>{data.data?.total} sessões vigentes</p>
+          <p>{countMessage('sessions', data.data?.total ?? 0)}</p>
           <ul>
             {data.data?.items.map((s, i) => (
               <li key={i}>
-                Expira em {date(s.expires_at)}
-                {s.current ? ' · Esta sessão' : ''}
+                {translate('expiresIn')} {date(s.expires_at)}
+                {s.current ? translate('thisSession') : ''}
               </li>
             ))}
           </ul>
@@ -317,20 +322,22 @@ export function SessionsControl({ user, self }: { user: User; self: boolean }) {
             disabled={busy || !data.data?.total}
             onClick={() => setConfirming(true)}
           >
-            Encerrar todas as sessões
+            {translate('closeAllSessions')}
           </button>
         </>
       )}
       {confirming && (
         <Modal
-          title={`Encerrar sessões · ${user.username}`}
+          title={translate('endingSessions', user.username)}
           onClose={() => {
             if (!busy) setConfirming(false)
           }}
         >
           <p>
-            {self ? 'Você precisará entrar novamente.' : 'A conta precisará entrar novamente.'}{' '}
-            Nenhuma senha será alterada.
+            {self
+              ? translate('youLlNeedToGoInAgain')
+              : translate('theAccountWillNeedToComeInAgain')}{' '}
+            {translate('noPasswordWillBeChanged')}
           </p>
           <button
             className="button danger"
@@ -342,11 +349,11 @@ export function SessionsControl({ user, self }: { user: User; self: boolean }) {
                   body: JSON.stringify({ confirm: true }),
                 })
                 setConfirming(false)
-                if (self) endSession('Sessões encerradas. Entre novamente para continuar.')
-              }, 'Sessões encerradas.')
+                if (self) endSession(translate('sessionsAreClosedComeInAgainToContinue'))
+              }, translate('sessionsAreClosed'))
             }
           >
-            Confirmar encerramento
+            {translate('confirmClosing')}
           </button>
         </Modal>
       )}
@@ -371,7 +378,7 @@ export function UserMaintenance({
   const self = target.id === current.id
   return (
     <Modal
-      title={`Administrar · ${target.username}`}
+      title={translate('administer', target.username)}
       onClose={() => {
         if (!busy) onClose()
       }}
@@ -386,13 +393,13 @@ export function UserMaintenance({
             })
             onClose()
             if (self && (role !== target.role || active !== target.active))
-              endSession('Conta atualizada. Entre novamente para continuar.')
-          }, 'Conta atualizada; sessões afetadas encerradas.')
+              endSession(translate('accountUpdatedComeInAgainToContinue'))
+          }, translate('accountUpdatedAffectedSessionsClosed'))
         }}
       >
         <fieldset disabled={busy}>
           <label>
-            Papel da conta
+            {translate('roleOfAccount')}
             <select
               value={role}
               onChange={(e) => {
@@ -400,9 +407,9 @@ export function UserMaintenance({
                 setConfirmed(false)
               }}
             >
-              <option value="viewer">Visualizador</option>
-              <option value="operator">Operador</option>
-              <option value="administrator">Administrador</option>
+              <option value="viewer">{translate('viewer')}</option>
+              <option value="operator">{translate('operator')}</option>
+              <option value="administrator">{translate('administrator')}</option>
             </select>
           </label>
           <label className="account-confirm">
@@ -414,28 +421,25 @@ export function UserMaintenance({
                 setConfirmed(false)
               }}
             />
-            Conta ativa
+            {translate('activeAccount')}
           </label>
-          <p>
-            Alterar papel ou situação encerra todas as sessões da conta e revalida autorizações de
-            execução. O último administrador ativo é protegido.
-          </p>
+          <p>{translate('changingPaperOrSituationClosesAllSessionsOf')}</p>
           <label className="account-confirm">
             <input
               type="checkbox"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            Confirmo a alteração de {target.username}
+            {translate('iConfirmTheChangeIn')} {target.username}
           </label>
           <Submit busy={busy || !confirmed || (role === target.role && active === target.active)}>
-            Salvar conta
+            {translate('saveAccount')}
           </Submit>
         </fieldset>
       </form>
       {!self && (
         <button className="button" disabled={busy} onClick={() => setPassword(true)}>
-          Redefinir senha desta conta
+          {translate('resetPasswordOfThisAccount')}
         </button>
       )}
       <SessionsControl user={target} self={self} />

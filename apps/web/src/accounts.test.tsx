@@ -58,7 +58,7 @@ it.each(['operator', 'viewer'] as const)(
     expect(screen.getByText('Trocar minha senha')).toBeInTheDocument()
     expect(screen.queryByText('Adicionar usuário')).not.toBeInTheDocument()
     expect(screen.queryByText(/Administrar viewer/)).not.toBeInTheDocument()
-    await screen.findByText('1 sessões vigentes')
+    await screen.findByText('1 sessão vigente')
     expect(fetch.mock.calls.some(([path]) => path === '/api/v1/users?limit=1000')).toBe(false)
   },
 )
@@ -144,7 +144,7 @@ it('confirms own session revocation and signals session end only after API succe
   addEventListener('aegis-session-ended', ended)
   try {
     const { fetch } = setup(<AccountSettings user={viewer} />)
-    await screen.findByText('1 sessões vigentes')
+    await screen.findByText('1 sessão vigente')
     await userEvent.click(screen.getByText('Encerrar todas as sessões'))
     expect(ended).not.toHaveBeenCalled()
     await userEvent.click(screen.getByText('Confirmar encerramento'))

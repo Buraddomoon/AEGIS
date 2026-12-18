@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useState } from 'react'
 import { Badge, date, Empty, Failure, Loading, Modal, useData } from './lib'
 import type { Asset, Page } from './types'
@@ -9,8 +10,8 @@ export function LabAssets({ laboratoryId }: { laboratoryId: string }) {
   if (data.error) return <Failure error={data.error} />
   return (
     <>
-      <h3>Ativos e capacidade</h3>
-      {!data.data?.items.length && <Empty title="Nenhum ativo cadastrado" />}
+      <h3>{translate('assetsAndCapacity')}</h3>
+      {!data.data?.items.length && <Empty title={translate('noRegisteredAssets')} />}
       {data.data?.items
         .filter((asset) => asset.laboratory_id === laboratoryId)
         .map((asset) => (
@@ -20,19 +21,19 @@ export function LabAssets({ laboratoryId }: { laboratoryId: string }) {
               <Badge value={asset.connection_status} />
             </p>
             <p>
-              {asset.authorized ? 'Autorizado' : 'Revogado'} ·{' '}
-              {asset.synthetic ? 'Sintético' : 'Real'}
+              {asset.authorized ? translate('authorized') : translate('repealed2')} ·{' '}
+              {asset.synthetic ? translate('synthetic3') : translate('real2')}
             </p>
             <p className="mono muted-text">
-              Ativo {asset.id} · Identidade externa {asset.external_id}
+              {translate('active2')} {asset.id} {translate('externalIdentity')} {asset.external_id}
             </p>
             <p>
               {asset.available_test_ids.length
-                ? `Perfis revisados: ${asset.available_test_ids.join(', ')}`
-                : 'Sem capacidade de execução revisada'}
+                ? translate('reviewedProfiles', asset.available_test_ids.join(', '))
+                : translate('noRevisedExecutionCapability')}
             </p>
             <button className="text-link" onClick={() => setSelected(asset)}>
-              Histórico do ativo {asset.name}
+              {translate('assetHistory')} {asset.name}
             </button>
           </div>
         ))}
@@ -49,32 +50,33 @@ function AssetHistory({ asset, onClose }: { asset: Asset; onClose: () => void })
       Page<{ id: string; run_id: string; state: string; created_at: string; synthetic: boolean }>
     >(`/assets/${encodeURIComponent(asset.id)}/history?offset=${page * 25}&limit=25`)
   return (
-    <Modal title={`Histórico: ${asset.name}`} onClose={onClose}>
+    <Modal title={translate('history2', asset.name)} onClose={onClose}>
       {history.isLoading ? (
         <Loading />
       ) : history.error ? (
         <Failure error={history.error} />
       ) : (
         <>
-          {!history.data?.items.length && <Empty title="Nenhuma execução registrada" />}
+          {!history.data?.items.length && <Empty title={translate('noRegisteredExecutions')} />}
           {history.data?.items.map((item) => (
             <p key={item.id}>
               <a className="text-link" href={`#executions/${item.run_id}`}>
-                {date(item.created_at)} · {item.state} · {item.synthetic ? 'sintético' : 'real'}
+                {date(item.created_at)} · {item.state} ·{' '}
+                {item.synthetic ? translate('synthetic5') : 'real'}
               </a>
             </p>
           ))}
           <div className="pagination">
             <button className="button" disabled={!page} onClick={() => setPage(page - 1)}>
-              Anterior
+              {translate('previous')}
             </button>
-            <span>{history.data?.total ?? 0} registros</span>
+            <span>{countMessage('records', history.data?.total ?? 0)}</span>
             <button
               className="button"
               disabled={(page + 1) * 25 >= (history.data?.total ?? 0)}
               onClick={() => setPage(page + 1)}
             >
-              Próxima
+              {translate('next')}
             </button>
           </div>
         </>

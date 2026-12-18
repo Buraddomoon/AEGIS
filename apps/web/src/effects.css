@@ -1,22 +1,113 @@
-/* Material, light and motion. All light is derived from the AEGIS palette. */
+/* Glass uses one ambient light source and different densities for each layer. */
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --rim: color-mix(in srgb, var(--frost) 42%, var(--steel));
-  --soft-light: color-mix(in srgb, var(--frost) 13%, transparent);
-  --surface-shadow: 0 12px 36px color-mix(in srgb, var(--obsidian) 44%, transparent);
+  --radius-panel: 18px;
+  --radius-control: 11px;
+  --radius-shell: 23px;
+  --radius-overlay: 26px;
+  --glass-edge: color-mix(in srgb, var(--frost) 33%, var(--graphite));
+  --glass-rim: color-mix(in srgb, var(--frost) 57%, var(--graphite));
+  --glass-seam: color-mix(in srgb, var(--frost) 20%, var(--graphite));
+  --glass-fill-content: color-mix(in srgb, var(--graphite) 90%, transparent);
+  --glass-fill-shell: color-mix(in srgb, var(--graphite) 67%, transparent);
+  --glass-fill-overlay: color-mix(in srgb, var(--graphite) 91%, transparent);
+  --glass-fill-control: color-mix(in srgb, var(--obsidian) 71%, transparent);
+  --glass-shadow: 0 12px 30px color-mix(in srgb, var(--obsidian) 36%, transparent);
+  --glass-shadow-float:
+    0 3px 8px color-mix(in srgb, var(--obsidian) 58%, transparent),
+    0 18px 54px color-mix(in srgb, var(--obsidian) 52%, transparent);
+  --glass-shadow-overlay: 0 26px 100px color-mix(in srgb, var(--obsidian) 85%, transparent);
+  --glass-bevel:
+    inset 0 1px color-mix(in srgb, var(--silver) 15%, transparent),
+    inset 1px 0 color-mix(in srgb, var(--frost) 7%, transparent),
+    inset 0 -1px color-mix(in srgb, var(--frost) 9%, transparent);
+  --glass-light-content: color-mix(in srgb, var(--frost) 11%, transparent);
+  --glass-light-shell: color-mix(in srgb, var(--frost) 23%, transparent);
+  --glass-light-overlay: color-mix(in srgb, var(--frost) 26%, transparent);
+  --glass-line: color-mix(in srgb, var(--frost) 23%, transparent);
 }
 
-/* A moving pool of light sits inside the surface, beneath its content. */
-:is(.panel, .metric, .login-card, .workflow-steps > a, .technique-cell, .evidence-button) {
+/* Two fixed washes remain visible through the suspended shell as content scrolls. */
+body {
+  background:
+    radial-gradient(ellipse at 23% -15%, var(--steel), transparent 60%) fixed,
+    radial-gradient(
+        ellipse at 96% 8%,
+        color-mix(in srgb, var(--defensive) 18%, var(--graphite)),
+        transparent 48%
+      )
+      fixed,
+    radial-gradient(ellipse at 0% 100%, var(--graphite), transparent 55%) fixed,
+    var(--obsidian);
+}
+
+:is(.panel, .metric, .overview-banner, .result-card, .sidebar, .topbar, .login-card, .modal) {
+  /* Stable fill and static highlights give the material depth at rest. */
+  background-color: var(--graphite);
+  background-color: var(--material-fill, var(--glass-fill-content));
+  background-image:
+    radial-gradient(
+      ellipse at 12% 0%,
+      var(--material-light, var(--glass-light-content)),
+      transparent 72%
+    ),
+    linear-gradient(
+      152deg,
+      color-mix(in srgb, var(--silver) 4%, transparent),
+      transparent 42%,
+      color-mix(in srgb, var(--obsidian) 24%, transparent)
+    );
+  border: 1px solid var(--steel);
+  border-color: var(--glass-edge) var(--glass-seam) var(--glass-seam) var(--glass-edge);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--glass-bevel), var(--material-shadow, var(--glass-shadow));
+}
+
+:is(.sidebar, .topbar, .login-card, .modal) {
+  --material-fill: var(--graphite);
+  --material-light: var(--glass-light-shell);
+  --material-shadow: var(--glass-shadow-float);
+  border-top-color: var(--glass-rim);
+  border-radius: var(--radius-shell);
+}
+
+:is(.modal, .login-card) {
+  --material-light: var(--glass-light-overlay);
+  --material-shadow: var(--glass-shadow-overlay);
+  border-radius: var(--radius-overlay);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.sidebar, .topbar, .login-card, .modal) {
+    --material-fill: var(--glass-fill-shell);
+    -webkit-backdrop-filter: blur(20px) saturate(112%);
+    backdrop-filter: blur(20px) saturate(112%);
+  }
+  :is(.modal, .login-card) {
+    --material-fill: var(--glass-fill-overlay);
+    -webkit-backdrop-filter: blur(28px) saturate(113%);
+    backdrop-filter: blur(28px) saturate(113%);
+  }
+  .sidebar.mobile-open {
+    --material-fill: color-mix(in srgb, var(--graphite) 89%, transparent);
+  }
+}
+
+/* The local reflection stays beneath the content and adds no input targets. */
+:is(.panel, .metric, .overview-banner, .result-card, .login-card) {
   position: relative;
   isolation: isolate;
-  transition:
-    border-color 240ms,
-    box-shadow 320ms,
-    background 240ms,
-    transform 320ms var(--ease-out);
 }
-:is(.panel, .metric, .login-card, .workflow-steps > a, .technique-cell, .evidence-button)::before {
+:is(
+  .sidebar,
+  .topbar,
+  .panel,
+  .metric,
+  .overview-banner,
+  .result-card,
+  .login-card,
+  .modal
+)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -24,231 +115,484 @@
   border-radius: inherit;
   pointer-events: none;
   background: radial-gradient(
-    340px circle at var(--glow-x, 50%) var(--glow-y, 0%),
-    var(--soft-light),
-    transparent 78%
+    var(--reflection-size, 315px) circle at var(--glow-x, 50%) var(--glow-y, 0%),
+    color-mix(in srgb, var(--frost) 17%, transparent),
+    transparent 76%
   );
   opacity: 0;
-  transition: opacity 400ms;
+  transition: opacity 260ms var(--ease-out);
 }
-:is([data-glow-active], .panel:focus-within, .login-card:focus-within)::before {
+[data-glow-active]::before {
   opacity: 1;
 }
 
-.panel,
-.metric {
+.sidebar {
+  inset: var(--shell-inset) auto var(--shell-inset) var(--shell-inset);
+  width: calc(var(--sidebar-space) - var(--shell-inset));
+  padding-block: 21px 12px;
+}
+.sidebar > a:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-control);
+}
+.sidebar > nav {
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-edge) transparent;
+}
+.sidebar .brand {
+  padding-inline: 7px;
+  padding-bottom: 20px;
+}
+.sidebar .brand small {
+  letter-spacing: 1.2px;
+}
+.topbar {
+  margin: var(--shell-inset) var(--content-gutter) 0;
+  top: var(--shell-inset);
+  min-height: 63px;
+  padding-inline: 18px;
+}
+.breadcrumb > svg:first-of-type,
+.quick-nav-search > svg {
+  color: var(--frost);
+}
+.profile {
+  border: 1px solid var(--glass-seam);
   border-radius: 15px;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--steel) 8%, var(--graphite)),
-    var(--graphite)
-  );
+  padding: 10px;
+  background:
+    linear-gradient(155deg, var(--glass-light-content), transparent 76%), var(--glass-fill-control);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--silver) 8%, transparent);
+}
+.profile {
+  margin-top: 10px;
+}
+.avatar {
+  flex: 0 0 auto;
+}
+.nav-group {
+  margin-bottom: 14px;
+}
+.nav-group > p {
+  margin-bottom: 5px;
+}
+.nav-item {
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 999px;
+}
+.nav-item svg {
+  color: var(--frost);
+  stroke-width: 1.65;
+}
+:is(.nav-item.active, .segmented button.selected, .button[aria-pressed='true']) {
+  background: linear-gradient(153deg, var(--glass-light-shell), transparent 75%), var(--accent-dim);
+  border-color: var(--glass-rim) var(--glass-edge) var(--glass-edge);
   box-shadow:
-    0 1px 0 color-mix(in srgb, var(--silver) 3%, transparent) inset,
-    0 8px 24px color-mix(in srgb, var(--obsidian) 18%, transparent);
+    var(--glass-bevel),
+    0 4px 12px color-mix(in srgb, var(--obsidian) 40%, transparent);
+  color: var(--silver);
+}
+.nav-item.active svg {
+  color: var(--silver);
+  stroke-width: 2;
+}
+.nav-active-dot {
+  box-shadow: 0 0 9px color-mix(in srgb, var(--frost) 62%, transparent);
+}
+:is(.brand-mark, .banner-icon, .connector-icon, .login-access-icon, .avatar) {
+  background:
+    radial-gradient(ellipse at 25% 5%, var(--glass-light-shell), transparent 80%),
+    linear-gradient(140deg, var(--steel), var(--graphite));
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-rim);
+  box-shadow:
+    var(--glass-bevel),
+    0 4px 12px color-mix(in srgb, var(--obsidian) 45%, transparent);
+}
+.brand-mark {
+  border-radius: 13px;
+  color: var(--silver);
+}
+.brand-mark svg {
+  filter: drop-shadow(0 2px 3px var(--obsidian));
+}
+footer {
+  border-color: var(--glass-line);
+}
+
+/* Large values and the banner carry stronger highlights than the data below them. */
+.page-heading h1 {
+  font-size: clamp(28px, 2.65vw, 40px);
+  font-weight: 650;
+  letter-spacing: -0.042em;
 }
 .panel-heading {
   background: linear-gradient(
       90deg,
       transparent,
-      color-mix(in srgb, var(--frost) 12%, transparent),
+      var(--glass-line) 12%,
+      var(--glass-line) 85%,
       transparent
     )
     bottom / 100% 1px no-repeat;
-  padding-bottom: 20px;
+}
+.panel-heading h2 {
+  font-size: 15px;
+  font-weight: 630;
 }
 .metric {
-  padding: 24px;
+  --material-light: color-mix(in srgb, var(--frost) 22%, transparent);
+  --material-fill: color-mix(in srgb, var(--graphite) 73%, transparent);
+  display: flex;
+  flex-direction: column;
+  border-top-color: var(--glass-rim);
 }
 .metric > div {
   align-items: flex-start;
+  flex: 1;
 }
 .metric > div > svg {
   box-sizing: content-box;
-  padding: 8px;
-  margin: -4px -4px 0 0;
+  padding: 7px;
+  margin: -3px -3px 0 0;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--frost) 7%, var(--graphite));
-  border: 1px solid color-mix(in srgb, var(--frost) 14%, var(--graphite));
-  transition:
-    box-shadow 300ms,
-    border-color 300ms,
-    transform 400ms var(--ease-out);
+  background: var(--glass-light-content);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-bevel);
 }
 .metric > strong {
-  font-size: 40px;
-  letter-spacing: -1.8px;
-  margin-top: 26px;
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1.06;
+  font-weight: 610;
+  letter-spacing: -0.05em;
+  margin-top: 24px;
 }
-.test-icon,
-.banner-icon,
-.connector-icon,
-.brand-mark {
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--silver) 8%, transparent) inset;
-  transition:
-    box-shadow 300ms,
-    border-color 300ms,
-    transform 400ms var(--ease-out);
+.metric p {
+  margin-top: 8px;
 }
 .overview-banner {
-  border-radius: 13px;
-  background: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--steel) 15%, var(--graphite)),
-    var(--graphite)
-  );
+  --material-fill: color-mix(in srgb, var(--steel) 50%, var(--glass-fill-content));
+  --material-light: var(--glass-light-shell);
+  border-top-color: var(--glass-rim);
 }
-.test-card,
-.campaign-card {
-  padding: 26px;
-}
+.overview-banner strong,
 .test-card h2,
 .campaign-card h2 {
-  font-size: 16px;
-  letter-spacing: -0.2px;
+  font-size: 15px;
+  letter-spacing: -0.015em;
 }
-.test-top {
-  margin-bottom: 20px;
+.workflow-steps > a,
+.panel-footnote {
+  border-color: var(--glass-seam);
 }
 .workflow-steps > a {
-  border-radius: 12px;
-  padding: 22px;
+  border-radius: 13px;
 }
-.evidence-button {
-  border-radius: 10px;
+.result-card {
+  padding: 18px;
+  margin-bottom: 12px;
 }
-.nav-item {
-  transition:
-    color 180ms,
-    background 220ms,
-    box-shadow 300ms,
-    border-color 220ms;
-}
-.nav-item.active {
-  background: linear-gradient(
-    100deg,
-    var(--accent-dim),
-    color-mix(in srgb, var(--frost) 4%, var(--obsidian))
-  );
+.outcome-ring {
   box-shadow:
-    inset 2px 0 var(--frost),
-    inset 14px 0 22px -16px var(--frost);
+    inset 0 0 0 1px color-mix(in srgb, var(--silver) 24%, transparent),
+    var(--glass-shadow);
 }
-.nav-active-dot {
-  box-shadow: 0 0 9px color-mix(in srgb, var(--frost) 65%, transparent);
+.outcome-ring > div {
+  background: radial-gradient(ellipse at 20% 0%, var(--steel), var(--graphite) 75%);
+  box-shadow: inset 0 2px 6px color-mix(in srgb, var(--obsidian) 65%, transparent);
+}
+.chart-legend .legend-dot {
+  width: 13px;
+  height: 3px;
+  border-radius: 3px;
+}
+.chart .recharts-default-tooltip {
+  border-radius: 12px;
+  box-shadow: var(--glass-shadow-float);
+}
+.chart .recharts-tooltip-label {
+  font-weight: 650;
+  padding-bottom: 4px;
+}
+.chart .recharts-tooltip-item {
+  font-size: 12px;
+}
+.chart-data summary {
+  border-radius: 5px;
 }
 
-/* Buttons catch light; disabled controls keep their existing meaning. */
-.button {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 10px;
+/* Data wells hold their contrast independently from the material behind them. */
+.table-scroll,
+.attack-matrix,
+pre {
+  background-color: var(--obsidian);
+  border-color: var(--glass-seam);
+  scrollbar-color: var(--glass-edge) var(--obsidian);
+}
+table {
+  font-variant-numeric: tabular-nums;
+  background-color: var(--graphite);
+}
+th {
+  background: linear-gradient(180deg, var(--accent-dim), var(--graphite));
+  color: var(--silver);
+  border-color: var(--glass-seam);
+}
+td,
+.outcome-list > div {
+  border-color: var(--glass-seam);
+}
+:is(.table-scroll, .attack-matrix):focus-visible {
+  outline-offset: -3px;
+}
+.attack-matrix {
+  border-radius: 14px;
+  box-shadow: inset 0 3px 12px color-mix(in srgb, var(--obsidian) 65%, transparent);
+}
+.tactic-column > header {
+  background: linear-gradient(160deg, var(--steel), var(--graphite));
+  border-color: var(--glass-edge);
+  border-radius: 8px;
+  box-shadow: var(--glass-bevel);
+}
+.technique-cell {
+  border-radius: 7px;
+}
+.technique-cell:hover {
+  border-top-color: var(--frost);
+  border-right-color: var(--frost);
+  border-bottom-color: var(--frost);
+}
+.notice {
+  border-radius: 12px;
+}
+.toolbar:has(.search) {
+  flex-wrap: wrap;
+}
+.toolbar .search {
+  flex: 1 1 min(160px, 100%);
+}
+
+/* Controls use a shallow highlight and recessed fields, keeping native inputs. */
+:is(
+  .button,
+  .icon-button,
+  .quick-nav-trigger,
+  .evidence-button,
+  .segmented,
+  .search,
+  .quick-nav-search
+) {
+  border-radius: var(--radius-control);
+}
+:is(.button, .icon-button, .quick-nav-trigger, .evidence-button) {
+  background:
+    linear-gradient(158deg, var(--glass-light-content), transparent 77%), var(--glass-fill-control);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--silver) 10%, transparent);
   transition:
-    box-shadow 240ms,
-    background 200ms,
-    border-color 200ms,
-    transform 240ms var(--ease-out);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--silver) 5%, transparent) inset;
+    background-color 180ms,
+    border-color 180ms,
+    color 180ms,
+    box-shadow 200ms var(--ease-out);
 }
 .button.primary {
   background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--silver) 13%, var(--frost)),
-    var(--frost)
+    150deg,
+    color-mix(in srgb, var(--silver) 60%, var(--frost)),
+    var(--frost) 68%
   );
+  border-color: var(--silver) var(--frost) var(--frost);
   box-shadow:
-    0 1px 0 color-mix(in srgb, var(--silver) 35%, transparent) inset,
-    0 3px 12px color-mix(in srgb, var(--frost) 8%, transparent);
+    inset 0 1px 1px var(--silver),
+    0 4px 14px color-mix(in srgb, var(--obsidian) 46%, transparent);
 }
-.button::after {
-  content: '';
-  position: absolute;
-  inset: -60% -20%;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 35%,
-    color-mix(in srgb, var(--silver) 21%, transparent) 50%,
-    transparent 65%
-  );
-  transform: translateX(-120%);
+.button.quiet {
+  box-shadow: none;
 }
-.button > svg {
-  transition: transform 240ms var(--ease-out);
-}
-.button:active:not(:disabled) {
-  transform: translateY(1px) scale(0.985);
-}
-.button:focus-visible,
-.icon-button:focus-visible,
-.quick-nav-trigger:focus-visible {
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--frost) 14%, transparent);
-}
-input:focus,
-textarea:focus,
-select:focus {
-  border-color: var(--frost);
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--frost) 8%, transparent),
-    0 0 20px color-mix(in srgb, var(--frost) 4%, transparent);
-}
-input,
+input:not([type='checkbox'], [type='radio']),
+select,
 textarea,
-select {
+.search,
+.quick-nav-search,
+.segmented {
+  background-color: var(--obsidian);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--steel) 29%, transparent),
+    transparent 78%
+  );
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--obsidian) 54%, transparent);
   transition:
-    border-color 220ms,
-    box-shadow 280ms,
-    background 220ms;
+    border-color 180ms,
+    box-shadow 200ms var(--ease-out);
 }
-tbody tr {
-  transition:
-    background 220ms,
-    box-shadow 220ms;
+select option {
+  background-color: var(--graphite);
+  color: var(--silver);
+}
+input[type='checkbox'] {
+  accent-color: var(--frost);
+  border-radius: 4px;
+}
+:is(input, select, textarea):disabled {
+  opacity: 0.57;
+  cursor: not-allowed;
+}
+:is(.search, .quick-nav-search):focus-within {
+  outline: 2px solid var(--frost);
+  outline-offset: 3px;
+}
+.search input,
+.quick-nav-search input {
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  border: 0;
+}
+.segmented > button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.segmented > button.selected {
+  border-color: var(--glass-edge);
+}
+:is(.badge, .subtle-tag, .technique-tag) {
+  border-radius: 999px;
+  box-shadow: inset 0 1px color-mix(in srgb, var(--silver) 9%, transparent);
 }
 
-/* Soft edges and depth, with a short reveal instead of an abrupt modal. */
+@media (hover: hover) and (pointer: fine) {
+  :is(.panel, .metric, .login-card) {
+    transition:
+      border-color 200ms,
+      box-shadow 240ms var(--ease-out);
+  }
+  :is(.panel, .metric, .login-card):hover {
+    border-color: var(--glass-rim) var(--glass-edge) var(--glass-edge);
+  }
+  :is(.button, .icon-button, .quick-nav-trigger, .evidence-button):hover:not(:disabled),
+  .segmented > button:hover:not(:disabled, .selected),
+  .nav-item:hover:not(.active) {
+    background-color: var(--steel);
+    border-color: var(--glass-rim);
+    color: var(--silver);
+  }
+  .button.primary:hover:not(:disabled) {
+    background: linear-gradient(150deg, var(--silver), var(--frost));
+    color: var(--obsidian);
+  }
+  tbody tr:hover {
+    background: var(--accent-dim);
+  }
+}
+:is(.button, .icon-button, .quick-nav-trigger, .evidence-button, .segmented > button):active:not(
+    :disabled
+  ) {
+  box-shadow: inset 0 2px 6px color-mix(in srgb, var(--obsidian) 55%, transparent);
+}
+.button:disabled {
+  opacity: 0.58;
+}
+.button:disabled:has(.spin) {
+  opacity: 0.8;
+}
+
+/* Native top-layer dialogs keep their focus and keyboard behavior. */
 .modal {
-  border-radius: 22px;
-  border: 1px solid color-mix(in srgb, var(--frost) 32%, var(--graphite));
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--steel) 14%, var(--graphite)),
-    var(--graphite) 65%
-  );
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--silver) 4%, transparent) inset,
-    0 28px 100px color-mix(in srgb, var(--obsidian) 85%, transparent),
-    0 0 50px color-mix(in srgb, var(--frost) 7%, transparent);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-edge) transparent;
 }
-.modal[open] {
-  animation: modal-reveal 260ms var(--ease-out) both;
+.modal::backdrop,
+.mobile-backdrop {
+  background-color: color-mix(in srgb, var(--obsidian) 78%, transparent);
 }
-.modal::backdrop {
-  background: color-mix(in srgb, var(--obsidian) 76%, transparent);
-  backdrop-filter: blur(10px);
-  animation: backdrop-reveal 240ms ease-out both;
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .modal::backdrop,
+  .mobile-backdrop {
+    background-color: color-mix(in srgb, var(--obsidian) 67%, transparent);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
 }
 .modal-heading {
-  border-color: color-mix(in srgb, var(--frost) 15%, var(--graphite));
-  padding-bottom: 20px;
+  border-color: var(--glass-line);
 }
 .modal-heading .icon-button {
   border-radius: 50%;
-  background: color-mix(in srgb, var(--frost) 5%, var(--graphite));
   width: 34px;
   height: 34px;
 }
+.modal-navigation {
+  width: min(600px, calc(100% - 32px));
+  margin-block-start: min(14dvh, 130px);
+  max-height: min(740px, 80dvh);
+}
+.modal-navigation[open] {
+  display: flex;
+  flex-direction: column;
+}
+.modal-navigation > :not(.quick-nav-results) {
+  flex-shrink: 0;
+}
+.modal-navigation .modal-heading {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+}
+.quick-nav-search {
+  border: 1px solid var(--control-border);
+  margin: 0 0 13px;
+  padding: 0 13px;
+}
+.quick-nav-search input {
+  font-size: 16px;
+  padding: 13px 0;
+}
+.quick-nav-results {
+  min-height: min(90px, 21dvh);
+  max-height: min(47dvh, 460px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-edge) transparent;
+}
+.quick-nav-results > a {
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-weight: 580;
+}
+.quick-nav-results > a:is(:hover, :focus-visible) {
+  background: linear-gradient(145deg, var(--glass-light-shell), transparent), var(--graphite);
+  border-color: var(--glass-edge);
+}
+.quick-nav-results small {
+  font-size: 11px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.quick-nav-results > a > svg:last-child {
+  color: var(--muted);
+}
+.quick-nav-help {
+  border-color: var(--glass-line);
+}
 .toast {
   border-radius: 14px;
-  box-shadow: var(--surface-shadow);
+  box-shadow: var(--glass-bevel), var(--glass-shadow-float);
 }
 
-/* Login: a living constellation, with a quiet grid and orbiting light. */
+/* Access uses the same glass above a curved, static field of blue light. */
 .login-page {
   position: relative;
   isolation: isolate;
   overflow: clip;
+  background:
+    radial-gradient(ellipse at 30% 43%, var(--steel), transparent 59%),
+    radial-gradient(ellipse at 79% 30%, var(--graphite), transparent 66%), var(--obsidian);
 }
 .login-page::before {
   content: '';
@@ -256,82 +600,418 @@ tbody tr {
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--frost) 5%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--frost) 5%, transparent) 1px, transparent 1px);
-  background-size: 52px 52px;
-  mask-image: radial-gradient(ellipse at 20% 50%, var(--obsidian), transparent 68%);
+  background:
+    radial-gradient(
+      ellipse 100% 66% at 24% 107%,
+      transparent 73%,
+      var(--glass-light-shell) 78%,
+      transparent 89%
+    ),
+    radial-gradient(
+      ellipse 103% 64% at 23% 105%,
+      transparent 75%,
+      var(--glass-line) 76%,
+      transparent 77%
+    ),
+    radial-gradient(
+      ellipse 96% 63% at 30% 109%,
+      transparent 70%,
+      var(--glass-light-content) 74%,
+      transparent 87%
+    );
 }
-.login-brand h1 > span {
-  background: linear-gradient(110deg, var(--frost), var(--silver));
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* With motion allowed, a canvas redraws the same curve with undulating geometry. */
+.login-plasma {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+.login-plasma[data-running] {
+  visibility: visible;
+}
+.login-page:has(> .login-plasma[data-running])::before {
+  visibility: hidden;
 }
 .login-card {
-  border-radius: 22px;
-  border-color: color-mix(in srgb, var(--frost) 22%, var(--graphite));
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--steel) 17%, var(--graphite)),
-    var(--graphite) 65%
-  );
+  --material-fill: var(--graphite);
+  background-image:
+    radial-gradient(
+      ellipse 82% 48% at 0% 0%,
+      color-mix(in srgb, var(--frost) 18%, transparent),
+      transparent 88%
+    ),
+    radial-gradient(
+      ellipse 54% 34% at 100% 100%,
+      color-mix(in srgb, var(--frost) 8%, transparent),
+      transparent 95%
+    ),
+    linear-gradient(155deg, transparent 16%, color-mix(in srgb, var(--obsidian) 10%, transparent));
   box-shadow:
-    0 1px 0 color-mix(in srgb, var(--silver) 7%, transparent) inset,
-    0 24px 80px color-mix(in srgb, var(--obsidian) 50%, transparent),
-    0 0 80px color-mix(in srgb, var(--frost) 4%, transparent);
+    inset 0 1px 2px color-mix(in srgb, var(--silver) 21%, transparent),
+    inset 0 -1px 3px color-mix(in srgb, var(--frost) 16%, transparent),
+    0 20px 48px color-mix(in srgb, var(--obsidian) 62%, transparent);
 }
-.login-card::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--frost) 65%, transparent),
-    transparent 35% 65%,
-    color-mix(in srgb, var(--frost) 20%, transparent)
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .login-card {
+    --material-fill: color-mix(in srgb, var(--graphite) 26%, transparent);
+    -webkit-backdrop-filter: blur(9px) saturate(113%);
+    backdrop-filter: blur(9px) saturate(113%);
+  }
+}
+.login-card::before {
+  background: radial-gradient(
+    circle 245px at var(--glow-x, 50%) var(--glow-y, 0%),
+    color-mix(in srgb, var(--frost) 18%, transparent),
+    transparent 82%
   );
-  mask:
-    linear-gradient(var(--obsidian) 0 0) content-box,
-    linear-gradient(var(--obsidian) 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
+}
+/* Clip the brighter reflection to the bevel so it stays off the form controls. */
+@supports (mask-composite: exclude) {
+  .login-card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        circle 112px at var(--glow-x, 50%) var(--glow-y, 0%),
+        var(--login-rim-reflection, transparent),
+        transparent
+      ),
+      conic-gradient(
+        from 32deg at 50% 50%,
+        color-mix(in srgb, var(--silver) 30%, transparent),
+        transparent 18% 29%,
+        color-mix(in srgb, var(--frost) 62%, transparent) 37%,
+        color-mix(in srgb, var(--silver) 35%, transparent) 43%,
+        transparent 63% 76%,
+        color-mix(in srgb, var(--silver) 68%, transparent) 88%,
+        color-mix(in srgb, var(--silver) 30%, transparent)
+      );
+    mask:
+      linear-gradient(var(--silver) 0 0) content-box,
+      linear-gradient(var(--silver) 0 0);
+    mask-composite: exclude;
+  }
+  .login-card[data-glow-active] {
+    --login-rim-reflection: color-mix(in srgb, var(--silver) 58%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-card,
+  .login-card::before {
+    transition: none;
+  }
 }
 .login-access-icon {
-  border-radius: 15px;
-  background: linear-gradient(145deg, var(--accent-dim), var(--obsidian));
-  box-shadow: 0 0 28px color-mix(in srgb, var(--frost) 7%, transparent);
+  border-radius: 14px;
+  color: var(--silver);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .modal[open] {
+    animation: modal-reveal 260ms var(--ease-out) both;
+  }
+}
+@keyframes modal-reveal {
+  from {
+    transform: translateY(9px) scale(0.98);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (max-width: 850px) {
+  .sidebar {
+    width: min(272px, calc(100% - 2 * var(--shell-inset)));
+    padding-top: 24px;
+    transform: translateX(calc(-100% - var(--shell-inset) - 2px));
+  }
+  .sidebar.mobile-open {
+    box-shadow: var(--glass-shadow-overlay), var(--glass-bevel);
+  }
+  .topbar {
+    min-height: 57px;
+  }
+  .metric > strong {
+    font-size: 36px;
+  }
+}
+@media (max-width: 600px) {
+  .topbar {
+    padding-inline: 9px;
+    border-radius: 18px;
+  }
+  .metric {
+    padding: 14px;
+    border-radius: 15px;
+  }
+  .metric > div > svg {
+    padding: 5px;
+    width: 13px;
+    height: 13px;
+    margin: 0;
+  }
+  .metric > strong {
+    font-size: 32px;
+    margin-top: 20px;
+  }
+  .overview-banner strong {
+    font-size: 13px;
+  }
+  .modal {
+    border-radius: 20px;
+  }
+  .modal-navigation {
+    margin-block-start: min(10dvh, 72px);
+  }
+  .quick-nav-help {
+    flex-wrap: wrap;
+  }
+  .login-card {
+    border-radius: 22px;
+  }
+}
+
+@supports not (color: color-mix(in srgb, currentColor, transparent)) {
+  :root {
+    --glass-edge: var(--steel);
+    --glass-rim: var(--frost);
+    --glass-seam: var(--steel);
+    --glass-line: var(--steel);
+    --glass-fill-content: var(--graphite);
+    --glass-fill-control: var(--obsidian);
+    --glass-fill-shell: var(--graphite);
+    --glass-fill-overlay: var(--graphite);
+  }
+  :is(.metric, .overview-banner, .login-card) {
+    --material-fill: var(--graphite);
+  }
+  .modal::backdrop,
+  .mobile-backdrop {
+    background-color: var(--obsidian);
+    opacity: 0.78;
+  }
+}
+
+.login-brand {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.login-brand > h1 {
+  margin: 16px 0 8px;
+}
+.login-brand > .product-expansion {
+  max-width: 54ch;
+  margin: 0 0 18px;
+  color: var(--silver);
+}
+.console-access {
+  min-height: 100dvh;
+  align-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+.version-dock {
+  position: fixed;
+  inset: auto 0 0 var(--sidebar-space);
+  height: 26px;
+  padding: 4px max(14px, env(safe-area-inset-right));
+  text-align: right;
+  pointer-events: none;
+  background: var(--obsidian);
+  color: color-mix(in srgb, var(--silver) 52%, var(--obsidian));
+  font:
+    10px/18px ui-monospace,
+    monospace;
+}
+.main-shell {
+  height: calc(100dvh - 26px);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 82px;
+}
+.toast {
+  bottom: 38px;
+}
+@media (max-width: 850px) {
+  .version-dock {
+    inset-inline-start: 0;
+  }
+  .login-brand {
+    margin-bottom: 28px;
+  }
+}
+
+.language-selector {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  flex: none;
+  color: var(--silver);
+}
+.language-selector svg {
+  position: absolute;
+  inset-inline-start: 9px;
+  pointer-events: none;
+}
+.language-selector select {
+  margin: 0;
+  min-height: 36px;
+  padding: 6px 5px 6px 29px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--glass-fill-control);
+  color: var(--silver);
+}
+.language-selector option {
+  background: var(--graphite);
+  color: var(--silver);
+}
+:lang(zh-CN) {
+  font-family: system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+}
+@media (max-width: 600px) {
+  .topbar-actions .local-pill,
+  .breadcrumb > span,
+  .breadcrumb > svg {
+    display: none;
+  }
+  .breadcrumb {
+    min-width: 0;
+  }
+  :lang(ru) .toolbar select {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+  .breadcrumb strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.defense-visual {
+  position: relative;
+  height: 290px;
+  width: 400px;
+  max-width: 100%;
+  margin: 20px 0 0;
+}
+.defense-orbit {
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+}
+.orbit-outer {
+  width: 270px;
+  height: 270px;
+  border-style: dashed;
+}
+.orbit-inner {
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--frost) 6%, transparent),
+    transparent
+  );
+}
+.defense-core {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  color: var(--frost);
+}
+.defense-core > span {
+  position: absolute;
+  top: 33px;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--silver);
+}
+.orbit-node {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  position: absolute;
+  background: var(--graphite);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 13px;
+  font-size: 11px;
+  color: var(--silver);
+}
+.node-offensive {
+  left: 6%;
+  top: 24%;
+}
+.node-offensive svg {
+  color: var(--offensive);
+}
+.node-defensive {
+  right: 0;
+  top: 42%;
+}
+.node-defensive svg {
+  color: var(--defensive);
+}
+.node-validation {
+  left: 30%;
+  bottom: 13%;
+}
+.node-validation svg {
+  color: var(--purple);
 }
 .defense-visual {
   height: 320px;
-  width: 430px;
+  width: min(100%, 430px);
   margin-top: 24px;
 }
 .defense-visual::before {
   content: '';
   position: absolute;
-  width: 280px;
-  height: 280px;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--frost) 13%, transparent),
-    transparent 68%
-  );
+  inset: 4% 9% 10%;
+  background:
+    radial-gradient(ellipse at 49% 51%, var(--glass-light-shell), transparent 52%),
+    radial-gradient(
+      ellipse at 50% 53%,
+      transparent 57%,
+      var(--glass-light-content) 59%,
+      transparent 65%
+    );
   pointer-events: none;
 }
+.orbit-outer,
+.orbit-inner {
+  border-color: var(--glass-edge);
+  border-top-color: var(--glass-rim);
+  box-shadow: inset 0 0 18px var(--glass-light-content);
+}
 .orbit-outer {
-  width: 290px;
-  height: 290px;
-  border-color: color-mix(in srgb, var(--frost) 22%, var(--obsidian));
+  width: 286px;
+  height: 286px;
 }
 .orbit-inner {
-  width: 194px;
-  height: 194px;
-  border-color: color-mix(in srgb, var(--frost) 30%, var(--obsidian));
+  width: 190px;
+  height: 190px;
 }
 .defense-orbit::before {
   content: '';
@@ -342,53 +1022,55 @@ tbody tr {
   top: -3px;
   border-radius: 50%;
   background: var(--frost);
-  box-shadow:
-    0 0 12px var(--frost),
-    0 0 28px color-mix(in srgb, var(--frost) 55%, transparent);
+  box-shadow: 0 0 14px var(--frost);
 }
 .orbit-inner::before {
-  background: var(--silver);
   width: 4px;
   height: 4px;
   top: -2px;
+  background: var(--silver);
 }
 .orbit-outer::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 50%;
+  border-radius: inherit;
   background: conic-gradient(
     from 0deg,
-    transparent 65%,
-    color-mix(in srgb, var(--frost) 12%, transparent) 99%,
+    transparent 74%,
+    var(--glass-light-content) 99%,
     transparent
   );
 }
 .defense-core {
-  width: 114px;
-  height: 114px;
+  width: 119px;
+  height: 119px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    var(--graphite),
-    color-mix(in srgb, var(--graphite) 80%, transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--frost) 23%, var(--graphite));
+  background:
+    radial-gradient(ellipse at 31% 12%, var(--glass-light-overlay), transparent 55%),
+    radial-gradient(circle at 49% 108%, var(--steel), transparent 55%),
+    linear-gradient(155deg, var(--steel), var(--obsidian) 85%);
+  border-color: var(--glass-rim) var(--glass-edge) var(--glass-edge);
   box-shadow:
-    0 0 38px color-mix(in srgb, var(--frost) 9%, transparent),
-    inset 0 0 22px color-mix(in srgb, var(--frost) 4%, transparent);
+    var(--glass-bevel),
+    0 13px 40px color-mix(in srgb, var(--obsidian) 64%, transparent);
+}
+.defense-core > svg {
+  color: var(--silver);
+  filter: drop-shadow(0 2px 3px var(--obsidian));
 }
 .defense-core > span {
-  top: 41px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 .orbit-node {
-  border-radius: 11px;
-  padding: 12px 15px;
-  background: linear-gradient(140deg, var(--graphite), var(--obsidian));
-  border-color: color-mix(in srgb, var(--frost) 25%, var(--graphite));
-  box-shadow:
-    0 8px 28px color-mix(in srgb, var(--obsidian) 55%, transparent),
-    0 1px 0 color-mix(in srgb, var(--silver) 5%, transparent) inset;
+  border-radius: 999px;
+  padding: 11px 14px;
+  background:
+    linear-gradient(150deg, var(--glass-light-shell), transparent), var(--glass-fill-overlay);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-bevel), var(--glass-shadow);
 }
 .node-offensive {
   left: 4%;
@@ -402,97 +1084,13 @@ tbody tr {
   left: 30%;
   bottom: 12%;
 }
-.defense-caption {
-  font-size: 9px;
-  letter-spacing: 1.8px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .panel:hover,
-  .metric:hover,
-  .login-card:hover {
-    border-color: var(--rim);
-    box-shadow:
-      var(--surface-shadow),
-      0 0 28px color-mix(in srgb, var(--frost) 6%, transparent),
-      0 1px 0 color-mix(in srgb, var(--silver) 5%, transparent) inset;
-  }
-  .metric:hover {
-    transform: translateY(-3px);
-  }
-  .metric:hover > div > svg {
-    transform: translateY(-2px);
-    border-color: var(--rim);
-    box-shadow: 0 0 20px color-mix(in srgb, var(--frost) 15%, transparent);
-  }
-  .test-grid > .panel:hover,
-  .campaign-grid > .panel:hover,
-  .workflow-steps > a:hover {
-    transform: translateY(-4px);
-    border-color: var(--rim);
-    box-shadow:
-      var(--surface-shadow),
-      0 0 24px color-mix(in srgb, var(--frost) 7%, transparent);
-  }
-  .button:hover:not(:disabled) {
-    border-color: var(--frost);
-    box-shadow:
-      0 0 22px color-mix(in srgb, var(--frost) 17%, transparent),
-      0 1px 0 color-mix(in srgb, var(--silver) 12%, transparent) inset;
-    transform: translateY(-1px);
-  }
-  .button.primary:hover:not(:disabled) {
-    background: linear-gradient(
-      150deg,
-      color-mix(in srgb, var(--silver) 35%, var(--frost)),
-      var(--frost)
-    );
-    box-shadow:
-      0 0 26px color-mix(in srgb, var(--frost) 27%, transparent),
-      0 4px 14px color-mix(in srgb, var(--frost) 14%, transparent);
-  }
-  .button:hover:not(:disabled)::after {
-    animation: button-sheen 750ms ease-out both;
-  }
-  .button:hover > :is(.lucide-arrow-right, .lucide-arrow-up-right) {
-    transform: translateX(3px);
-  }
-  .nav-item:hover {
-    background: var(--accent-dim);
-    box-shadow: inset 0 0 20px color-mix(in srgb, var(--frost) 5%, transparent);
-  }
-  .icon-button:hover,
-  .quick-nav-trigger:hover {
-    box-shadow: 0 0 18px color-mix(in srgb, var(--frost) 10%, transparent);
-  }
-  .brand:hover .brand-mark {
-    transform: translateY(-2px);
-    border-color: var(--frost);
-    box-shadow: 0 0 22px color-mix(in srgb, var(--frost) 15%, transparent);
-  }
-  tbody tr:hover {
-    background: color-mix(in srgb, var(--frost) 5%, var(--graphite));
-    box-shadow: 2px 0 var(--frost) inset;
-  }
-  .evidence-button:hover,
-  .technique-cell:hover {
-    border-color: var(--frost);
-    box-shadow: 0 0 18px color-mix(in srgb, var(--frost) 10%, transparent);
-  }
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .orbit-outer {
-    animation: orbit-rotation 32s linear infinite;
+    animation: orbit-rotation 34s linear infinite;
   }
   .orbit-inner {
-    animation: orbit-rotation 22s linear infinite reverse;
-  }
-  .defense-core {
-    animation: core-breathe 6s ease-in-out infinite;
-  }
-  .defense-visual::before {
-    animation: ambient-breathe 7s ease-in-out infinite;
+    animation: orbit-rotation 23s linear infinite reverse;
   }
   .node-offensive {
     animation: node-float 7s ease-in-out infinite;
@@ -512,100 +1110,38 @@ tbody tr {
     transform: translate(-50%, -50%) rotate(360deg);
   }
 }
-@keyframes core-breathe {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    transform: translate(-50%, -53%) scale(1.045);
-  }
-}
 @keyframes node-float {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
   50% {
-    transform: translate(6px, -10px);
-  }
-}
-@keyframes ambient-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes modal-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.975);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes backdrop-reveal {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes button-sheen {
-  from {
-    transform: translateX(-120%);
-  }
-  to {
-    transform: translateX(120%);
+    transform: translate(4px, -7px);
   }
 }
 
-@media (max-width: 600px) {
-  .metric {
-    padding: 18px;
-    border-radius: 13px;
-  }
-  .metric > div > svg {
-    padding: 5px;
-    width: 14px;
-    height: 14px;
-    margin: -2px -2px 0 0;
-  }
-  .metric > strong {
-    font-size: 32px;
-    margin-top: 22px;
-  }
-  .modal {
-    border-radius: 18px;
-  }
-  .workflow-steps > a {
-    padding: 18px;
-  }
-  .login-card {
-    border-radius: 20px;
-  }
+.login-brand .defense-visual {
+  margin-top: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
+@media (max-width: 600px) {
+  .login-brand .defense-visual {
+    height: 260px;
   }
-  .metric:hover,
-  .test-grid > .panel:hover,
-  .campaign-grid > .panel:hover,
-  .workflow-steps > a:hover,
-  .button:hover,
-  .brand:hover .brand-mark,
-  .metric:hover > div > svg,
-  .button:hover > svg {
-    transform: none;
+  .login-brand .orbit-outer {
+    width: 230px;
+    height: 230px;
+  }
+  .login-brand .orbit-inner {
+    width: 155px;
+    height: 155px;
+  }
+  .login-brand .defense-core {
+    width: 94px;
+    height: 94px;
+  }
+  .login-brand .defense-core > svg {
+    width: 52px;
+  }
+  .node-offensive {
+    left: 0;
+  }
+  .node-validation {
+    bottom: 7%;
   }
 }

@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useState } from 'react'
 import { lifecycleLabels } from './AttackCatalog'
 import { messages, number, statusLabel } from './i18n'
@@ -95,7 +96,8 @@ export default function IcsAttack({ matrix }: { matrix: boolean }) {
             >
               {entries.map((entry) => (
                 <option value={entry.release_id} key={entry.release_id}>
-                  ICS v{entry.version}
+                  {translate('icsV')}
+                  {entry.version}
                 </option>
               ))}
             </select>
@@ -181,12 +183,12 @@ function IcsSnapshot({ release, matrix }: { release: ReleaseOption; matrix: bool
               <div className="metric">
                 <span>{ics.activeReferences}</span>
                 <strong>{number(snapshot.counts.catalogued_techniques)}</strong>
-                <p>{ics.matches(number(snapshot.counts.matching_references))}</p>
+                <p>{countMessage('references', snapshot.counts.matching_references)}</p>
               </div>
               <div className="metric">
                 <span>{ics.evaluated}</span>
                 <strong>{number(snapshot.counts.evaluated_techniques)}</strong>
-                <p>{ics.validTests(number(snapshot.counts.valid_tests))}</p>
+                <p>{countMessage('validTests', snapshot.counts.valid_tests)}</p>
               </div>
               <div className="metric">
                 <span>{ics.detectionRate}</span>
@@ -245,7 +247,7 @@ function IcsMatrix({ snapshot }: { snapshot: Snapshot }) {
             <div className="tactic-column" key={tactic.id}>
               <header>
                 <strong>{tactic.name}</strong>
-                <small>{catalog.tacticCount(number(items.length))}</small>
+                <small>{countMessage('techniques', items.length)}</small>
               </header>
               {items.map((entry) => (
                 <a

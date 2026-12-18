@@ -1,3 +1,4 @@
+import { countMessage, number, translate } from './i18n'
 import { useState } from 'react'
 import { CoverageFilters, useCoverageFilters } from './CoverageFilters'
 import { InvestigationAssistance } from './InvestigationAssistance'
@@ -52,18 +53,18 @@ export function Campaigns({ user }: { user: User }) {
         body: JSON.stringify({ idempotency_key: crypto.randomUUID().replaceAll('-', '') }),
       })
       navigate(`executions/${r.id}`)
-    }, 'Solicitação criada. Revise o escopo antes de aprovar.')
+    }, translate('requestCreatedReviewTheScopeBeforeApproving'))
   return (
     <>
       <PageHeading
-        eyebrow="PLANEJAR E VALIDAR"
-        title="Campanhas"
-        description="Organize simulações em um escopo reproduzível e explicitamente aprovado."
+        eyebrow={translate('planAndValidate')}
+        title={translate('campaigns')}
+        description={translate('organizeSimulationsInAReproducibleAndExplicitlyApproved')}
         action={
           user.role !== 'viewer' && (
             <button className="button primary" onClick={() => setCreating(true)}>
               <Plus size={17} />
-              Nova campanha
+              {translate('newCampaign')}
             </button>
           )
         }
@@ -82,26 +83,27 @@ export function Campaigns({ user }: { user: User }) {
                 </span>
                 <span className="subtle-tag">
                   {(
-                    { linux: 'Linux real', windows: 'Windows real', demo: 'Demo Lab' } as Record<
-                      string,
-                      string
-                    >
+                    {
+                      linux: translate('realLinuxDisplay'),
+                      windows: translate('realWindows'),
+                      demo: translate('demoLab'),
+                    } as Record<string, string>
                   )[labs.data?.items.find((l) => l.id === c.laboratory_id)?.kind ?? ''] ??
-                    'Laboratório'}
+                    translate('laboratory')}
                 </span>
               </div>
               <h2>{c.name}</h2>
               <p>{c.objective}</p>
               <div className="campaign-meta">
-                <span>{c.test_ids.length} simulações</span>
+                <span>{countMessage('simulations', c.test_ids.length)}</span>
                 <span>{date(c.created_at)}</span>
               </div>
               <div className="campaign-actions">
-                <Go to={`executions?campaign=${c.id}`}>Histórico</Go>
+                <Go to={`executions?campaign=${c.id}`}>{translate('history')}</Go>
                 {user.role !== 'viewer' && (
                   <button className="button" disabled={busy} onClick={() => void request(c.id)}>
                     <Play size={15} />
-                    Solicitar execução
+                    {translate('requestExecution')}
                   </button>
                 )}
               </div>
@@ -110,8 +112,8 @@ export function Campaigns({ user }: { user: User }) {
         </div>
       ) : (
         <Panel>
-          <Empty title="Sua próxima validação começa aqui">
-            Crie uma campanha e selecione as simulações do Demo Lab.
+          <Empty title={translate('yourNextValidationStartsHere')}>
+            {translate('createACampaignAndSelectDemoLabSimulations')}
           </Empty>
         </Panel>
       )}
@@ -133,7 +135,7 @@ function CampaignForm({ onClose }: { onClose: () => void }) {
     [selected, setSelected] = useState<string[]>([]),
     { busy, run } = useAction()
   return (
-    <Modal title="Nova campanha" onClose={onClose}>
+    <Modal title={translate('newCampaign')} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -150,33 +152,33 @@ function CampaignForm({ onClose }: { onClose: () => void }) {
             })
             onClose()
             navigate('campaigns')
-          }, 'Campanha criada. Solicite uma execução para iniciar a revisão.')
+          }, translate('campaignCreatedRequestAnExecutionToStartRevision'))
         }}
       >
         <label>
-          Nome da campanha
+          {translate('campaignName')}
           <input
             required
             minLength={3}
             maxLength={160}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Validação de detecção de endpoints"
+            placeholder={translate('endpointDetectionValidation')}
           />
         </label>
         <label>
-          Objetivo
+          {translate('objective')}
           <textarea
             required
             minLength={5}
             maxLength={4000}
             value={objective}
             onChange={(e) => setObjective(e.target.value)}
-            placeholder="Descreva o que será avaliado e as limitações do escopo…"
+            placeholder={translate('describeWhatWillBeEvaluatedAndTheScope')}
           />
         </label>
         <label>
-          Laboratório
+          {translate('laboratory')}
           <select
             required
             value={lab}
@@ -186,18 +188,19 @@ function CampaignForm({ onClose }: { onClose: () => void }) {
               setSelected([])
             }}
           >
-            <option value="">Selecione o ambiente</option>
+            <option value="">{translate('selectTheEnvironment')}</option>
             {labs.data?.items
               .filter((l) => l.authorized)
               .map((l) => (
                 <option value={l.id} key={l.id}>
-                  {l.name} · versão {l.environment_version} · {l.synthetic ? 'sintético' : 'real'}
+                  {l.name} {translate('version')} {l.environment_version} ·{' '}
+                  {l.synthetic ? translate('synthetic5') : 'real'}
                 </option>
               ))}
           </select>
         </label>
         <label>
-          Ativo autorizado
+          {translate('assetsAuthorised')}
           <select
             required
             value={assetId}
@@ -206,7 +209,7 @@ function CampaignForm({ onClose }: { onClose: () => void }) {
               setSelected([])
             }}
           >
-            <option value="">Selecione o ativo do laboratório</option>
+            <option value="">{translate('selectTheLabAsset')}</option>
             {assets.data?.items
               .filter(
                 (asset) =>
@@ -216,14 +219,15 @@ function CampaignForm({ onClose }: { onClose: () => void }) {
               )
               .map((asset) => (
                 <option key={asset.id} value={asset.id}>
-                  {asset.name} · {asset.platform} · {asset.synthetic ? 'sintético' : 'real'}
+                  {asset.name} · {asset.platform} ·{' '}
+                  {asset.synthetic ? translate('synthetic5') : 'real'}
                 </option>
               ))}
           </select>
         </label>
         {assets.error && <Failure error={assets.error} />}
         <fieldset>
-          <legend>Simulações do escopo</legend>
+          <legend>{translate('scopeSimulations')}</legend>
           {tests.data?.items
             .filter(
               (t) =>
@@ -255,23 +259,23 @@ function CampaignForm({ onClose }: { onClose: () => void }) {
                 <span>
                   {t.name}
                   <small>
-                    {t.technique_id ?? 'Sem associação ATT&CK'} ·{' '}
-                    {t.execution_kind === 'demo' ? 'sintético' : 'efeito real em laboratório'}
+                    {t.technique_id ?? translate('noAttackMapping')} ·{' '}
+                    {t.execution_kind === 'demo'
+                      ? translate('synthetic5')
+                      : translate('realEffectInLaboratory')}
                   </small>
                 </span>
               </label>
             ))}
         </fieldset>
         {(labs.error || tests.error) && <Failure error={(labs.error || tests.error)!} />}
-        <p className="muted-text">
-          O escopo da campanha é imutável. Cada repetição requer uma nova aprovação.
-        </p>
+        <p className="muted-text">{translate('theScopeOfTheCampaignIsImmutableEach')}</p>
         <div className="form-actions">
           <button type="button" className="button" onClick={onClose}>
-            Cancelar
+            {translate('cancel')}
           </button>
           <button className="button primary" type="submit" disabled={busy || !selected.length}>
-            Criar campanha
+            {translate('createCampaign')}
             <ArrowRight size={16} />
           </button>
         </div>
@@ -293,34 +297,34 @@ export function Executions() {
   return (
     <>
       <PageHeading
-        eyebrow="RASTREABILIDADE DE PONTA A PONTA"
-        title="Execuções"
-        description="Acompanhe estados, decisões de validação, eventos originais e procedimentos de limpeza."
+        eyebrow={translate('rastreabilityOfPoint')}
+        title={translate('executions')}
+        description={translate('followStatesValidationDecisionsOriginalEventsAndCleaning')}
       />
       <div className="toolbar">
         <Filter size={17} />
         <select
-          aria-label="Modo de execução"
+          aria-label={translate('executionMode')}
           value={mode}
           onChange={(e) => {
             setMode(e.target.value)
             setPage(0)
           }}
         >
-          <option value="">Todos os modos</option>
-          <option value="demo">Demo · sintético</option>
-          <option value="linux">Linux real</option>
-          <option value="windows">Windows real</option>
+          <option value="">{translate('allModes')}</option>
+          <option value="demo">{translate('syntheticDemo2')}</option>
+          <option value="linux">{translate('realLinuxDisplay')}</option>
+          <option value="windows">{translate('realWindows')}</option>
         </select>
         <select
-          aria-label="Filtrar estado"
+          aria-label={translate('filterStatus')}
           value={filter}
           onChange={(e) => {
             setFilter(e.target.value)
             setPage(0)
           }}
         >
-          <option value="">Todos os estados</option>
+          <option value="">{translate('allStates')}</option>
           {['PENDING_APPROVAL', 'QUEUED', 'RUNNING', ...terminal].map((s) => (
             <option value={s} key={s}>
               {labels[s]}
@@ -329,7 +333,7 @@ export function Executions() {
         </select>
         {campaign && (
           <a href="#executions" className="text-link">
-            Remover filtro de campanha
+            {translate('removeCampaignFilter')}
           </a>
         )}
       </div>
@@ -340,14 +344,14 @@ export function Executions() {
           <Failure error={data.error} />
         ) : data.data?.items.length ? (
           <>
-            <TableScroll label="Execuções">
+            <TableScroll label={translate('executions')}>
               <thead>
                 <tr>
-                  <th scope="col">Campanha / execução</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Início</th>
-                  <th scope="col">Conclusão</th>
-                  <th scope="col">Ações</th>
+                  <th scope="col">{translate('campaignImplementation')}</th>
+                  <th scope="col">{translate('status')}</th>
+                  <th scope="col">{translate('start')}</th>
+                  <th scope="col">{translate('conclusion2')}</th>
+                  <th scope="col">{translate('actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -360,10 +364,10 @@ export function Executions() {
                         <small>
                           {r.id.slice(0, 8)} ·{' '}
                           {r.synthetic
-                            ? 'sintético'
+                            ? translate('synthetic5')
                             : r.scope.mode === 'windows'
-                              ? 'Windows real'
-                              : 'Linux real'}
+                              ? translate('realWindows')
+                              : translate('realLinuxDisplay')}
                         </small>
                       </a>
                     </td>
@@ -373,7 +377,7 @@ export function Executions() {
                     <td>{date(r.started_at)}</td>
                     <td>{date(r.ended_at)}</td>
                     <td>
-                      <Go to={`executions/${r.id}`}>Detalhes</Go>
+                      <Go to={`executions/${r.id}`}>{translate('details')}</Go>
                     </td>
                   </tr>
                 ))}
@@ -381,22 +385,23 @@ export function Executions() {
             </TableScroll>
             <div className="pagination">
               <button className="button" disabled={!page} onClick={() => setPage(page - 1)}>
-                Anterior
+                {translate('previous')}
               </button>
               <span>
-                {data.data.total} execuções · página {page + 1}
+                {countMessage('executions', data.data.total)} · {translate('page2')}{' '}
+                {number(page + 1)}
               </span>
               <button
                 className="button"
                 disabled={(page + 1) * 25 >= data.data.total}
                 onClick={() => setPage(page + 1)}
               >
-                Próxima
+                {translate('next')}
               </button>
             </div>
           </>
         ) : (
-          <Empty title="Nenhuma execução no filtro atual" />
+          <Empty title={translate('noExecutionInTheCurrentFilter')} />
         )}
       </Panel>
     </>
@@ -420,15 +425,19 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
         body: JSON.stringify({ idempotency_key: crypto.randomUUID().replaceAll('-', '') }),
       })
       navigate(`executions/${next.id}`)
-    }, 'Nova solicitação criada; aprovação anterior não é reutilizada.')
+    }, translate('newRequestCreatedPreviousApprovalIsNotReused'))
   return (
     <>
       <a href="#executions" className="back-link">
         <ArrowLeft size={15} />
-        Todas as execuções
+        {translate('allExecutions')}
       </a>
       <PageHeading
-        eyebrow={`EXECUÇÃO ${r.id.slice(0, 8).toUpperCase()} · ${r.synthetic ? 'DADOS SINTÉTICOS' : 'LINUX REAL'}`}
+        eyebrow={translate(
+          'implementation',
+          r.id.slice(0, 8).toUpperCase(),
+          r.synthetic ? translate('syntheticDataDisplay') : translate('realLinuxDisplay'),
+        )}
         title={r.campaign_name}
         description={r.objective}
         action={<Badge value={r.state} />}
@@ -437,10 +446,10 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
         <div className="notice">
           <Clock3 size={18} />
           <span>
-            Execução automática autorizada.{' '}
-            <Go to={`schedules/${r.schedule_id}`}>Plano de origem</Go> · autorização{' '}
-            {r.approval?.schedule_authorization_id?.slice(0, 8)} · ocorrência{' '}
-            {r.schedule_occurrence?.id.slice(0, 8)}.
+            {translate('autoExecutionAuthorized')}{' '}
+            <Go to={`schedules/${r.schedule_id}`}>{translate('sourcePlan')}</Go>{' '}
+            {translate('authorisation2')} {r.approval?.schedule_authorization_id?.slice(0, 8)}{' '}
+            {translate('occurrence')} {r.schedule_occurrence?.id.slice(0, 8)}.
           </span>
         </div>
       )}
@@ -451,7 +460,7 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
           (r.synthetic || user.id !== r.requested_by) && (
             <button className="button primary" disabled={busy} onClick={() => setReview(true)}>
               <ShieldCheck size={17} />
-              Revisar e aprovar
+              {translate('reviewAndApprove')}
             </button>
           )}
         {user.role !== 'viewer' && pending && r.approval && (
@@ -465,12 +474,12 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
                     method: 'POST',
                     body: JSON.stringify({ confirm: true }),
                   }),
-                'Execução enviada ao worker.',
+                translate('executionSentToTheWorker'),
               )
             }
           >
             <Play size={17} />
-            Confirmar e iniciar
+            {translate('confirmAndStart')}
           </button>
         )}
         {user.role !== 'viewer' && active && (
@@ -480,12 +489,12 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
             onClick={() =>
               void run(
                 () => api(`/executions/${id}/cancel`, { method: 'POST' }),
-                'Cancelamento solicitado; acompanhe o cleanup.',
+                translate('cancellationRequestedFollowTheCleanup'),
               )
             }
           >
             <Square size={15} />
-            Cancelar execução
+            {translate('cancelExecution')}
           </button>
         )}
         {user.role === 'administrator' && pending && (
@@ -495,43 +504,47 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
             onClick={() =>
               void run(
                 () => api(`/executions/${id}/reject`, { method: 'POST' }),
-                'Solicitação rejeitada.',
+                translate('requestRejected'),
               )
             }
           >
             <XCircle size={16} />
-            Rejeitar
+            {translate('reject')}
           </button>
         )}
         {user.role !== 'viewer' && !active && (
           <button className="button" disabled={busy} onClick={() => void repeat()}>
             <Repeat2 size={16} />
-            Repetir campanha
+            {translate('repeatCampaign')}
           </button>
         )}
         <button
           className="button"
           disabled={busy}
-          onClick={() => void run(() => downloadReport(id, 'html'), 'Relatório HTML exportado.')}
+          onClick={() =>
+            void run(() => downloadReport(id, 'html'), translate('reportHtmlExported'))
+          }
         >
           <Download size={16} />
-          Exportar HTML
+          {translate('exportHtml')}
         </button>
         <button
           className="button quiet"
           disabled={busy}
-          onClick={() => void run(() => downloadReport(id, 'pdf'), 'Relatório PDF exportado.')}
+          onClick={() => void run(() => downloadReport(id, 'pdf'), translate('reportPdfExported'))}
         >
           <Download size={16} />
-          Exportar PDF
+          {translate('exportPdf')}
         </button>
         <button
           className="button quiet"
           disabled={busy}
-          onClick={() => void run(() => downloadReport(id, 'json'), 'Relatório JSON exportado.')}
+          onClick={() =>
+            void run(() => downloadReport(id, 'json'), translate('reportJsonExported'))
+          }
         >
           <FileJson size={16} />
-          JSON
+          {translate('json')}
         </button>
       </div>
       {r.error && (
@@ -541,49 +554,56 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
       )}
       {!r.synthetic && (
         <div className="notice warning">
-          Efeito real limitado ao marcador revisado. Aprovação exige administrador diferente do
-          solicitante. Comprovante do executor não comprova detecção.{' '}
+          {translate('realEffectLimitedToTheRevisedMarkerApproval')}{' '}
           {r.scope.telemetry?.provider === 'wazuh-indexer'
-            ? 'Coleta Wazuh prevista no escopo; confira tentativas, janela e evidências.'
+            ? translate('collectionWazuhProvidedInScopeCheckOutAttempts')
             : r.scope.telemetry?.provider === 'windows-security'
-              ? 'Auditoria Windows Security 4663 · telemetria nativa, sem fonte de alertas.'
+              ? translate('auditWindowsSecurityNativeTelemetryNoSourceOf')
               : r.scope.telemetry?.provider === 'elastic-security'
-                ? 'Coleta Elastic Security prevista no escopo. Confira tentativas, janela e evidências.'
-                : 'SIEM não consultado.'}
+                ? translate('collectElasticSecurityPredictedInScopeCheckFor')
+                : translate('siemNotConsulted')}
         </div>
       )}
       {pending && (
         <div className="notice">
           <ShieldCheck size={19} />
           {r.approval
-            ? `Aprovação registrada até ${date(r.approval.expires_at)}. Duração máxima: ${r.approval.max_duration_seconds}s. Confirme para consumir a autorização de uso único.`
-            : 'Aguardando revisão explícita do escopo por um administrador. Nenhum teste foi iniciado.'}
+            ? translate(
+                'approvalRegisteredUpToMaximumDurationSConfirm',
+                date(r.approval.expires_at),
+                r.approval.max_duration_seconds,
+              )
+            : translate('waitingForExplicitScopeReviewByAnAdministrator')}
         </div>
       )}
       <div className="run-meta">
         <div>
-          <small>AMBIENTE</small>
+          <small>{translate('environment')}</small>
           <strong>
-            {r.synthetic ? 'Demo Lab' : r.scope.mode === 'windows' ? 'Windows real' : 'Linux real'}{' '}
+            {r.synthetic
+              ? translate('demoLab')
+              : r.scope.mode === 'windows'
+                ? translate('realWindows')
+                : translate('realLinuxDisplay')}{' '}
             · v{r.scope.environment_version}
           </strong>
         </div>
         <div>
-          <small>SOLICITAÇÃO</small>
+          <small>{translate('solicitation')}</small>
           <strong>{date(r.created_at)}</strong>
         </div>
         <div>
-          <small>INÍCIO</small>
+          <small>{translate('starting')}</small>
           <strong>{date(r.started_at)}</strong>
         </div>
         <div>
-          <small>CONCLUSÃO</small>
+          <small>{translate('conclusion')}</small>
           <strong>{date(r.ended_at)}</strong>
         </div>
       </div>
       <Panel
-        title="Resultados e evidências"
-        subtitle="Abra os eventos para inspecionar origem, regra, conteúdo original e hash."
+        title={translate('resultsAndEvidence')}
+        subtitle={translate('openEventsToInspectSourceRuleOriginalContent')}
       >
         <div className="execution-results">
           {r.executions.map((e) => (
@@ -594,28 +614,31 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
                     {r.scope.test_definitions.find((t) => t.id === e.test_id)?.name ?? e.test_id}
                   </strong>
                   <small>
-                    {e.test_id} · marcador {e.marker}
+                    {e.test_id} {translate('marker')} {e.marker}
                   </small>
                 </div>
                 <Badge value={e.result?.outcome ?? e.state} />
               </div>
-              <p>{e.result?.reason ?? 'Sem classificação; aguardando execução e coleta.'}</p>
+              <p>{e.result?.reason ?? translate('unclassified')}</p>
               {e.result && (
                 <div className="result-flags">
-                  <span>Execução confirmada: {e.executed ? 'sim' : 'não'}</span>
-                  <span>Coleta completa: {e.result.collection_complete ? 'sim' : 'não'}</span>
-                  <span>Lógica: {e.result.logic_version}</span>
+                  <span>
+                    {translate('confirmedExecution')}{' '}
+                    {e.executed ? translate('yes') : translate('no2')}
+                  </span>
+                  <span>
+                    {translate('completeCollection')}{' '}
+                    {e.result.collection_complete ? translate('yes') : translate('no2')}
+                  </span>
+                  <span>
+                    {translate('logic')} {e.result.logic_version}
+                  </span>
                 </div>
               )}
               {!e.synthetic && (
                 <details className="scope-details">
-                  <summary>
-                    Comprovantes do executor e cleanup (não são evidência defensiva)
-                  </summary>
-                  <p>
-                    Comprovantes do executor não são alertas. Hashes permitem inspecionar a
-                    integridade dos registros.
-                  </p>
+                  <summary>{translate('executorAndCleanupProofsAreNotDefensiveEvidence')}</summary>
+                  <p>{translate('executorProofsAreNotAlertHashesAllowInspecting')}</p>
                   <pre>
                     {JSON.stringify(
                       { receipt: e.runner_receipt, cleanup: e.runner_cleanup },
@@ -627,11 +650,14 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
               )}
               {e.collection && (
                 <details className="scope-details">
-                  <summary>Resumo da coleta · {e.collection.provider}</summary>
+                  <summary>
+                    {translate('collectionSummary')} {e.collection.provider}
+                  </summary>
                   <p>
-                    {e.collection.attempts} tentativa(s) · janela cumprida:{' '}
-                    {e.collection.window_satisfied ? 'sim' : 'não'} · consulta completa:{' '}
-                    {e.collection.complete ? 'sim' : 'não'}
+                    {e.collection.attempts} {translate('trySWindowFulfilled')}{' '}
+                    {e.collection.window_satisfied ? translate('yes') : translate('no2')}{' '}
+                    {translate('fullConsultation')}{' '}
+                    {e.collection.complete ? translate('yes') : translate('no2')}
                   </p>
                   <p>{e.collection.reason}</p>
                   <p>
@@ -644,12 +670,13 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
                   <button key={ev.id} className="evidence-button" onClick={() => setEvent(ev)}>
                     <FileJson size={16} />
                     <span>
-                      {ev.kind === 'alert' ? 'Alerta' : 'Telemetria'} · {ev.source}
+                      {ev.kind === 'alert' ? translate('alert') : translate('telemetry')} ·{' '}
+                      {ev.source}
                     </span>
                     {e.evidence.some((x) => x.event_id === ev.id) && (
                       <span className="correlated">
                         <CheckCircle2 size={13} />
-                        Correlacionado
+                        {translate('correlated')}
                       </span>
                     )}
                     <ArrowRight size={15} />
@@ -668,7 +695,10 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
         onEvent={setEvent}
         onRefresh={() => data.refetch({ throwOnError: true })}
       />
-      <Panel title="Trilha da execução" subtitle="Transições validadas e persistidas pelo backend.">
+      <Panel
+        title={translate('executionTrail')}
+        subtitle={translate('transitionsValidatedAndPersistedByTheBackend')}
+      >
         <div className="timeline">
           {r.steps
             .filter((s) => !s.execution_id)
@@ -685,31 +715,33 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
         </div>
       </Panel>
       <details className="scope-details">
-        <summary>Inspecionar escopo e fingerprint de aprovação</summary>
-        <p className="mono">SHA-256 · {r.scope_hash}</p>
+        <summary>{translate('inspectScopeAndApprovalFingerprint')}</summary>
+        <p className="mono">
+          {translate('sha')} {r.scope_hash}
+        </p>
         <pre>{JSON.stringify(r.scope, null, 2)}</pre>
       </details>
       {review && <ApprovalReview detail={r} onClose={() => setReview(false)} />}{' '}
       {event && (
         <Modal
-          title={event.synthetic ? 'Evidência sintética' : 'Evidência defensiva'}
+          title={event.synthetic ? translate('syntheticEvidence') : translate('defensiveEvidence')}
           onClose={() => setEvent(null)}
         >
           <dl>
-            <dt>Identificador original</dt>
+            <dt>{translate('originalIdentifier')}</dt>
             <dd className="mono">{event.source_id}</dd>
-            <dt>Origem / regra</dt>
+            <dt>{translate('originRule')}</dt>
             <dd>
-              {event.source} · {event.rule_id ?? 'Sem regra'}
+              {event.source} · {event.rule_id ?? translate('noRule')}
             </dd>
-            <dt>Timestamp</dt>
+            <dt>{translate('timestamp')}</dt>
             <dd>{event.timestamp}</dd>
-            <dt>SHA-256 do payload</dt>
+            <dt>{translate('payloadSha')}</dt>
             <dd className="mono">{event.sha256}</dd>
           </dl>
           <div className="notice">
-            {event.synthetic ? 'Dado sintético. ' : ''}Hash de integridade não equivale a assinatura
-            digital.
+            {event.synthetic ? translate('syntheticData2') : ''}
+            {translate('integrityHashDoesnTEqualDigitalSignature')}
           </div>
           <pre>{JSON.stringify(event.raw, null, 2)}</pre>
         </Modal>
@@ -723,24 +755,40 @@ function ApprovalReview({ detail: r, onClose }: { detail: RunDetail; onClose: ()
     [duration, setDuration] = useState(60),
     { busy, run } = useAction()
   return (
-    <Modal title="Revisar escopo de autorização" onClose={onClose}>
-      <p>Autorização de uso único, válida por 15 minutos, exclusivamente para esta solicitação.</p>
+    <Modal title={translate('reviewScopeOfAuthorisation')} onClose={onClose}>
+      <p>{translate('singleUseAuthorizationValidForMinutesExclusivelyFor')}</p>
       <div className="notice">
-        {r.synthetic ? 'Demo Lab' : r.scope.mode === 'windows' ? 'Windows real' : 'Linux real'} ·
-        ambiente v{r.scope.environment_version} · {r.scope.test_definitions.length}{' '}
         {r.synthetic
-          ? 'testes sintéticos · sem acesso a endpoints externos.'
+          ? translate('demoLab')
           : r.scope.mode === 'windows'
-            ? 'marcador real em NTFS · runner fixado · auditoria nativa sem fonte de alertas.'
-            : 'marcador real em tmpfs · runner fixado · coleta conforme política revisada.'}
+            ? translate('realWindows')
+            : translate('realLinuxDisplay')}{' '}
+        {translate('environmentV')}
+        {r.scope.environment_version} · {r.scope.test_definitions.length}{' '}
+        {r.synthetic
+          ? translate('syntheticTestsWithoutAccessToExternalEndpoints')
+          : r.scope.mode === 'windows'
+            ? translate('actualMarkerInNtfsFixedRunnerNativeAudit')
+            : translate('realMarkerInTmpfsFixedRunnerCollectionAccording')}
       </div>
       {!r.synthetic && (
         <div className="notice">
           {r.scope.telemetry?.provider === 'wazuh-indexer'
-            ? `Wazuh somente leitura · agente ${r.scope.telemetry.policy?.agent_id} · regra esperada ${r.scope.telemetry.policy?.expected_rule} · espera de ingestão ${r.scope.telemetry.policy?.ingestion_wait_seconds}s. Este teste benigno avalia somente o pipeline de observação.`
+            ? translate(
+                'wazuhReadOnlyAgentExpectedRuleWaitingFor',
+                r.scope.telemetry.policy?.agent_id,
+                r.scope.telemetry.policy?.expected_rule,
+                r.scope.telemetry.policy?.ingestion_wait_seconds,
+              )
             : r.scope.telemetry?.provider === 'elastic-security'
-              ? `Elastic Security somente leitura · espaço ${r.scope.telemetry.policy?.space_id} · host ${r.scope.telemetry.policy?.host_id} · regra esperada ${r.scope.telemetry.policy?.expected_rule} · espera de ingestão ${r.scope.telemetry.policy?.ingestion_wait_seconds}s.`
-              : 'Sem vínculo defensivo: resultado será inconclusivo quanto à detecção.'}
+              ? translate(
+                  'elasticSecurityReadOnlySpaceHostExpectedRule',
+                  r.scope.telemetry.policy?.space_id,
+                  r.scope.telemetry.policy?.host_id,
+                  r.scope.telemetry.policy?.expected_rule,
+                  r.scope.telemetry.policy?.ingestion_wait_seconds,
+                )
+              : translate('noDefensiveBondResultWillBeInconclusiveAs')}
         </div>
       )}
       <ul className="scope-list">
@@ -749,7 +797,7 @@ function ApprovalReview({ detail: r, onClose }: { detail: RunDetail; onClose: ()
             <CheckCircle2 size={15} />
             {t.name}
             <small>
-              {t.technique_id ?? 'Sem ATT&CK'} · v{t.version}
+              {t.technique_id ?? translate('noAttack')} · v{t.version}
             </small>
           </li>
         ))}
@@ -768,11 +816,11 @@ function ApprovalReview({ detail: r, onClose }: { detail: RunDetail; onClose: ()
               }),
             })
             onClose()
-          }, 'Escopo aprovado. O início exige confirmação separada.')
+          }, translate('scopeApprovedStartRequiresSeparateConfirmation'))
         }}
       >
         <label>
-          Duração máxima (segundos)
+          {translate('maximumDurationSeconds')}
           <input
             type="number"
             min={10}
@@ -783,7 +831,7 @@ function ApprovalReview({ detail: r, onClose }: { detail: RunDetail; onClose: ()
           />
         </label>
         <p className="fingerprint">
-          Fingerprint SHA-256: <code>{r.scope_hash}</code>
+          {translate('fingerprintSha')} <code>{r.scope_hash}</code>
         </p>
         <label className="checkbox-label">
           <input
@@ -794,15 +842,15 @@ function ApprovalReview({ detail: r, onClose }: { detail: RunDetail; onClose: ()
           />
           <span>
             {r.synthetic
-              ? 'Revisei e autorizo este escopo demonstrativo. Entendo que os resultados são sintéticos.'
-              : 'Revisei a identidade, isolamento e escopo. Autorizo o efeito real e a limpeza do marcador neste runner. Sou diferente do solicitante.'}
+              ? translate('iVeReviewedAndAuthorizedThisDemonstrativeScope')
+              : translate('iVeReviewedTheIdentityIsolationAndScope')}
           </span>
         </label>
         <div className="form-actions">
           <button type="button" className="button" onClick={onClose}>
-            Voltar
+            {translate('back')}
           </button>
-          <Submit busy={busy}>Aprovar escopo</Submit>
+          <Submit busy={busy}>{translate('approveScope')}</Submit>
         </div>
       </form>
     </Modal>
@@ -820,9 +868,9 @@ export function Reports() {
   return (
     <>
       <PageHeading
-        eyebrow="EVIDÊNCIAS QUE PODEM SER INSPECIONADAS"
-        title="Relatórios"
-        description="Exporte resultados, escopo, aprovação, eventos e limitações em PDF, HTML ou JSON."
+        eyebrow={translate('evidencesThatMayBeInspected')}
+        title={translate('reports')}
+        description={translate('exportResultsScopeApprovalEventsAndLimitationsIn')}
       />
       <CoverageFilters
         filters={filters}
@@ -831,21 +879,21 @@ export function Reports() {
         modeLabel="Modo dos relatórios"
       />
       <Panel
-        title="Execuções concluídas"
-        subtitle="O relatório inclui resumo executivo e detalhamento técnico."
+        title={translate('executionsCompleted')}
+        subtitle={translate('theReportIncludesExecutiveSummaryAndTechnicalDetails')}
       >
         {data.isLoading ? (
           <Loading />
         ) : data.error ? (
           <Failure error={data.error} />
         ) : data.data?.items.length ? (
-          <TableScroll label="Relatórios de execução">
+          <TableScroll label={translate('implementingReports')}>
             <thead>
               <tr>
-                <th scope="col">Campanha</th>
-                <th scope="col">Execução</th>
-                <th scope="col">Data</th>
-                <th scope="col">Exportar</th>
+                <th scope="col">{translate('campaign')}</th>
+                <th scope="col">{translate('execution')}</th>
+                <th scope="col">{translate('date')}</th>
+                <th scope="col">{translate('export')}</th>
               </tr>
             </thead>
             <tbody>
@@ -856,8 +904,8 @@ export function Reports() {
                       r.campaign_id}
                     <small>
                       {r.synthetic
-                        ? 'Dados sintéticos'
-                        : 'Linux real · fontes identificadas no relatório'}
+                        ? translate('syntheticData3')
+                        : translate('linuxRealSourcesIdentifiedInTheReport')}
                     </small>
                   </td>
                   <td>
@@ -870,31 +918,31 @@ export function Reports() {
                         className="button small"
                         disabled={busy || filters.dirty || data.isFetching}
                         onClick={() =>
-                          void run(() => downloadReport(r.id, 'pdf'), 'PDF exportado.')
+                          void run(() => downloadReport(r.id, 'pdf'), translate('pdfExported'))
                         }
                       >
                         <Download size={14} />
-                        PDF
+                        {translate('pdf')}
                       </button>
                       <button
                         className="button small"
                         disabled={busy || filters.dirty || data.isFetching}
                         onClick={() =>
-                          void run(() => downloadReport(r.id, 'html'), 'HTML exportado.')
+                          void run(() => downloadReport(r.id, 'html'), translate('htmlExported'))
                         }
                       >
                         <Download size={14} />
-                        HTML
+                        {translate('html')}
                       </button>
                       <button
                         className="button small"
                         disabled={busy || filters.dirty || data.isFetching}
                         onClick={() =>
-                          void run(() => downloadReport(r.id, 'json'), 'JSON exportado.')
+                          void run(() => downloadReport(r.id, 'json'), translate('jsonExported'))
                         }
                       >
                         <FileJson size={14} />
-                        JSON
+                        {translate('json')}
                       </button>
                     </div>
                   </td>
@@ -903,33 +951,33 @@ export function Reports() {
             </tbody>
           </TableScroll>
         ) : (
-          <Empty title="Nenhum relatório disponível">
-            Os relatórios ficam disponíveis após a conclusão de uma campanha.
+          <Empty title={translate('noReportAvailable')}>
+            {translate('theReportsShallBeAvailableAfterTheCompletion')}
           </Empty>
         )}
       </Panel>
       <div className="pagination">
         <button className="button" disabled={busy || page === 0} onClick={() => setPage(page - 1)}>
-          Anterior
+          {translate('previous')}
         </button>
         <span>
-          Página {page + 1} · {data.data?.total ?? 0} relatórios no recorte
+          {translate('page2')} {number(page + 1)} ·{' '}
+          {countMessage('reportsInScope', data.data?.total ?? 0)}
         </span>
         <button
           className="button"
           disabled={busy || (page + 1) * 100 >= (data.data?.total ?? 0)}
           onClick={() => setPage(page + 1)}
         >
-          Próxima
+          {translate('next')}
         </button>
       </div>
       <div className="notice">
-        <Go to="coverage">Exportar recorte agregado ou comparação entre execuções</Go>
+        <Go to="coverage">{translate('exportAggregateClippingOrComparisonBetweenExecutions')}</Go>
       </div>
       <div className="notice">
         <Clock3 size={18} />
-        PDF faz parte do roadmap. Agendamentos Demo preservam a autorização de origem. Nenhum
-        relatório demonstra proteção de um ambiente real no Demo Mode.
+        {translate('pdfIsPartOfTheRoadmapDemoSchedules')}
       </div>
     </>
   )

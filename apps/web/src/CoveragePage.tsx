@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Download, ShieldCheck } from 'lucide-react'
@@ -59,9 +60,9 @@ function EnterpriseCoverage() {
   return (
     <>
       <PageHeading
-        eyebrow="OBSERVAR. DETECTAR. MELHORAR."
-        title="Cobertura de detecção"
-        description="Indicadores por período e release, com denominadores explícitos e histórico preservado."
+        eyebrow={translate('observateDetectorImproved')}
+        title={translate('detectionCoverage')}
+        description={translate('indicatorsPerPeriodAndReleaseWithExplicitDenominators')}
       />
       <CoverageFilters filters={filters} busy={busy} onChange={reset} onApply={reset} />
       {data.isLoading ? (
@@ -73,37 +74,37 @@ function EnterpriseCoverage() {
           <>
             <div className="stats-grid">
               <div className="metric">
-                <span>Técnicas no catálogo de referência</span>
+                <span>{translate('techniquesInTheReferenceCatalogue')}</span>
                 <strong>{c.catalogued_techniques ?? '—'}</strong>
                 <p>
                   {c.selection?.evaluation_catalog
-                    ? `Enterprise v${c.selection.evaluation_catalog.version}`
-                    : 'Versão não registrada no legado'}
+                    ? translate('enterpriseV2', c.selection.evaluation_catalog.version)
+                    : translate('unregisteredVersionInLegacy')}
                 </p>
               </div>
               <div className="metric">
-                <span>Técnicas avaliadas na referência</span>
+                <span>{translate('techniquesEvaluatedInTheReference')}</span>
                 <strong>{c.evaluated_techniques ?? '—'}</strong>
                 <p>
-                  {c.historical_evaluated_techniques ?? c.evaluated_techniques} IDs referenciados
-                  nos resultados do recorte
+                  {c.historical_evaluated_techniques ?? c.evaluated_techniques}{' '}
+                  {translate('idsReferencedInTheCutoutResults')}
                 </p>
               </div>
               <div className="metric metric-accent">
-                <span>Detectados / testes válidos · recorte</span>
+                <span>{translate('detectedValidTestsClipping')}</span>
                 <strong>
                   {c.outcomes.DETECTED ?? 0} / {c.valid_tests}
                 </strong>
                 <p>
                   {c.detected_percentage === null
-                    ? 'Sem denominador válido'
-                    : `${c.detected_percentage}% neste recorte`}
+                    ? translate('noValidDenominator')
+                    : translate('inScope', c.detected_percentage)}
                 </p>
               </div>
               <div className="metric">
-                <span>Inconclusivos</span>
+                <span>{translate('incomplete')}</span>
                 <strong>{c.outcomes.INCONCLUSIVE ?? 0}</strong>
-                <p>Excluídos da taxa de detecção</p>
+                <p>{translate('excludedFromDetectionRate')}</p>
               </div>
             </div>
             <div className="notice">
@@ -116,17 +117,19 @@ function EnterpriseCoverage() {
               </div>
             </div>
             <Panel
-              title="Escopo e exportação"
-              subtitle="O relatório captura um snapshot na exportação; novos dados do mesmo recorte podem ser incluídos."
+              title={translate('scopeAndExport')}
+              subtitle={translate('theReportCapturesASnapshotOnExportNew')}
             >
               <div className="analysis-export-body">
                 <p>
-                  {c.total_runs} execuções no recorte · {c.completed_tests} testes concluídos ·{' '}
-                  {c.unversioned_runs ?? 0} execuções sem versão registrada.
+                  {countMessage('executionsInScope', c.total_runs)} ·{' '}
+                  {countMessage('completedTests', c.completed_tests)} · {c.unversioned_runs ?? 0}{' '}
+                  {translate('executionsWithoutRegisteredVersion')}
                 </p>
                 <p className="muted-text">
-                  Snapshot consultado: {c.snapshot_at ? date(c.snapshot_at) : 'não informado'} ·
-                  início inclusivo/fim exclusivo.
+                  {translate('snapshotConsulted')}{' '}
+                  {c.snapshot_at ? date(c.snapshot_at) : translate('notReported')}{' '}
+                  {translate('inclusiveStartExclusiveEnd')}
                 </p>
                 <div className="inline-actions">
                   {(['pdf', 'html', 'json'] as const).map((format) => (
@@ -141,17 +144,17 @@ function EnterpriseCoverage() {
                               `/coverage/report?${filters.query}&expected_scope_sha256=${c.scope_sha256}&format=${format}`,
                               `aegis-coverage-${c.scope_sha256?.slice(0, 12)}.${format}`,
                             ),
-                          'Recorte exportado.',
+                          translate('cutExported'),
                         )
                       }
                     >
                       <Download size={15} />
-                      Exportar recorte {format.toUpperCase()}
+                      {translate('exportClipping')} {format.toUpperCase()}
                     </button>
                   ))}
                 </div>
                 <details className="scope-details">
-                  <summary>Inspecionar recorte, estados e denominadores</summary>
+                  <summary>{translate('inspectClippingStatesAndDenominators')}</summary>
                   <pre>
                     {JSON.stringify(
                       {
@@ -171,14 +174,13 @@ function EnterpriseCoverage() {
         )
       )}
       <Panel
-        title="Comparação entre execuções"
-        subtitle="Escolha duas execuções concluídas da mesma campanha dentro do recorte aplicado."
+        title={translate('comparisonBetweenExecutions')}
+        subtitle={translate('chooseTwoCompletedExecutionsOfTheSameCampaign')}
       >
         {runs.error && <Failure error={runs.error} />}
         {mismatch && (
           <div className="notice warning">
-            A referência do catálogo mudou entre indicadores e opções. Recarregue o recorte antes de
-            comparar.
+            {translate('theCatalogReferenceChangedBetweenIndicatorsAndOptions')}
           </div>
         )}
         {runs.isLoading && <Loading />}
@@ -191,13 +193,13 @@ function EnterpriseCoverage() {
                 `/coverage/compare?before=${before}&after=${after}`,
               )
               if (result.before_id !== before || result.after_id !== after)
-                throw new Error('Resposta de comparação incompatível com a seleção.')
+                throw new Error(translate('comparativeResponseIncompatibleWithSelection'))
               setComparison(result)
-            }, 'Comparação carregada.')
+            }, translate('comparisonLoaded'))
           }}
         >
           <label>
-            Execução anterior
+            {translate('previousExecution')}
             <select
               required
               disabled={locked}
@@ -208,7 +210,7 @@ function EnterpriseCoverage() {
                 setComparison(null)
               }}
             >
-              <option value="">Selecione uma execução</option>
+              <option value="">{translate('selectAnExecution')}</option>
               {runs.data?.items.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.id.slice(0, 8)} · {date(r.created_at)}
@@ -218,7 +220,7 @@ function EnterpriseCoverage() {
           </label>
           <ArrowRight size={20} />
           <label>
-            Execução atual
+            {translate('currentExecution')}
             <select
               required
               disabled={locked}
@@ -228,7 +230,7 @@ function EnterpriseCoverage() {
                 setComparison(null)
               }}
             >
-              <option value="">Selecione uma execução</option>
+              <option value="">{translate('selectAnExecution')}</option>
               {runs.data?.items
                 .filter(
                   (r) =>
@@ -247,15 +249,15 @@ function EnterpriseCoverage() {
             className="button primary"
             disabled={locked || !before || !after || before === after}
           >
-            Comparar execuções
+            {translate('compareExecutions')}
           </button>
         </form>
         {comparison && !data.error && !runs.error && !mismatch && !filters.dirty && (
           <>
             <div className={`notice ${comparison.comparable ? '' : 'warning'}`}>
               {comparison.comparable
-                ? 'Configurações equivalentes; comparação do mesmo escopo.'
-                : 'Equivalência não confirmada. Revise diferenças, contexto desconhecido ou resultados parciais antes de concluir melhoria ou regressão.'}
+                ? translate('equivalentSettingsComparisonOfTheSameScope')
+                : translate('unconfirmedEquivalenceReviewDifferencesUnknownContextOrPartial')}
             </div>
             <div className="inline-actions">
               {(['pdf', 'html', 'json'] as const).map((format) => (
@@ -270,22 +272,22 @@ function EnterpriseCoverage() {
                           `/coverage/compare/report?before=${comparison.before_id}&after=${comparison.after_id}&format=${format}`,
                           `aegis-comparison-${comparison.before_id.slice(0, 8)}-${comparison.after_id.slice(0, 8)}.${format}`,
                         ),
-                      'Comparação exportada.',
+                      translate('exportedComparison'),
                     )
                   }
                 >
                   <Download size={15} />
-                  Exportar comparação {format.toUpperCase()}
+                  {translate('exportComparison')} {format.toUpperCase()}
                 </button>
               ))}
             </div>
-            <TableScroll label="Comparação por teste">
+            <TableScroll label={translate('comparisonByTest')}>
               <thead>
                 <tr>
-                  <th scope="col">Teste</th>
-                  <th scope="col">Anterior</th>
-                  <th scope="col">Atual</th>
-                  <th scope="col">Mudança</th>
+                  <th scope="col">{translate('test')}</th>
+                  <th scope="col">{translate('previous')}</th>
+                  <th scope="col">{translate('current')}</th>
+                  <th scope="col">{translate('change')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -298,17 +300,17 @@ function EnterpriseCoverage() {
                     <td>
                       <Badge value={t.after} />
                     </td>
-                    <td>{t.changed ? 'Resultado alterado' : 'Sem alteração'}</td>
+                    <td>{t.changed ? translate('changedResult') : translate('noChange')}</td>
                   </tr>
                 ))}
               </tbody>
             </TableScroll>
             <p className="mono muted-text comparison-context">
-              Execuções: {comparison.before_id} → {comparison.after_id}
+              {translate('executions2')} {comparison.before_id} → {comparison.after_id}
             </p>
             <ScopeChanges changes={comparison.scope_changes} />
             <details className="scope-details">
-              <summary>Inspecionar configurações, regras e ambiente</summary>
+              <summary>{translate('inspectSettingsRulesAndEnvironment')}</summary>
               <pre>
                 {JSON.stringify(
                   {
@@ -327,8 +329,8 @@ function EnterpriseCoverage() {
       <EnvironmentComparison />
       {c && !data.error && (
         <Panel
-          title="Lacunas observadas"
-          subtitle="Somente resultados do recorte aplicado; categorias não comprovam risco de negócio."
+          title={translate('observedLacunas')}
+          subtitle={translate('onlyResultsOfTheCutOffAppliedCategories')}
         >
           <div className="gap-grid">
             {['OBSERVED_NOT_ALERTED', 'NO_TELEMETRY', 'INCONCLUSIVE'].map((s) => (
@@ -337,10 +339,10 @@ function EnterpriseCoverage() {
                 <strong>{c.outcomes[s] ?? 0}</strong>
                 <p>
                   {s === 'OBSERVED_NOT_ALERTED'
-                    ? 'Revisar a regra esperada e repetir após mudanças aprovadas.'
+                    ? translate('reviewTheExpectedRuleAndRepeatAfterApproved')
                     : s === 'NO_TELEMETRY'
-                      ? 'Verificar instrumentação e disponibilidade da coleta.'
-                      : 'Restabelecer a fonte de dados para obter uma conclusão confiável.'}
+                      ? translate('checkInstrumentationAndCollectionAvailability')
+                      : translate('restoreTheDataSourceToGetAReliable')}
                 </p>
               </div>
             ))}

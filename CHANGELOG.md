@@ -2,11 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- Language selection on the login screen and console, with English as the
+  default and Portuguese, Simplified Chinese, and Russian available.
+
 ### Changed
 
 - Contribution workflow: flat issues with a fixed body and labels, one branch per
   issue and a reviewed pull request to `main`, documented in `CONTRIBUTING.md`
   with issue and pull request templates.
+- Liquid Glass console and translucent login card, updated ÆGIS favicon, and
+  application version 1.0.0 in the console and API metadata.
+- The console selects the account's workspace automatically and keeps the
+  existing workspace access controls.
 
 ## Continuidade 2026-11-09 — snapshots automáticos Demo
 

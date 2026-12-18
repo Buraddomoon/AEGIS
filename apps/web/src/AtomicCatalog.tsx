@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, date, Empty, Failure, Loading, Modal, Panel, useData } from './lib'
@@ -47,19 +48,34 @@ interface Detail extends Entry {
   latest_review: Review | null
 }
 const reviewLabels = {
-  pending: 'Pendente de revisão',
-  reviewed: 'Metadado revisado',
-  rejected: 'Metadado rejeitado',
+  get pending() {
+    return translate('reviewPending')
+  },
+  get reviewed() {
+    return translate('reviewedMetadata')
+  },
+  get rejected() {
+    return translate('metadataRejected')
+  },
 }
 const mappingLabels: Record<string, string> = {
-  active: 'Ativa no catálogo ATT&CK',
-  revoked: 'Revogada',
-  deprecated: 'Descontinuada',
-  absent: 'Ausente da release atual',
-  unknown: 'Associação não encontrada no catálogo ATT&CK local',
+  get active() {
+    return translate('activatedInCatalogueAttCk')
+  },
+  get revoked() {
+    return translate('repealed')
+  },
+  get deprecated() {
+    return translate('discontinued')
+  },
+  get absent() {
+    return translate('absentFromTheCurrentRelease')
+  },
+  get unknown() {
+    return translate('associationNotFoundInLocalCatalogAttCk')
+  },
 }
-const limitation =
-  'Somente metadados · execução desabilitada. Revisar não autoriza campanhas, instalação ou downloads. Risco operacional não avaliado.'
+const limitation = () => translate('onlyMetadataDisabledExecutionReviewDoesNotAuthorize')
 
 export function AtomicCatalog({ user }: { user: User }) {
   const [query, setQuery] = useState(''),
@@ -74,12 +90,12 @@ export function AtomicCatalog({ user }: { user: User }) {
   return (
     <>
       <Panel
-        title="Catálogo Atomic versionado"
-        subtitle={limitation}
+        title={translate('catalogueAtomicVersion')}
+        subtitle={limitation()}
         action={
           user.role === 'administrator' && (
             <button className="button primary" onClick={() => setImporting(true)}>
-              Importar metadados Atomic
+              {translate('importMetadataAtomic')}
             </button>
           )
         }
@@ -96,33 +112,33 @@ export function AtomicCatalog({ user }: { user: User }) {
           }}
         >
           <label>
-            Pesquisar Atomic
+            {translate('searchAtomic')}
             <input
-              aria-label="Pesquisar Atomic"
+              aria-label={translate('searchAtomic')}
               maxLength={100}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nome, GUID, técnica ou commit"
+              placeholder={translate('nameGuidTechnicalOrCommit')}
             />
           </label>
           <label>
-            Plataforma Atomic
+            {translate('platformAtomic')}
             <input
-              aria-label="Plataforma Atomic"
+              aria-label={translate('platformAtomic')}
               maxLength={40}
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
-              placeholder="linux, macos, windows…"
+              placeholder={translate('linuxMacosWindows')}
             />
           </label>
           <label>
-            Revisão
+            {translate('review')}
             <select
-              aria-label="Revisão Atomic"
+              aria-label={translate('revisionAtomic')}
               value={review}
               onChange={(e) => setReview(e.target.value)}
             >
-              <option value="">Todas</option>
+              <option value="">{translate('all')}</option>
               {Object.entries(reviewLabels).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -131,7 +147,7 @@ export function AtomicCatalog({ user }: { user: User }) {
             </select>
           </label>
           <button className="button" type="submit">
-            Filtrar Atomic
+            {translate('filterAtomic')}
           </button>
           <button
             className="button"
@@ -141,7 +157,7 @@ export function AtomicCatalog({ user }: { user: User }) {
               void data.refetch()
             }}
           >
-            Atualizar catálogo Atomic
+            {translate('updateCatalogAtomic')}
           </button>
         </form>
         {data.isLoading ? (
@@ -150,11 +166,12 @@ export function AtomicCatalog({ user }: { user: User }) {
           <Failure error={data.error} />
         ) : (
           <>
-            <p>{data.data!.total} metadados · todas as versões importadas</p>
+            <p>
+              {data.data!.total} {translate('metadataAllImportedVersions')}
+            </p>
             {!data.data!.items.length ? (
-              <Empty title="Nenhum metadado Atomic encontrado">
-                Importe um YAML revisado ou ajuste os filtros. O catálogo não baixa testes
-                automaticamente.
+              <Empty title={translate('noMetadataAtomicFound')}>
+                {translate('importARevisedYamlOrAdjustTheFilters')}
               </Empty>
             ) : (
               <div className="test-grid">
@@ -164,12 +181,14 @@ export function AtomicCatalog({ user }: { user: User }) {
                     <p>
                       {entry.technique_id} · {entry.platforms.join(', ')}
                     </p>
-                    <p>{reviewLabels[entry.review_status]} · Não executável</p>
                     <p>
-                      Commit <code>{entry.source.source_commit}</code>
+                      {reviewLabels[entry.review_status]} {translate('notExecutable')}
+                    </p>
+                    <p>
+                      {translate('commit')} <code>{entry.source.source_commit}</code>
                     </p>
                     <button className="button" onClick={() => setSelected(entry.id)}>
-                      Inspecionar {entry.name}
+                      {translate('inspect')} {entry.name}
                     </button>
                   </Panel>
                 ))}
@@ -184,9 +203,11 @@ export function AtomicCatalog({ user }: { user: User }) {
                   setOffset(Math.max(0, offset - 20))
                 }}
               >
-                Página Atomic anterior
+                {translate('previousPageAtomic')}
               </button>
-              <span>Página {Math.floor(offset / 20) + 1}</span>
+              <span>
+                {translate('page2')} {Math.floor(offset / 20) + 1}
+              </span>
               <button
                 className="button"
                 disabled={offset + 20 >= data.data!.total}
@@ -195,7 +216,7 @@ export function AtomicCatalog({ user }: { user: User }) {
                   setOffset(offset + 20)
                 }}
               >
-                Próxima página Atomic
+                {translate('nextPageAtomic')}
               </button>
             </div>
           </>
@@ -217,12 +238,8 @@ function AtomicImport({ onClose }: { onClose: () => void }) {
     [error, setError] = useState<Error | null>(null),
     cache = useQueryClient()
   return (
-    <Modal title="Importar metadados Atomic" onClose={onClose}>
-      <p>
-        Um arquivo YAML UTF-8 de até 64 KiB, até 100 testes. Commit e SHA256 são declarações do
-        operador; a autenticidade upstream não é verificada. Nenhum código será instalado ou
-        executado.
-      </p>
+    <Modal title={translate('importMetadataAtomic')} onClose={onClose}>
+      <p>{translate('aYamlUtfFileUpToKibUp')}</p>
       <form
         onSubmit={async (e) => {
           e.preventDefault()
@@ -230,7 +247,7 @@ function AtomicImport({ onClose }: { onClose: () => void }) {
           setBusy(true)
           try {
             if (new TextEncoder().encode(content).length > 65536)
-              throw new Error('YAML excede 64 KiB UTF-8.')
+              throw new Error(translate('yamlExceedsKibUtf'))
             await api('/catalog/atomic/imports', {
               method: 'POST',
               body: JSON.stringify({ source_commit: commit, source_sha256: sha, content }),
@@ -238,16 +255,16 @@ function AtomicImport({ onClose }: { onClose: () => void }) {
             await cache.invalidateQueries()
             onClose()
           } catch (err) {
-            setError(err instanceof Error ? err : new Error('Falha na importação.'))
+            setError(err instanceof Error ? err : new Error(translate('importFailed')))
           } finally {
             setBusy(false)
           }
         }}
       >
         <label>
-          Commit oficial informado
+          {translate('officialCommitInformed')}
           <input
-            aria-label="Commit oficial informado"
+            aria-label={translate('officialCommitInformed')}
             required
             pattern="[a-f0-9]{40}"
             maxLength={40}
@@ -256,9 +273,9 @@ function AtomicImport({ onClose }: { onClose: () => void }) {
           />
         </label>
         <label>
-          SHA256 do YAML
+          {translate('yamlSha256')}
           <input
-            aria-label="SHA256 do YAML"
+            aria-label={translate('yamlSha256')}
             required
             pattern="[a-f0-9]{64}"
             maxLength={64}
@@ -267,9 +284,9 @@ function AtomicImport({ onClose }: { onClose: () => void }) {
           />
         </label>
         <label>
-          YAML Atomic
+          {translate('yamlAtomic')}
           <textarea
-            aria-label="YAML Atomic"
+            aria-label={translate('yamlAtomic')}
             required
             maxLength={65536}
             rows={12}
@@ -279,7 +296,7 @@ function AtomicImport({ onClose }: { onClose: () => void }) {
         </label>
         {error && <Failure error={error} />}
         <button className="button primary" disabled={busy} type="submit">
-          {busy ? 'Importando…' : 'Importar somente metadados'}
+          {busy ? 'Importando…' : translate('importMetadataOnly')}
         </button>
       </form>
     </Modal>
@@ -296,7 +313,7 @@ function AtomicDetail({ id, user, onClose }: { id: string; user: User; onClose: 
     cache = useQueryClient()
   const item = data.data
   return (
-    <Modal title="Inspecionar metadado Atomic" onClose={onClose}>
+    <Modal title={translate('inspectMetadataAtomic')} onClose={onClose}>
       {data.isLoading ? (
         <Loading />
       ) : data.error ? (
@@ -305,70 +322,73 @@ function AtomicDetail({ id, user, onClose }: { id: string; user: User; onClose: 
         item && (
           <>
             <h3>{item.name}</h3>
-            <p className="notice">{limitation}</p>
+            <p className="notice">{limitation()}</p>
             <p>{item.description}</p>
             <dl className="atomic-identifiers">
-              <dt>GUID oficial</dt>
+              <dt>{translate('officialGuid')}</dt>
               <dd>{item.guid}</dd>
-              <dt>Associação ATT&CK declarada</dt>
+              <dt>{translate('associationAttCkDeclared')}</dt>
               <dd>
                 {item.technique_id} ·{' '}
-                {mappingLabels[item.attack_mapping_status] ?? 'Estado desconhecido'}
+                {mappingLabels[item.attack_mapping_status] ?? translate('unknownStatus')}
               </dd>
-              <dt>Plataformas declaradas</dt>
+              <dt>{translate('platformsDeclared')}</dt>
               <dd>{item.platforms.join(', ')}</dd>
-              <dt>Executor declarado</dt>
+              <dt>{translate('declaredExecutor')}</dt>
               <dd>{item.executor}</dd>
-              <dt>Elevação declarada</dt>
-              <dd>{item.elevation_required ? 'Sim' : 'Não'}</dd>
-              <dt>Cleanup declarado</dt>
+              <dt>{translate('declaredElevation')}</dt>
+              <dd>{item.elevation_required ? translate('yes') : translate('no')}</dd>
+              <dt>{translate('declaredCleanup')}</dt>
               <dd>
                 {item.has_cleanup
-                  ? 'Presente; eficácia não verificada'
-                  : 'Ausente; limpeza não garantida'}
+                  ? translate('presentEfficacyNotVerified')
+                  : translate('absentUnsecuredCleaning')}
               </dd>
-              <dt>Procedência</dt>
-              <dd>Informada pelo operador · autenticidade upstream não verificada</dd>
-              <dt>Commit</dt>
+              <dt>{translate('origin')}</dt>
+              <dd>{translate('operatorInformedUpstreamAuthenticityNotVerified')}</dd>
+              <dt>{translate('commit')}</dt>
               <dd>{item.source.source_commit}</dd>
-              <dt>SHA256 dos bytes</dt>
+              <dt>{translate('sha256Bytes')}</dt>
               <dd>{item.source.source_sha256}</dd>
-              <dt>Caminho</dt>
+              <dt>{translate('path')}</dt>
               <dd>{item.source.source_path}</dd>
-              <dt>Importado em</dt>
+              <dt>{translate('importedIn')}</dt>
               <dd>{date(item.source.imported_at)}</dd>
             </dl>
-            <h4>Inputs declarados</h4>
+            <h4>{translate('declaredInputs')}</h4>
             {Object.entries(item.input_arguments).length ? (
               <ul>
                 {Object.entries(item.input_arguments).map(([name, input]) => (
                   <li key={name}>
                     {name} ({input.type}): {input.description} ·{' '}
-                    {input.has_default ? 'Default omitido' : 'Sem default'}
+                    {input.has_default ? translate('defaultOmitted') : translate('noDefault')}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>Nenhum input declarado.</p>
+              <p>{translate('noInputDeclared')}</p>
             )}
-            <h4>Dependências declaradas</h4>
+            <h4>{translate('dependenciesDeclared')}</h4>
             <p>
-              Executor de dependências: {item.dependency_executor || 'Não declarado'}. Comandos e
-              defaults são omitidos.
+              {translate('dependencyExecutor')}{' '}
+              {item.dependency_executor || translate('notDeclared')}
+              {translate('commandsAndDefaultsAreOmitted')}
             </p>
             {item.dependencies.length ? (
               <ul>
                 {item.dependencies.map((dep, index) => (
                   <li key={index}>
-                    {dep.description} · Verificação: {dep.has_prereq ? 'declarada' : 'ausente'} ·
-                    Setup: {dep.has_setup ? 'declarado' : 'ausente'}
+                    {dep.description} {translate('verification')}{' '}
+                    {dep.has_prereq ? translate('declared') : translate('absent')}{' '}
+                    {translate('setup')}{' '}
+                    {dep.has_setup ? translate('declared2') : translate('absent')}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>Nenhuma dependência declarada.</p>
+              <p>{translate('noKnownAddiction')}</p>
             )}
-            <h4>Revisão de metadados</h4>
+            <h4>{translate('metadataReview')}</h4>
             <p>{reviewLabels[item.review_status]}</p>
             {history.isLoading ? (
               <Loading />
@@ -377,8 +397,8 @@ function AtomicDetail({ id, user, onClose }: { id: string; user: User; onClose: 
             ) : (
               <>
                 <p>
-                  Últimas {history.data!.items.length} de {history.data!.total} revisões; decisões
-                  anteriores são preservadas.
+                  {translate('last')} {history.data!.items.length} {translate('of')}{' '}
+                  {history.data!.total} {translate('revisionsPreviousDecisionsArePreserved')}
                 </p>
                 <ul>
                   {history.data!.items.map((row) => (
@@ -408,7 +428,7 @@ function AtomicDetail({ id, user, onClose }: { id: string; user: User; onClose: 
                     setNote('')
                     await cache.invalidateQueries()
                   } catch (err) {
-                    setError(err instanceof Error ? err : new Error('Falha na revisão.'))
+                    setError(err instanceof Error ? err : new Error(translate('reviewFailed')))
                     await cache.invalidateQueries()
                   } finally {
                     setBusy(false)
@@ -416,20 +436,20 @@ function AtomicDetail({ id, user, onClose }: { id: string; user: User; onClose: 
                 }}
               >
                 <label>
-                  Decisão sobre o metadado
+                  {translate('decisionOnTheMetadata')}
                   <select
-                    aria-label="Decisão sobre o metadado"
+                    aria-label={translate('decisionOnTheMetadata')}
                     value={decision}
                     onChange={(e) => setDecision(e.target.value)}
                   >
-                    <option value="reviewed">Metadado revisado</option>
-                    <option value="rejected">Metadado rejeitado</option>
+                    <option value="reviewed">{translate('reviewedMetadata')}</option>
+                    <option value="rejected">{translate('metadataRejected')}</option>
                   </select>
                 </label>
                 <label>
-                  Justificativa da revisão
+                  {translate('justificationOfTheReview')}
                   <textarea
-                    aria-label="Justificativa da revisão"
+                    aria-label={translate('justificationOfTheReview')}
                     required
                     maxLength={2000}
                     value={note}
@@ -438,7 +458,7 @@ function AtomicDetail({ id, user, onClose }: { id: string; user: User; onClose: 
                 </label>
                 {error && <Failure error={error} />}
                 <button className="button primary" disabled={busy || !note.trim()} type="submit">
-                  Registrar revisão de metadado
+                  {translate('registerMetadataReview')}
                 </button>
               </form>
             )}

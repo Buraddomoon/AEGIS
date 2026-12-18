@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
 import { suspendWorkspaceRequests } from './lib'
+import { initializeLanguage } from './i18n'
 import { SurfaceEffects } from './SurfaceEffects'
 import './style.css'
 import './effects.css'
@@ -17,6 +18,14 @@ window.addEventListener('pagehide', (event) => {
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) window.location.reload()
 })
+
+const url = new URL(location.href)
+if (url.searchParams.has('workspace')) {
+  url.searchParams.delete('workspace')
+  history.replaceState(history.state, '', url)
+}
+
+initializeLanguage()
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5000, refetchOnWindowFocus: false } },

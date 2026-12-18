@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { messages } from './i18n'
 import { Loading } from './lib'
@@ -22,7 +23,7 @@ export function AttackDomainView({
           className={selected === 'enterprise-attack' ? 'selected' : ''}
           onClick={() => select('enterprise-attack')}
         >
-          Enterprise
+          {translate('enterprise')}
         </button>
         <button
           type="button"
@@ -30,7 +31,7 @@ export function AttackDomainView({
           className={selected === domain ? 'selected' : ''}
           onClick={() => select(domain)}
         >
-          ICS
+          {translate('ics')}
         </button>
       </div>
       {selected === domain ? (

@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ArrowUpRight, Search } from 'lucide-react'
@@ -20,18 +21,19 @@ export function QuickNavigation({ groups, onClose }: { groups: Group[]; onClose:
     .flatMap((group) => group.items.map((item) => ({ ...item, group: group.group })))
     .filter((item) => normalize(`${item.label} ${item.group}`).includes(normalize(search.trim())))
   return (
-    <Modal title="Ir para uma página" onClose={onClose}>
+    <Modal title={translate('goToAPage')} onClose={onClose} variant="navigation">
       <div className="quick-nav-search">
         <Search size={18} aria-hidden="true" />
         <input
           ref={inputRef}
           type="search"
-          aria-label="Pesquisar páginas"
-          placeholder="Campanhas, relatórios, laboratórios…"
+          aria-label={translate('searchPages')}
+          placeholder={translate('campaignsReports')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && matches.length) {
+              event.preventDefault()
               window.location.hash = matches[0].id
               onClose()
             }
@@ -39,29 +41,29 @@ export function QuickNavigation({ groups, onClose }: { groups: Group[]; onClose:
         />
       </div>
       <p className="sr-only" role="status">
-        {matches.length} páginas encontradas
+        {countMessage('pagesFound', matches.length)}
       </p>
-      <nav className="quick-nav-results" aria-label="Resultados da busca">
+      <nav className="quick-nav-results" aria-label={translate('searchResults')}>
         {matches.map((item) => (
           <a key={item.id} href={`#${item.id}`} onClick={onClose}>
-            <item.icon size={18} />
+            <item.icon size={18} strokeWidth={1.7} aria-hidden="true" />
             <span>
               {item.label}
               <small>{item.group}</small>
             </span>
-            <ArrowUpRight size={16} />
+            <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         ))}
         {!matches.length && (
-          <div className="quick-nav-empty">Nenhuma página encontrada. Tente outro termo.</div>
+          <div className="quick-nav-empty">{translate('noPagesFoundTryADifferentSearch')}</div>
         )}
       </nav>
       <div className="quick-nav-help">
         <span>
-          <kbd>Enter</kbd> abre o primeiro resultado
+          <kbd>{translate('enter')}</kbd> {translate('opensTheFirstResult')}
         </span>
         <span>
-          <kbd>Esc</kbd> fecha
+          <kbd>{translate('esc')}</kbd> {translate('closes')}
         </span>
       </div>
     </Modal>

@@ -9,7 +9,7 @@ O ÆGIS automatiza esse ciclo: campanha → aprovação de escopo → simulaçã
 → coleta → correlação → evidências → comparação. O resultado preserva versões,
 identificadores e limites da análise, para que outra pessoa consiga verificá-lo.
 
-**Versão do código: 0.2.0.** Demo persistente e funcional; Linux restrito a um
+**Versão do código: 1.0.0.** Demo persistente e funcional; Linux restrito a um
 marcador benigno; pipeline Wazuh validado em ensaios próprios encerrados, com um
 segundo conector Elastic Security read-only já no código. O
 GitHub informa visibilidade **pública** em 17/11/2026, divergente da política

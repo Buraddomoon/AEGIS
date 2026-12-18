@@ -62,87 +62,70 @@ try {
     await page.waitForSelector('input[autocomplete="username"]')
     await page.type('input[autocomplete="username"]', username)
     await page.type('input[autocomplete="current-password"]', password)
-    await button(page, 'Entrar no workspace')
+    await button(page, 'Sign in')
   }
-  const picker = '.workspace-picker select'
-  async function switchTo(page, value) {
-    await page.waitForSelector(picker)
-    await Promise.all([page.waitForNavigation(), page.select(picker, value)])
-    await page.waitForFunction(
-      (value) => document.querySelector('.workspace-picker select')?.value === value,
-      {},
-      value,
-    )
+  async function api(page, method, path, workspace, body) {
+    return page.evaluate(async ({ method, path, workspace, body }) => {
+      const csrf = document.cookie.split('; ').find((part) => part.startsWith('aegis_csrf='))
+        ?.split('=')[1]
+      const response = await fetch(`/api/v1${path}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrf || '',
+          'X-Aegis-Request': 'browser',
+          'X-Aegis-Workspace': workspace,
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      return { status: response.status, data: await response.json().catch(() => null) }
+    }, { method, path, workspace, body })
   }
 
-  stage = 'administrator login'
-  await login(admin, 'administrator', '/#campaigns')
+  stage = 'default membership and legacy URL cleanup'
+  await login(admin, 'administrator', `/?workspace=${other}#campaigns`)
   await has(admin, names[0])
   await absent(admin, names[1])
-  assert.equal(await admin.$eval(picker, (item) => item.value), legacy)
-  stage = 'workspace switch'
-  await switchTo(admin, other)
-  await admin.goto(`${origin}/?workspace=${other}#campaigns`)
-  await has(admin, names[1])
-  await absent(admin, names[0])
-  await admin.screenshot({ path: join(output, 'second-workspace.png') })
-  stage = 'cross-workspace execution'
-  const denied = admin.waitForResponse(
-    (response) =>
-      response.url().endsWith('/api/v1/executions/' + runs[0]) && response.status() === 404,
-  )
-  await admin.goto(`${origin}/?workspace=${other}#executions/${runs[0]}`)
-  await denied
-  await absent(admin, names[0])
-  stage = 'selected execution and export'
-  await admin.goto(`${origin}/?workspace=${other}#executions/${runs[1]}`)
-  await has(admin, names[1])
-  const exported = await admin.evaluate(
-    async (run, workspace) => {
-      const response = await fetch(`/api/v1/reports/${run}?format=json`, {
-        headers: { 'X-Aegis-Workspace': workspace },
-      })
-      return { status: response.status, document: await response.json() }
-    },
-    runs[1],
-    other,
-  )
+  assert.equal(await admin.evaluate(() => location.search), '')
+  assert.equal(await admin.$('.workspace-picker'), null)
+  await admin.screenshot({ path: join(output, 'default-membership.png') })
+
+  stage = 'explicit API isolation'
+  assert.equal((await api(admin, 'GET', `/executions/${runs[0]}`, other)).status, 404)
+  assert.equal((await api(admin, 'GET', `/executions/${runs[1]}`, legacy)).status, 404)
+  const exported = await api(admin, 'GET', `/reports/${runs[1]}?format=json`, other)
   assert.equal(exported.status, 200)
-  assert.equal(exported.document.synthetic, true)
-  assert.equal(exported.document.run.id, runs[1])
+  assert.equal(exported.data.synthetic, true)
+  assert.equal(exported.data.run.id, runs[1])
 
-  stage = 'membership changes'
-  await admin.goto(`${origin}/?workspace=${other}#settings`)
-  await has(admin, 'Membros do workspace')
-  await button(admin, 'Adicionar membro')
-  await admin.waitForSelector('dialog[open] input')
-  await admin.type('dialog[open] input', 'viewer')
-  await admin.select('dialog select', 'operator')
-  await button(admin, 'Salvar membro')
-  await has(admin, 'Alterar papel de viewer')
-  await button(admin, 'Alterar papel de viewer')
-  await admin.select('dialog select', 'viewer')
-  await button(admin, 'Salvar membro')
-  await admin.waitForFunction(() => !document.querySelector('dialog[open]'))
+  stage = 'membership changes through API'
+  const added = await api(admin, 'POST', '/workspace/members', other, {
+    username: 'viewer', role: 'viewer', confirm: true,
+  })
+  assert.equal(added.status, 201)
+  const primary = await api(admin, 'GET', '/workspace/members', legacy)
+  assert.equal(primary.status, 200)
+  const viewer = primary.data.items.find((item) => item.username === 'viewer')
+  assert(viewer)
+  assert.equal((await api(admin, 'DELETE', `/workspace/members/${viewer.id}`, legacy, { confirm: true })).status, 204)
 
-  stage = 'viewer login'
-  await login(member, 'viewer', `/?workspace=${other}#campaigns`)
+  stage = 'only secondary membership opens directly'
+  await login(member, 'viewer', '/#campaigns')
   await has(member, names[1])
   await absent(member, names[0])
-  await absent(member, 'Nova campanha')
-  await member.waitForSelector('.workspace-mobile-name', { visible: true })
-  assert.match(
-    await member.$eval('.workspace-mobile-name', (element) => element.textContent),
-    /Segundo laboratório sintético/,
-  )
-  await member.screenshot({ path: join(output, 'viewer-mobile.png') })
-  stage = 'membership revocation'
-  await button(admin, 'Remover viewer')
-  await button(admin, 'Confirmar remoção')
-  await absent(admin, 'Alterar papel de viewer')
+  await absent(member, 'New campaign')
+  assert.equal(await member.evaluate(() => location.search), '')
+  assert.equal(await member.$('.workspace-picker, .workspace-mobile-name'), null)
+  assert.equal((await api(member, 'GET', `/executions/${runs[0]}`, legacy)).status, 403)
+  assert.equal((await api(member, 'GET', `/executions/${runs[1]}`, other)).status, 200)
+  await member.screenshot({ path: join(output, 'other-membership-mobile.png') })
+
+  stage = 'no memberships after API revocation'
+  assert.equal((await api(admin, 'DELETE', `/workspace/members/${viewer.id}`, other, { confirm: true })).status, 204)
   await member.reload()
-  await has(member, 'Acesso ao workspace indisponível')
+  await has(member, 'This account does not have access to the console yet.')
   await absent(member, names[1])
+  assert.equal(await member.$('.sidebar, .workspace-picker'), null)
   await memberContext.close()
   assert.deepEqual(pageErrors, [])
   console.log(

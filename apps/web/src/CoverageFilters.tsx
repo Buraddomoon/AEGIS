@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, Failure } from './lib'
@@ -14,13 +15,13 @@ const initial: Draft = { mode: 'demo', catalog_release: 'all', from: '', before:
 export function localTimestamp(value: string): string | null {
   if (!value) return null
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value))
-    throw new Error('Data/hora local inválida.')
+    throw new Error(translate('invalidLocalDateTime'))
   const parsed = new Date(value)
-  if (!Number.isFinite(parsed.getTime())) throw new Error('Data/hora local inválida.')
+  if (!Number.isFinite(parsed.getTime())) throw new Error(translate('invalidLocalDateTime'))
   const p = (number: number) => String(number).padStart(2, '0')
   const roundtrip = `${String(parsed.getFullYear()).padStart(4, '0')}-${p(parsed.getMonth() + 1)}-${p(parsed.getDate())}T${p(parsed.getHours())}:${p(parsed.getMinutes())}:${p(parsed.getSeconds())}`
   if (roundtrip.slice(0, value.length) !== value)
-    throw new Error('Data/hora inexistente no fuso do navegador.')
+    throw new Error(translate('dateTimeMissingInBrowserTimeZone'))
   return parsed.toISOString()
 }
 
@@ -29,7 +30,7 @@ function query(draft: Draft) {
   const from = localTimestamp(draft.from),
     before = localTimestamp(draft.before)
   if (from && before && from >= before)
-    throw new Error('O início deve ser anterior ao fim exclusivo.')
+    throw new Error(translate('theBeginningMustBePriorToTheExclusive'))
   if (from) params.set('requested_from', from)
   if (before) params.set('requested_before', before)
   return params.toString()
@@ -53,7 +54,7 @@ export function useCoverageFilters() {
         setError('')
         return true
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Recorte inválido.')
+        setError(e instanceof Error ? e.message : translate('invalidCut'))
         return false
       }
     },
@@ -75,17 +76,17 @@ export async function releases() {
       data.total > 10_000 ||
       (total !== null && total !== data.total)
     )
-      throw new Error('Histórico do catálogo mudou ou está incompleto. Recarregue a página.')
+      throw new Error(translate('catalogHistoryHasChangedOrIsIncompleteReload'))
     total = data.total
     for (const row of data.items) {
-      if (seen.has(row.id)) throw new Error('Paginação de releases inconsistente.')
+      if (seen.has(row.id)) throw new Error(translate('paginationOfInconsistentReleases'))
       seen.add(row.id)
       items.push(row)
     }
     if (items.length === total) return items
     if (!data.items.length || items.length > total) break
   }
-  throw new Error('Histórico de releases incompleto ou acima do limite de consulta.')
+  throw new Error(translate('historyOfIncompleteReleasesOrAboveTheQuery'))
 }
 
 export async function runOptions(query: string) {
@@ -106,18 +107,18 @@ export async function runOptions(query: string) {
       (total !== null && total !== data.total) ||
       (scope !== null && scope !== data.scope_sha256)
     )
-      throw new Error('Opções de execução mudaram durante a consulta. Recarregue o recorte.')
+      throw new Error(translate('executionOptionsChangedDuringTheQueryReloadThe'))
     total = data.total
     scope = data.scope_sha256
     for (const row of data.items) {
-      if (seen.has(row.id)) throw new Error('Paginação de execuções inconsistente.')
+      if (seen.has(row.id)) throw new Error(translate('paginationOfInconsistentExecutions'))
       seen.add(row.id)
       items.push(row)
     }
     if (items.length === total) return { items, scope_sha256: scope }
     if (!data.items.length || items.length > total) break
   }
-  throw new Error('Opções de execução incompletas; reduza o recorte.')
+  throw new Error(translate('incompleteExecutionOptionsReduceClipping'))
 }
 
 export function CoverageFilters({
@@ -125,7 +126,7 @@ export function CoverageFilters({
   busy,
   onApply,
   onChange,
-  modeLabel = 'Modo dos indicadores',
+  modeLabel = translate('indicatorMode'),
 }: {
   filters: ReturnType<typeof useCoverageFilters>
   busy: boolean
@@ -153,67 +154,68 @@ export function CoverageFilters({
       >
         <fieldset disabled={busy}>
           <label>
-            Ambiente
+            {translate('environment2')}
             <select
               aria-label={modeLabel}
               value={filters.draft.mode}
               onChange={(e) => change('mode', e.target.value)}
             >
-              <option value="demo">Demo · sintético</option>
-              <option value="linux">Linux real</option>
+              <option value="demo">{translate('syntheticDemo2')}</option>
+              <option value="linux">{translate('realLinux')}</option>
             </select>
           </label>
           <label>
-            Catálogo
+            {translate('catalog')}
             <select
-              aria-label="Release dos indicadores"
+              aria-label={translate('releaseOfIndicators')}
               value={filters.draft.catalog_release}
               onChange={(e) => change('catalog_release', e.target.value)}
             >
-              <option value="all">Todas · inclui legado desconhecido</option>
-              <option value="current">Somente release atual</option>
-              <option value="legacy">Legado · versão não registrada</option>
+              <option value="all">{translate('allIncludesUnknownLegacy')}</option>
+              <option value="current">{translate('currentReleaseOnly')}</option>
+              <option value="legacy">{translate('legacyUnregisteredVersion')}</option>
               {catalog.data?.map((r) => (
                 <option key={r.id} value={r.id}>
-                  Enterprise v{r.dataset_version} · {r.id.slice(0, 12)} ·{' '}
-                  {r.provenance === 'bundled' ? 'inicial' : 'commit oficial'}
+                  {translate('enterpriseV')}
+                  {r.dataset_version} · {r.id.slice(0, 12)} ·{' '}
+                  {r.provenance === 'bundled' ? translate('start3') : translate('officialCommit')}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Solicitadas a partir de
+            {translate('requestedFrom')}
             <input
               type="datetime-local"
               step="1"
-              aria-label="Solicitadas a partir de"
+              aria-label={translate('requestedFrom')}
               value={filters.draft.from}
               onChange={(e) => change('from', e.target.value)}
             />
           </label>
           <label>
-            Antes de · exclusivo
+            {translate('beforeExclusive')}
             <input
               type="datetime-local"
               step="1"
-              aria-label="Solicitadas antes de"
+              aria-label={translate('requestedBefore')}
               value={filters.draft.before}
               onChange={(e) => change('before', e.target.value)}
             />
           </label>
           <button className="button primary" type="submit">
-            Aplicar recorte
+            {translate('applyClipping')}
           </button>
         </fieldset>
       </form>
       <p className="muted-text analysis-filter-caption">
-        Data da solicitação · início inclusivo/fim exclusivo · fuso do navegador:{' '}
-        {Intl.DateTimeFormat().resolvedOptions().timeZone}. Exportação registra UTC.
+        {translate('requestDateInclusiveStartExclusiveEndBrowserTime')}{' '}
+        {Intl.DateTimeFormat().resolvedOptions().timeZone}
+        {translate('exportRecordsUtc')}
       </p>
       {filters.dirty && (
         <div className="notice warning">
-          Filtros alterados. Aplique o recorte; os indicadores abaixo ainda pertencem ao último
-          recorte aplicado.
+          {translate('filtersChangedApplyTheCutoutTheIndicatorsBelow')}
         </div>
       )}
       {filters.error && <Failure error={new Error(filters.error)} />}

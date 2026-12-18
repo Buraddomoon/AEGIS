@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { downloadFile, Panel } from './lib'
 import type { EventRecord, RunDetail } from './types'
@@ -80,8 +81,8 @@ export function Recommendations({
   const analysis = run.recommendation_analysis
   if (!analysis || !matchingAnalysis(analysis, run))
     return (
-      <Panel title="Recomendações">
-        <p>Análise indisponível ou incompatível; reconsulte a execução.</p>
+      <Panel title={translate('recommendations')}>
+        <p>{translate('unavailableOrIncompatibleAnalysisReviewExecution')}</p>
       </Panel>
     )
   return (
@@ -127,7 +128,7 @@ function Analysis({
     } catch (failure) {
       if (!controller.signal.aborted)
         setError(
-          failure instanceof Error ? failure.message : 'Falha ao exportar; reconsulte a execução.',
+          failure instanceof Error ? failure.message : translate('couldNotCloseTemporaryFolderS'),
         )
     } finally {
       if (!controller.signal.aborted) setBusy(false)
@@ -135,18 +136,24 @@ function Analysis({
   }
   return (
     <Panel
-      title="Recomendações por evidência"
-      subtitle="Análise nova separada. Ordem técnica de investigação; não é classificação de risco."
+      title={translate('recommendationsForEvidence')}
+      subtitle={translate('newAnalysisSeparateTechnicalOrderOfInvestigationIt')}
     >
       <p>
-        {run.synthetic ? 'Dados sintéticos' : 'Registros de laboratório real'} · Política{' '}
-        {analysis.policy.version}
+        {run.synthetic ? translate('syntheticData3') : translate('realLaboratoryRecords')}{' '}
+        {translate('politics')} {analysis.policy.version}
       </p>
       <details className="scope-details">
-        <summary>Política, integridade e limites da análise</summary>
-        <p className="mono">Política SHA256: {analysis.policy_sha256}</p>
-        <p className="mono">Entrada SHA256: {analysis.input_sha256}</p>
-        <p className="mono">Análise SHA256: {analysis.integrity_sha256}</p>
+        <summary>{translate('policyIntegrityAndLimitsOfAnalysis')}</summary>
+        <p className="mono">
+          {translate('sha256Policy')} {analysis.policy_sha256}
+        </p>
+        <p className="mono">
+          {translate('sha256Input')} {analysis.input_sha256}
+        </p>
+        <p className="mono">
+          {translate('analysisSha256')} {analysis.integrity_sha256}
+        </p>
         <ul>
           {analysis.limitations.map((text, i) => (
             <li key={i}>{text}</li>
@@ -162,7 +169,7 @@ function Analysis({
             disabled={busy || !!error}
             onClick={() => void exportAnalysis(format)}
           >
-            Exportar recomendações {format.toUpperCase()}
+            {translate('exportRecommendations')} {format.toUpperCase()}
           </button>
         ))}
         {error && (
@@ -175,31 +182,33 @@ function Analysis({
                 await onRefresh()
                 setError('')
               } catch {
-                setError('Falha ao reconsultar; tente novamente.')
+                setError(translate('failedToReconsultTryAgain'))
               } finally {
                 setBusy(false)
               }
             }}
           >
-            Reconsultar execução
+            {translate('resumeExecution')}
           </button>
         )}
       </div>
-      {analysis.items.length === 0 && <p>Nenhum teste registrado para analisar.</p>}
+      {analysis.items.length === 0 && <p>{translate('noTestsRegisteredToAnalyze')}</p>}
       <div className="execution-results">
         {analysis.items.map((item) => (
           <article className="result-card" key={`${item.execution_index}:${item.code}`}>
             <strong>
-              {item.test_id} · ordem técnica {item.priority}
+              {item.test_id} {translate('technicalOrder')} {item.priority}
             </strong>
             <p>{item.reason}</p>
             <p>{item.action}</p>
             <details className="scope-details">
-              <summary>Fatos registrados · {item.code}</summary>
+              <summary>
+                {translate('recordedFacts')} {item.code}
+              </summary>
               <pre>{JSON.stringify(item.facts, null, 2)}</pre>
             </details>
             {item.evidence.length === 0 && (
-              <p>Sem vínculo de evidência defensiva registrado para esta recomendação.</p>
+              <p>{translate('noLinkOfDefensiveEvidenceRecordedForThis')}</p>
             )}
             {item.evidence.map((evidence, i) => {
               const event = run.executions[item.execution_index]?.events.find(
@@ -212,13 +221,16 @@ function Analysis({
                       className="button recommendation-evidence"
                       onClick={() => onEvent(event)}
                     >
-                      Inspecionar evidência {evidence.event_id}
+                      {translate('inspectEvidence')} {evidence.event_id}
                     </button>
                   ) : (
-                    <p>Evento vinculado indisponível: {evidence.event_id ?? 'ID desconhecido'}</p>
+                    <p>
+                      {translate('unavailableLinkedEvent')}{' '}
+                      {evidence.event_id ?? translate('unknownId')}
+                    </p>
                   )}
                   <p className="mono">
-                    Fonte: {evidence.source ?? 'desconhecida'} · SHA256:{' '}
+                    {translate('source2')} {evidence.source ?? 'desconhecida'} {translate('sha256')}{' '}
                     {evidence.sha256 ?? 'desconhecido'}
                   </p>
                 </div>

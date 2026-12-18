@@ -1,5 +1,16 @@
 # Galeria da interface AEGIS
 
+## Revisão Liquid Glass de 18/12/2026
+
+A [issue #156](https://github.com/Buraddomoon/AEGIS/issues/156) registra a revisão.
+As capturas locais estão em `.local/liquid-glass/before` e
+`.local/liquid-glass/after`, por navegador e largura. A versão anterior é a
+fonte `bb39393`. A comparação usa a mesma instância de dados Demo isolada, com
+execuções produzidas pelo aplicativo. Abra `.local/liquid-glass/comparativo.html`
+para comparar as versões. O conjunto de 27/11 abaixo continua
+disponível como registro histórico.
+
+
 Capturas de 27/11/2026 com a paleta AEGIS, superfícies iluminadas, modais suaves e
 login animado. São screenshots da aplicação executável em Firefox, com API,
 worker, PostgreSQL e Redis em schema E2E descartável. Os dados e evidências do

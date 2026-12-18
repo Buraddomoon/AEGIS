@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, Empty, Failure, Loading, Modal, useData } from './lib'
@@ -59,8 +60,7 @@ export async function validateArtifact(
   saved: RuleVersion,
   contract: QueryContract,
 ) {
-  const invalid = () =>
-    new Error('A consulta recebida não corresponde à versão, ao perfil ou à integridade esperada.')
+  const invalid = () => new Error(translate('theQueryReceivedDoesNotCorrespondToThe'))
   if (
     !data ||
     data.rule_id !== ruleId ||
@@ -125,21 +125,18 @@ export function RuleConversion({ rule, onClose }: { rule: Rule; onClose: () => v
   const saved = versions.data?.items.find((v) => v.id === versionId) ?? versions.data?.items[0]
   const contract = profiles.data?.items[0]
   return (
-    <Modal title={`Consulta Sigma · ${rule.title}`} onClose={onClose}>
-      <p className="notice">
-        Gera uma consulta offline para revisão. Não consulta o SIEM, não implanta regras e não
-        comprova eficácia.
-      </p>
+    <Modal title={translate('consultationSigma', rule.title)} onClose={onClose}>
+      <p className="notice">{translate('generatesAnOfflineQueryForReviewDoNot')}</p>
       {versions.isLoading || profiles.isLoading ? (
         <Loading />
       ) : versions.error || profiles.error ? (
         <Failure error={(versions.error ?? profiles.error)!} />
       ) : !saved || !contract ? (
-        <Empty title="Conversão indisponível" />
+        <Empty title={translate('unavailableConversion')} />
       ) : (
         <>
           <label>
-            Versão da regra
+            {translate('ruleVersion')}
             <select
               value={saved.id}
               onChange={(e) => {
@@ -158,11 +155,11 @@ export function RuleConversion({ rule, onClose }: { rule: Rule; onClose: () => v
             {contract.profile.name} · {contract.profile.id}
           </p>
           {!profiles.data!.configured ? (
-            <p role="status">Conversor não configurado nesta instalação.</p>
+            <p role="status">{translate('converterNotConfiguredInThisInstallation')}</p>
           ) : (
             <>
               <button className="button secondary" onClick={() => setRequested(!requested)}>
-                {requested ? 'Ocultar consulta' : 'Gerar consulta offline'}
+                {requested ? translate('hideQuery') : translate('generateOfflineQuery')}
               </button>
               {requested && (
                 <ConversionResult
@@ -212,14 +209,14 @@ export function ConversionResult({
     <section>
       <h3>
         {data.status === 'converted'
-          ? 'Consulta gerada para revisão'
-          : 'Conversão não suportada para esta versão'}
+          ? translate('queryGeneratedForReview')
+          : translate('unsupportedConversionToThisVersion')}
       </h3>
       {data.status === 'converted' ? (
         <>
           <pre>{data.query}</pre>
           <button className="button secondary" onClick={download}>
-            Baixar consulta e procedência
+            {translate('downloadQueryAndOrigin')}
           </button>
         </>
       ) : (
@@ -230,33 +227,33 @@ export function ConversionResult({
         </ul>
       )}
       <p className="mono muted-text">
-        Regra {data.rule_id} · v{data.rule_version} · {data.rule_version_id}
+        {translate('rule')} {data.rule_id} · v{data.rule_version} · {data.rule_version_id}
         <br />
-        SHA-256: {data.sha256}
+        {translate('sha2')} {data.sha256}
       </p>
       <details>
-        <summary>Procedência e limites da consulta</summary>
+        <summary>{translate('originAndLimitsOfTheConsultation')}</summary>
         <p className="mono muted-text">
           {data.conversion_version} · {data.contract.profile.id}
           <br />
-          Perfil SHA-256: {data.contract.profile.sha256}
+          {translate('profileSha')} {data.contract.profile.sha256}
           <br />
-          Contrato SHA-256: {data.contract.sha256}
+          {translate('contractSha')} {data.contract.sha256}
           <br />
-          Lock SHA-256: {data.contract.lock_sha256}
+          {translate('lockSha')} {data.contract.lock_sha256}
           <br />
-          Implementação SHA-256: {data.contract.implementation_sha256}
+          {translate('implementationSha')} {data.contract.implementation_sha256}
           <br />
-          Consulta SHA-256: {data.query_sha256 ?? 'Não gerada'}
+          {translate('consultationSha')} {data.query_sha256 ?? translate('notGenerated')}
           <br />
-          Documento SHA-256: {data.document_sha256}
+          {translate('documentSha')} {data.document_sha256}
         </p>
         <p>
-          Backend/pacotes:{' '}
+          {translate('backendPackages')}{' '}
           {Object.entries(data.contract.packages)
             .map(([name, version]) => `${name} ${version}`)
             .join(' · ')}
-          . Pipeline: {data.contract.pipeline}.
+          {translate('pipeline')} {data.contract.pipeline}.
         </p>
         <ul>
           {data.limitations.map((limit) => (

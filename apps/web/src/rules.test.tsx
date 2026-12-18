@@ -194,7 +194,7 @@ it('distinguishes unknown legacy context from a recorded absence of links', () =
     />,
   )
   expect(screen.getByText(/Esse contexto é desconhecido/)).toBeInTheDocument()
-  expect(screen.getByText('Versões do inventário Sigma · 1 alteração(ões)')).toBeInTheDocument()
+  expect(screen.getByText('Versões do inventário Sigma · 1 alteração')).toBeInTheDocument()
   expect(
     screen.queryByText('Associações entre regras e testes · sem alterações registradas'),
   ).not.toBeInTheDocument()

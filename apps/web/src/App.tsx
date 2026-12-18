@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Activity,
@@ -33,9 +33,9 @@ import {
   NoticeContext,
   suspendWorkspaceRequests,
   useData,
-  workspaceFromUrl,
+  setRequestWorkspace,
 } from './lib'
-import { LEGACY_WORKSPACE, WorkspacePicker, type Workspace } from './Workspaces'
+import { LEGACY_WORKSPACE, type Workspace } from './Workspaces'
 import type { User } from './types'
 import { Catalog, TestLibrary } from './Catalog'
 import { Campaigns, Executions, ExecutionDetail, CoveragePage, Reports } from './Operations'
@@ -46,44 +46,47 @@ import OperationalDiagnostics from './OperationalDiagnostics'
 import Overview from './Overview'
 import Login from './Login'
 import { Brand } from './Brand'
+import { LanguageSelector } from './LanguageSelector'
+import { messages, translate, useLocale } from './i18n'
 import { QuickNavigation } from './QuickNavigation'
 
-const navigation = [
+const navigation = () => [
   {
-    group: 'PRINCIPAL',
+    group: translate('main'),
     items: [
-      { id: 'overview', label: 'Visão geral', icon: LayoutDashboard },
-      { id: 'attack', label: 'Matriz ATT&CK', icon: Grid2X2 },
+      { id: 'overview', label: translate('overview'), icon: LayoutDashboard },
+      { id: 'attack', label: translate('attCkMatrix'), icon: Grid2X2 },
     ],
   },
   {
-    group: 'OPERAÇÕES',
+    group: translate('operations'),
     items: [
-      { id: 'tests', label: 'Biblioteca de testes', icon: BookOpen },
-      { id: 'campaigns', label: 'Campanhas', icon: Layers },
-      { id: 'executions', label: 'Execuções', icon: Activity },
-      { id: 'schedules', label: 'Agendamentos', icon: CalendarClock },
-      { id: 'operations', label: 'Diagnóstico operacional', icon: Gauge },
+      { id: 'tests', label: translate('testLibrary'), icon: BookOpen },
+      { id: 'campaigns', label: translate('campaigns'), icon: Layers },
+      { id: 'executions', label: translate('executions'), icon: Activity },
+      { id: 'schedules', label: translate('schedules'), icon: CalendarClock },
+      { id: 'operations', label: translate('operationalDiagnostics'), icon: Gauge },
     ],
   },
   {
-    group: 'DETECÇÃO',
+    group: translate('detection'),
     items: [
-      { id: 'coverage', label: 'Cobertura de detecção', icon: ShieldCheck },
-      { id: 'rules', label: 'Regras Sigma', icon: Workflow },
-      { id: 'reports', label: 'Relatórios', icon: FileChartColumn },
+      { id: 'coverage', label: translate('detectionCoverage'), icon: ShieldCheck },
+      { id: 'rules', label: translate('sigmaRules'), icon: Workflow },
+      { id: 'reports', label: translate('reports'), icon: FileChartColumn },
     ],
   },
   {
-    group: 'AMBIENTE',
+    group: translate('environment'),
     items: [
-      { id: 'labs', label: 'Laboratórios', icon: FlaskConical },
-      { id: 'settings', label: 'Configurações', icon: Settings2 },
+      { id: 'labs', label: translate('labs'), icon: FlaskConical },
+      { id: 'settings', label: translate('settings'), icon: Settings2 },
     ],
   },
 ]
 
 export default function App() {
+  useLocale()
   const [route, setRoute] = useState(location.hash.slice(1) || 'overview'),
     [mobile, setMobile] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
@@ -91,7 +94,7 @@ export default function App() {
   const menuRef = useRef<HTMLButtonElement>(null)
   const [quickNav, setQuickNav] = useState(false)
   const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null)
-  const [sessionMessage, setSessionMessage] = useState('')
+  const [sessionEnded, setSessionEnded] = useState(false)
   const user = useData<User>('/auth/me', 30000),
     cache = useQueryClient()
   const memberships = useQuery({
@@ -101,15 +104,28 @@ export default function App() {
     refetchInterval: 30000,
     refetchOnWindowFocus: 'always',
   })
-  const [switching, setSwitching] = useState(false)
-  const [accessDenied, setAccessDenied] = useState(false)
-  const workspaceId = workspaceFromUrl()
+  const [activeWorkspace, setActiveWorkspace] = useState<string | null>(null)
+  const [deniedWorkspace, setDeniedWorkspace] = useState<string | null>(null)
   const choices = memberships.data?.items ?? []
-  const workspace = choices.find((item) => item.id === (workspaceId ?? LEGACY_WORKSPACE))
-  const workspaceReady = !!workspace && !accessDenied && !switching && !memberships.isError
+  const workspace = choices.find((item) => item.id === LEGACY_WORKSPACE) ?? choices[0]
+  const targetWorkspace = user.data && !memberships.isError ? (workspace?.id ?? null) : null
+  const workspaceReady =
+    targetWorkspace !== null &&
+    activeWorkspace === targetWorkspace &&
+    deniedWorkspace !== targetWorkspace
+
+  useLayoutEffect(() => {
+    if (activeWorkspace === targetWorkspace) return
+    setRequestWorkspace(targetWorkspace)
+    cache.removeQueries({
+      predicate: (query) => !['/auth/me', '/workspaces'].includes(String(query.queryKey[0])),
+    })
+    setActiveWorkspace(targetWorkspace)
+    setDeniedWorkspace(null)
+  }, [activeWorkspace, targetWorkspace, cache])
   useEffect(() => {
     const denied = () => {
-      setAccessDenied(true)
+      setDeniedWorkspace(activeWorkspace)
       setQuickNav(false)
       setNotice(null)
       void cache.cancelQueries({ predicate: (query) => query.queryKey[0] !== '/auth/me' })
@@ -120,28 +136,13 @@ export default function App() {
     }
     addEventListener('aegis-workspace-denied', denied)
     return () => removeEventListener('aegis-workspace-denied', denied)
-  }, [cache])
-  function switchWorkspace(identifier: string) {
-    const target = new URL(location.href)
-    target.searchParams.set('workspace', identifier)
-    target.hash = 'overview'
-    setSwitching(true)
-    suspendWorkspaceRequests()
-    void cache.cancelQueries()
-    cache.clear()
-    if (target.search === location.search) {
-      history.replaceState(null, '', target.href)
-      location.reload()
-    } else {
-      location.assign(target.href)
-    }
-  }
+  }, [activeWorkspace, cache])
   useEffect(() => {
-    const ended = (event: Event) => {
+    const ended = () => {
       // An anonymous response is not a session transition. Keep the observed
       // identity query attached so a subsequent successful login can update it.
       if (!cache.getQueryData(['/auth/me'])) return
-      setSessionMessage((event as CustomEvent<string>).detail)
+      setSessionEnded(true)
       setMobile(false)
       setQuickNav(false)
       setNotice(null)
@@ -217,10 +218,11 @@ export default function App() {
   useEffect(() => {
     if (workspaceReady) {
       mainRef.current?.focus({ preventScroll: true })
-      window.scrollTo({ top: 0 })
+      const shell = mainRef.current?.parentElement
+      if (shell) shell.scrollTop = 0
     }
   }, [route, workspaceReady])
-  if (user.isLoading || switching)
+  if (user.isLoading && !user.isFetched)
     return (
       <div className="fullscreen">
         <Loading />
@@ -229,13 +231,13 @@ export default function App() {
   if (!user.data)
     return (
       <Login
-        message={sessionMessage}
+        message={sessionEnded ? messages.common.sessionEnded : undefined}
         onLogin={async (authenticatedUser) => {
           await cache.cancelQueries()
           cache.removeQueries({ predicate: (query) => query.queryKey[0] !== '/auth/me' })
           cache.setQueryData(['/auth/me'], authenticatedUser)
-          setSessionMessage('')
-          setAccessDenied(false)
+          setSessionEnded(false)
+          setDeniedWorkspace(null)
         }}
       />
     )
@@ -244,42 +246,29 @@ export default function App() {
     suspendWorkspaceRequests()
     cache.clear()
     const target = new URL(location.href)
-    target.searchParams.delete('workspace')
     target.hash = 'overview'
     history.replaceState(null, '', target.href)
     location.reload()
   }
-  if (memberships.isLoading)
+  if (memberships.isLoading || (targetWorkspace && activeWorkspace !== targetWorkspace))
     return (
       <div className="fullscreen">
         <Loading />
       </div>
     )
-  if (memberships.isError || accessDenied || !workspace)
+  if (!workspaceReady || !workspace)
     return (
-      <div className="fullscreen workspace-access">
+      <div className="fullscreen console-access">
+        <LanguageSelector />
         {memberships.error ? (
           <>
             <Failure error={memberships.error} />
             <button className="button" onClick={() => void memberships.refetch()}>
-              Tentar novamente
+              {translate('tryAgain')}
             </button>
           </>
         ) : (
-          <>
-            <h1>
-              {accessDenied || workspaceId
-                ? 'Acesso ao workspace indisponível'
-                : choices.length
-                  ? 'Selecione um workspace'
-                  : 'Conta sem workspace'}
-            </h1>
-            {choices.length ? (
-              <WorkspacePicker choices={choices} value="" onChange={switchWorkspace} />
-            ) : (
-              <p>A conta precisa de uma associação ativa a um workspace.</p>
-            )}
-          </>
+          <h1>{translate('thisAccountDoesNotHaveAccessToThe')}</h1>
         )}
         <button
           className="button"
@@ -287,22 +276,24 @@ export default function App() {
             void logout().catch((error) => setNotice({ message: String(error), error: true }))
           }
         >
-          Sair
+          {translate('signOut')}
         </button>
         {notice && <p role="alert">{notice.message}</p>}
       </div>
     )
   const scopedUser = { ...user.data, role: workspace.role }
   const canDiagnose = scopedUser.role === 'operator' || scopedUser.role === 'administrator'
+  const groups = navigation()
   const visibleNavigation = canDiagnose
-    ? navigation
-    : navigation.map((group) => ({
+    ? groups
+    : groups.map((group) => ({
         ...group,
         items: group.items.filter((item) => item.id !== 'operations'),
       }))
   const page = route.split(/[/?]/)[0],
     title =
-      visibleNavigation.flatMap((g) => g.items).find((n) => n.id === page)?.label ?? 'Execução'
+      visibleNavigation.flatMap((g) => g.items).find((n) => n.id === page)?.label ??
+      translate('execution')
   return (
     <NoticeContext.Provider value={(message, error = false) => setNotice({ message, error })}>
       <div className="app-shell">
@@ -315,43 +306,41 @@ export default function App() {
             mainRef.current?.focus()
           }}
         >
-          Pular para o conteúdo
+          {translate('skipToContent')}
         </a>
         {mobile && (
           <button
             className="mobile-backdrop"
-            aria-label="Fechar navegação"
+            aria-label={translate('closeNavigation')}
             tabIndex={-1}
             onClick={() => setMobile(false)}
           />
         )}
         <aside
           ref={sidebarRef}
-          id="workspace-navigation"
+          id="console-navigation"
           className={`sidebar ${mobile ? 'mobile-open' : ''}`}
           role={mobile ? 'dialog' : undefined}
           aria-modal={mobile || undefined}
-          aria-label="Menu do workspace"
+          aria-label={translate('consoleMenu')}
         >
           <button
             className="icon-button sidebar-close"
-            aria-label="Fechar menu"
+            aria-label={translate('closeMenu')}
             onClick={() => setMobile(false)}
           >
             <X size={20} />
           </button>
-          <a href="#overview" aria-label="AEGIS — Visão geral" onClick={() => setMobile(false)}>
+          <a
+            href="#overview"
+            aria-label={translate('gisOverview')}
+            onClick={() => setMobile(false)}
+          >
             <Brand subtitle />
           </a>
-          <div className="workspace">
-            <span className="workspace-avatar">A</span>
-            <div className="workspace-choice">
-              <WorkspacePicker choices={choices} value={workspace.id} onChange={switchWorkspace} />
-            </div>
-          </div>
-          <nav aria-label="Navegação principal">
+          <nav aria-label={translate('mainNavigation')}>
             {visibleNavigation.map((group) => (
-              <div className="nav-group" key={group.group}>
+              <div className="nav-group" key={group.items[0].id}>
                 <p>{group.group}</p>
                 {group.items.map((item) => (
                   <a
@@ -361,7 +350,7 @@ export default function App() {
                     className={`nav-item ${page === item.id ? 'active' : ''}`}
                     aria-current={page === item.id ? 'page' : undefined}
                   >
-                    <item.icon size={18} />
+                    <item.icon size={18} aria-hidden="true" />
                     {item.label}
                     {page === item.id && <span className="nav-active-dot" />}
                   </a>
@@ -369,14 +358,6 @@ export default function App() {
               </div>
             ))}
           </nav>
-          <div className="sidebar-note">
-            <ShieldCheck size={20} />
-            <strong>Evidências, em primeiro lugar.</strong>
-            <p>Simule. Observe. Valide. Evolua.</p>
-            <span>
-              ÆGIS <span className="version">v0.2.0</span>
-            </span>
-          </div>
           <div className="profile">
             <span className="avatar">{user.data.username.slice(0, 2).toUpperCase()}</span>
             <div>
@@ -388,48 +369,44 @@ export default function App() {
                 void logout().catch((e) => setNotice({ message: String(e), error: true }))
               }
               className="icon-button"
-              aria-label="Sair"
+              aria-label={translate('signOut')}
             >
               <LogOut size={17} />
             </button>
           </div>
         </aside>
-        <div className="main-shell" inert={mobile}>
+        <div className="main-shell" inert={mobile} tabIndex={-1}>
           <header className="topbar">
             <div className="breadcrumb">
               <button
                 ref={menuRef}
                 className="icon-button mobile-menu"
-                aria-label={mobile ? 'Fechar menu' : 'Abrir menu'}
+                aria-label={mobile ? translate('closeMenu') : translate('openMenu')}
                 aria-expanded={mobile}
-                aria-controls="workspace-navigation"
+                aria-controls="console-navigation"
                 onClick={() => setMobile(!mobile)}
               >
                 <Menu size={20} />
               </button>
               <Shield size={16} />
-              <span>Console</span>
+              <span>{translate('console')}</span>
               <ChevronRight size={14} />
-              <div className="workspace-breadcrumb">
-                <span className="workspace-mobile-name" title={workspace.name}>
-                  {workspace.name}
-                </span>
-                <strong>{title}</strong>
-              </div>
+              <strong>{title}</strong>
             </div>
             <div className="topbar-actions">
+              <LanguageSelector />
               <button
                 className="quick-nav-trigger"
                 onClick={() => setQuickNav(true)}
-                aria-label="Buscar página"
+                aria-label={translate('findAPage')}
               >
                 <Search size={16} />
-                <span>Ir para uma página</span>
-                <kbd>Ctrl K</kbd>
+                <span>{translate('goToAPage')}</span>
+                <kbd>{translate('ctrlK')}</kbd>
               </button>
               <span className="local-pill">
                 <Monitor size={14} />
-                <span>Ambiente local</span>
+                <span>{translate('localEnvironment')}</span>
               </span>
             </div>
           </header>
@@ -461,17 +438,24 @@ export default function App() {
             ) : page === 'labs' ? (
               <Laboratories user={scopedUser} hostProfiles={workspace.id === LEGACY_WORKSPACE} />
             ) : page === 'settings' ? (
-              <Settings user={scopedUser} account={user.data} workspace={workspace} />
+              <Settings
+                user={scopedUser}
+                account={user.data}
+                hostProfiles={workspace.id === LEGACY_WORKSPACE}
+              />
             ) : (
-              <Empty title="Página não encontrada">
-                <Go to="overview">Voltar à visão geral</Go>
+              <Empty title={translate('pageNotFound')}>
+                <Go to="overview">{translate('backToOverview')}</Go>
               </Empty>
             )}
           </main>
           <footer>
-            ÆGIS · Purple Team Automation & Detection Validation
-            <span>Uso exclusivo em ambientes autorizados</span>
+            {translate('gisPurpleTeamAutomationDetectionValidation')}
+            <span>{translate('forUseInAuthorisedEnvironmentsOnly')}</span>
           </footer>
+          <div className="version-dock">
+            <span>{`v${APP_VERSION}`}</span>
+          </div>
         </div>
         {quickNav && (
           <QuickNavigation groups={visibleNavigation} onClose={() => setQuickNav(false)} />
@@ -488,7 +472,7 @@ export default function App() {
             <span aria-hidden="true">{notice.message}</span>
             <button
               className="icon-button"
-              aria-label="Dispensar mensagem"
+              aria-label={translate('dismissNotification')}
               onClick={() => setNotice(null)}
             >
               <X size={17} />

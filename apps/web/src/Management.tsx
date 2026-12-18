@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import {
   browserTimeZone,
   displayTimeZonePreference,
@@ -44,7 +45,6 @@ import {
   useAction,
   useData,
 } from './lib'
-import { LEGACY_WORKSPACE, WorkspaceMembers, type Workspace } from './Workspaces'
 import type { Audit, Connectors, Lab, Page, Rule, RuleVersion, User } from './types'
 
 const management = messages.management
@@ -409,9 +409,7 @@ function SigmaForm({ onClose }: { onClose: () => void }) {
             value={content}
             maxLength={65536}
             onChange={(e) => setContent(e.target.value)}
-            placeholder={
-              'title: Minha regra\nid: UUID\nstatus: experimental\nlogsource:\n  category: process_creation\n  product: linux\ndetection:\n  selection:\n    Image|endswith: /sh\n  condition: selection'
-            }
+            placeholder={translate('titleMyRuleIdUuidStatusExperimentalLogsource')}
           />
         </label>
         <p className="muted-text" id={helpId}>
@@ -485,13 +483,12 @@ function RuleHistory({ rule, onClose }: { rule: Rule; onClose: () => void }) {
 export function Settings({
   user,
   account = user,
-  workspace,
+  hostProfiles = true,
 }: {
   user: User
   account?: User
-  workspace?: Workspace
+  hostProfiles?: boolean
 }) {
-  const hostProfiles = !workspace || workspace.id === LEGACY_WORKSPACE
   const [displayTimeZone, setDisplayTimeZone] = useState(displayTimeZonePreference)
   const [preferenceError, setPreferenceError] = useState(false)
   return (
@@ -527,10 +524,7 @@ export function Settings({
       <IntegrationSettings user={user} hostProfiles={hostProfiles} />
       {account.role === 'administrator' && <UserSettings current={account} />}
       {user.role === 'administrator' ? (
-        <>
-          {workspace && <WorkspaceMembers workspace={workspace} />}
-          <AuditLog />
-        </>
+        <AuditLog />
       ) : (
         account.role !== 'administrator' && (
           <Panel>

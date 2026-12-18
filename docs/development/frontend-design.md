@@ -98,31 +98,93 @@ Quatro campanhas sintéticas e11testes concluídos foram criados pelos endpoints
 normais, com aprovação e worker, sem fabricar resultados ou modificar históricos.
 Credenciais e capturas permanecem somente em `.local/frontend-preview`.
 
-## Luz, material e movimento
+## Materiais de vidro
 
-A segunda revisão visual acrescenta uma camada própria em
-[effects.css](../../apps/web/src/effects.css). Cards e painéis ganham profundidade,
-cantos mais suaves e bordas iluminadas no hover. Botões recebem reflexo de luz,
-feedback de pressão e halo de foco; tabelas destacam a linha sob o cursor. Modais
-usam borda arredondada de22px, sombra difusa, backdrop desfocado e entrada curta.
+A revisão Liquid Glass da [issue #156](https://github.com/Buraddomoon/AEGIS/issues/156)
+reutiliza a composição e os componentes do ÆGIS. As dez cores da tabela
+continuam sendo as cores de origem para fundos, estados, iluminação e sombras.
 
-No login, os anéis e seus pontos de luz giram em sentidos opostos, os três blocos
-flutuam e o núcleo pulsa lentamente. São elementos decorativos, sem indicar
-conectividade ou atividade real. A preferência `prefers-reduced-motion` desativa
-as animações e os deslocamentos; os indicadores continuam legíveis.
+| Superfície | Material |
+| --- | --- |
+| Navegação | Sidebar e topbar suspensas sobre a luz ambiente, com desfoque seletivo, borda superior mais clara e cápsula iluminada na rota ativa. O perfil tem preenchimento mais escuro. A navegação reserva uma faixa para a versão no canto inferior direito. |
+| Conteúdo | Painéis e cards transmitem a luz do fundo de forma discreta. Métricas e banners recebem um reflexo estático mais evidente. Tabelas e a matriz ATT&CK têm fundos opacos e mantêm o estado textual e as cores operacionais. |
+| Controle | Botões combinam borda iluminada e sombra interna no pressionamento. Campos têm interior rebaixado e foco visível. Selects e checkboxes mantêm os controles nativos. |
+| Sobreposição | Diálogos e busca rápida usam o plano com maior profundidade, apoiado pela sombra e pelo desfoque do fundo. O diálogo nativo mantém a contenção de foco e o comportamento de Escape. |
 
-[SurfaceEffects](../../apps/web/src/SurfaceEffects.tsx) acompanha o cursor com
-uma única escuta delegada e no máximo uma atualização por frame, sem atualizar
-estado React. O brilho fica sob o conteúdo e não intercepta cliques. A interação
-com posição do cursor é limitada a dispositivos com mouse/ponteiro preciso e
-desativada com movimento reduzido. Não acrescenta bibliotecas nem cores de origem.
+[style.css](../../apps/web/src/style.css) define a paleta, o layout e os estados.
+[effects.css](../../apps/web/src/effects.css) concentra raios, densidades,
+reflexos e sombras. O volume resulta de luz radial junto à borda superior,
+degradê de preenchimento, bordas assimétricas e sombra interna. O contraste de
+leitura das áreas densas tem prioridade sobre a transparência.
 
-Validação desta camada: build/tipagem e formatação aprovados. Firefox verificou
-deslocamento dos anéis ao longo do tempo, brilho acompanhando o mouse, elevação
-dos cards, modal de22px, ausência de overflow em390px e zero erros JavaScript.
-Um segundo perfil Firefox com movimento reduzido confirmou animações paradas e
-brilho por posição desativado. Capturas e resultado ficam em
-`.local/frontend-preview/motion`; o backend e os dados da prévia foram preservados.
+[SurfaceEffects](../../apps/web/src/SurfaceEffects.tsx) acompanha uma superfície
+por vez com escuta delegada e no máximo uma atualização por frame. O reflexo
+fica sob o conteúdo e o cursor não atualiza estado React. Dispositivos com
+ponteiro impreciso ou movimento reduzido usam a luz estática. As células da
+matriz têm destaque de hover por CSS, sem filtros individuais. Navegadores
+sem desfoque usam os preenchimentos opacos de navegação e sobreposição.
+
+O painel do login exibe ÆGIS, a frase “Automated Evaluation and Grading of
+Infrastructure Security” e o diagrama de Simular, Observar e Validar, nessa
+ordem. O cabeçalho contém o seletor de idioma. O card usa uma camada translúcida
+Graphite sobre o próprio fundo da página. O desfoque suaviza o arco que passa
+atrás do formulário. O reflexo responde ao ponteiro preciso e o brilho da
+borda é recortado para preservar a leitura.
+As órbitas e os elementos flutuantes são decorativos e ficam estáticos com
+`prefers-reduced-motion`. As páginas operacionais usam transições de interação,
+sem animações ambientais contínuas.
+
+A curva azulada do login é desenhada em CSS. Com movimento permitido e WebGL
+disponível, [LoginPlasma](../../apps/web/src/LoginPlasma.tsx) redesenha as mesmas
+três faixas em um canvas e ondula a geometria ao longo do arco, mantendo
+espessura, cor e brilho. A ondulação entra gradualmente. Sem WebGL, com
+movimento reduzido ou em um dispositivo que não sustenta a taxa de quadros, a
+curva CSS estática permanece. O canvas sai da página após a autenticação.
+
+A evolução das detecções usa preenchimentos e pontos ativos baseados em Frost
+Blue e Detection Green. A amostra do tooltip tem fundo denso e texto Silver.
+A tabela com os dados do gráfico continua disponível por teclado.
+
+## Validação inicial do Liquid Glass em 18/12/2026
+
+A primeira prévia local usou `http://localhost:19458`. A revisão visual compara
+`bb39393` com o build local da issue #156. As duas versões usaram o mesmo
+banco Demo descartável, com duas execuções e oito testes sintéticos
+produzidos pelo fluxo normal de campanha, aprovação e worker.
+
+- Firefox 150 e Chromium 145 renderizaram as 12 páginas principais e a tela de
+  detalhe de execução a 1440, 768 e 390 px. A inspeção incluiu login, foco da
+  busca, menu móvel, rolagem interna da matriz, ausência de overflow no
+  documento e movimento reduzido. O Firefox exercitou o reflexo por ponteiro
+  fino. O Chromium headless expôs somente o perfil sem ponteiro fino.
+- Em Firefox, os controles amostrados obtiveram 4,43:1 na borda do campo e
+  pelo menos 5,57:1 no texto dos estados. Um perfil com desfoque indisponível
+  exibiu o formulário sobre Graphite opaco. A visão ICS na matriz e na cobertura
+  também foi inspecionada nas três larguras com os dados disponíveis no Demo.
+- `npm --prefix apps/web test` passou com 199 testes React em 28 arquivos e
+  21 verificações do glob. As rodadas concorrentes encontraram timeouts. A
+  rodada final usou afinidade de quatro CPUs, com os mesmos testes, asserções
+  e prazos. `npm --prefix apps/web run lint`, `npm --prefix apps/web run format:check`,
+  `npm --prefix apps/web run build` e `git diff --check` passaram.
+- O `workspace-e2e.mjs` passou no Firefox em 11 páginas e três larguras
+  com zero erros JavaScript. O ambiente da prévia usa PostgreSQL e Redis
+  próprios em loopback, com a API e o worker sob o papel runtime do projeto.
+- O E2E integrado de `scripts/e2e.py` foi executado duas vezes no Firefox.
+  As duas rodadas atingiram o limite global de 360 segundos. Ambas passaram
+  por campanha, evidências, recomendações e exportações até o ciclo de
+  agendamento. A primeira prosseguiu até a revisão Sigma. A suíte integral
+  ficou sem aprovação. Os logs parciais estão em `.local/liquid-glass/e2e.log`
+  e `.local/liquid-glass/e2e-accepted.log`.
+- As capturas originais ficam em `.local/liquid-glass/before` e
+  `.local/liquid-glass/after`. `.local/liquid-glass/comparativo.html` abre a
+  comparação por página, navegador e largura. A galeria inclui login, visão
+  geral, busca rápida, cobertura, matriz ATT&CK, execução e interface móvel.
+- As alterações de estilo estão em `style.css` e `effects.css`. A interação
+  visual do ponteiro está em `SurfaceEffects.tsx`. `App.tsx` e `Brand.tsx`
+  ajustam os ícones. `lib.tsx` e `QuickNavigation.tsx` aplicam a variante
+  visual de busca e impedem que o Enter acione novamente o botão restaurado.
+  `TrendChart.tsx` atualiza a apresentação do gráfico. A galeria histórica
+  é referenciada em [docs/images/README.md](../images/README.md).
 
 ## Consolidação do acesso
 
@@ -134,3 +196,39 @@ canceladas recebem `AbortSignal`. A regressão de resposta anônima repetida foi
 reproduzida antes da correção e passou depois, junto aos186testes React e21checks
 de segurança do glob. O teste aguarda a tentativa de leitura já prevista na
 configuração do cliente, sem alterar a política de retry da aplicação.
+
+
+## Prévia integrada da interface 1.0.0
+
+A prévia atual roda em `http://localhost:19461/` com API, worker, PostgreSQL e
+Redis próprios. O bundle servido na porta 19460 foi a base visual. O Demo
+inclui uma execução sintética concluída para consultar cobertura, evidências
+e relatórios.
+
+O seletor usa English na primeira visita e pode trocar para Português, 中文
+ou Русский na tela de login e no console. A preferência fica no navegador e
+controla o atributo `lang`, a formatação de datas e números e as formas de
+plural. Mensagens retornadas pela API, conteúdo importado e arquivos exportados
+usam os dados de origem. A frase em inglês do painel é o nome expandido da
+marca. Os catálogos passaram pela comparação automatizada de chaves e
+parâmetros, com revisão manual dos textos principais.
+
+A interface consulta as associações da conta, prioriza o workspace padrão e
+usa a primeira associação disponível na ausência do padrão. Requisições
+continuam enviando o identificador selecionado ao backend. Em bloqueios de
+acesso ou mudança de associação, a interface cancela consultas e descarta
+dados do contexto anterior antes de abrir outra página.
+
+`workspace-e2e.mjs` verifica seleção e persistência de idioma, navegação
+por teclado, contraste amostrado, login e páginas do console. A suíte de
+isolamento usa o navegador e os endpoints existentes para verificar a conta
+com acesso padrão, acesso somente à segunda associação e ausência de acesso.
+Os resultados e capturas locais ficam em `.local/v1.1-preview/`.
+
+A validação local registrou 213 testes de interface, 21 verificações do glob e
+27 testes focados de backend, incluindo isolamento no Chromium e MFA. No
+Chromium, o E2E completo concluiu cinco execuções Demo, 20 testes sintéticos,
+cinco PDFs e dois relatórios automáticos, com zero erros JavaScript. O Firefox
+chegou à revisão Sigma antes do limite de seis minutos do E2E completo. O
+build, a tipagem, a formatação e a verificação de entrega passaram. A suíte
+Python integral ficou parcial.

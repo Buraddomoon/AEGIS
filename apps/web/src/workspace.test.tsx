@@ -72,10 +72,32 @@ describe('Workspace access and navigation', () => {
     render(<Login onLogin={onLogin} />)
     await userEvent.type(screen.getByLabelText('Usuário'), 'preview')
     await userEvent.type(screen.getByLabelText('Senha'), 'wrong-password')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar no workspace' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Credenciais inválidas')
     expect(onLogin).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Entrar no workspace' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled()
+  })
+
+  it('keeps the MFA challenge and credentials during a language change', async () => {
+    const account = { id: 'mfa-user', username: 'demo', role: 'viewer', active: true }
+    const onLogin = vi.fn()
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(json({ mfa_required: true }))
+      .mockResolvedValueOnce(json({ user: account }))
+    vi.stubGlobal('fetch', fetcher)
+    render(<Login onLogin={onLogin} />)
+    await userEvent.type(screen.getByLabelText('Usuário'), account.username)
+    await userEvent.type(screen.getByLabelText('Senha'), 'local-test-password')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByLabelText(/Código do autenticador/)).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByRole('combobox'), 'en')
+    expect(screen.getByLabelText('Username')).toHaveValue(account.username)
+    expect(screen.getByLabelText('Password')).toHaveValue('local-test-password')
+    await userEvent.type(screen.getByLabelText('Authenticator or recovery code'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(onLogin).toHaveBeenCalledWith(account)
+    expect(JSON.parse(fetcher.mock.calls[1][1].body).factor).toBe('123456')
   })
 
   it('searches page names without requiring Portuguese accents and supports Enter', async () => {
@@ -122,11 +144,35 @@ describe('Workspace access and navigation', () => {
     )
     queryRender(<App />)
     expect(
-      await screen.findByRole('form', { name: 'Acessar workspace' }, { timeout: 4000 }),
+      await screen.findByRole('form', { name: 'Acessar console' }, { timeout: 4000 }),
     ).toBeInTheDocument()
     expect(
       screen.queryByText('Sessão expirada ou revogada. Entre novamente.'),
     ).not.toBeInTheDocument()
+  })
+
+  it('keeps the login form mounted during a repeated anonymous identity request', async () => {
+    let resolveRetry: (response: unknown) => void = () => {}
+    const retry = new Promise((resolve) => {
+      resolveRetry = resolve
+    })
+    const anonymous = json({ error: { message: 'Autenticação necessária' } }, 401)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(anonymous).mockReturnValueOnce(retry))
+    const client = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 0, gcTime: 0 } },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <App />
+      </QueryClientProvider>,
+    )
+    resolveRetry(anonymous)
+    const username = await screen.findByLabelText('Usuário', {}, { timeout: 4000 })
+    await userEvent.type(username, 'draft')
+    vi.mocked(fetch).mockReturnValue(new Promise(() => {}))
+    void client.refetchQueries({ queryKey: ['/auth/me'] })
+    await waitFor(() => expect(client.isFetching({ queryKey: ['/auth/me'] })).toBe(1))
+    expect(screen.getByLabelText('Usuário')).toHaveValue('draft')
   })
 
   it('opens the workspace after login even after a repeated unauthenticated response', async () => {
@@ -152,7 +198,7 @@ describe('Workspace access and navigation', () => {
       }),
     )
     queryRender(<App />)
-    await screen.findByRole('form', { name: 'Acessar workspace' }, { timeout: 4000 })
+    await screen.findByRole('form', { name: 'Acessar console' }, { timeout: 4000 })
     fireEvent(
       window,
       new CustomEvent('aegis-session-ended', {
@@ -161,7 +207,7 @@ describe('Workspace access and navigation', () => {
     )
     await userEvent.type(screen.getByLabelText('Usuário'), 'preview')
     await userEvent.type(screen.getByLabelText('Senha'), 'local-test-password')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar no workspace' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(
       await screen.findByRole('navigation', { name: 'Navegação principal' }),
     ).toBeInTheDocument()
@@ -176,7 +222,9 @@ describe('Workspace access and navigation', () => {
     )
     vi.stubGlobal('fetch', fetch)
     queryRender(<App />)
-    expect(await screen.findByRole('heading', { name: 'Conta sem workspace' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Esta conta ainda não tem acesso ao console.' }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole('navigation', { name: 'Navegação principal' }),
     ).not.toBeInTheDocument()

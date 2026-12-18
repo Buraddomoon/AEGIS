@@ -112,7 +112,7 @@ Limit = Annotated[int, Query(ge=1, le=1000)]
 
 @router.get("/health/live", tags=["Health"])
 def live() -> dict:
-    return {"status": "ok", "version": "0.2.0", "default_mode": "demo"}
+    return {"status": "ok", "version": "1.0.0", "default_mode": "demo"}
 
 
 @router.get("/health/ready", tags=["Health"])

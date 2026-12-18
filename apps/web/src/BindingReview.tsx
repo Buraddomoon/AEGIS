@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import type { Lab } from './types'
 import { date, Failure, Loading, Modal, useData } from './lib'
 
@@ -22,13 +23,27 @@ export interface BindingReviewState {
 }
 
 const reasons: Record<string, string> = {
-  not_linux: 'Este laboratório não é Linux.',
-  laboratory_authorized: 'Revogue a autorização antes de revisar o vínculo.',
-  laboratory_reserved: 'Há uma reserva ativa. Preserve o job original até confirmar seu cleanup.',
-  nonterminal_runs: 'Há solicitações ou execuções que ainda não terminaram.',
-  nonterminal_tests: 'Há testes pendentes, inclusive filhos de execuções encerradas.',
-  dispatch_history_limit: 'O histórico excede o limite de revisão; a consulta está incompleta.',
-  unconfirmed_cleanup: 'Há dispatches sem confirmação íntegra de cleanup do job original.',
+  get not_linux() {
+    return translate('thisLabIsnTLinux')
+  },
+  get laboratory_authorized() {
+    return translate('repealTheAuthorizationBeforeReviewingTheBond')
+  },
+  get laboratory_reserved() {
+    return translate('thereIsAnActiveReservePreserveTheOriginal')
+  },
+  get nonterminal_runs() {
+    return translate('thereAreRequestsOrExecutionsThatHaveNot')
+  },
+  get nonterminal_tests() {
+    return translate('thereArePendingTestsIncludingChildrenOfFinished')
+  },
+  get dispatch_history_limit() {
+    return translate('historyExceedsRevisionLimitQueryIsIncomplete')
+  },
+  get unconfirmed_cleanup() {
+    return translate('thereAreDyspatchesWithoutFullCleanupConfirmationFrom')
+  },
 }
 
 function matches(state: BindingReviewState, lab: Lab): boolean {
@@ -73,13 +88,13 @@ export function BindingReview({ lab, onClose }: { lab: Lab; onClose: () => void 
   const data = useData<BindingReviewState>(`/labs/${lab.id}/binding-review`)
   const state = data.data
   return (
-    <Modal title="Pendências do vínculo Linux" onClose={onClose}>
+    <Modal title={translate('bindingTrendsLinux')} onClose={onClose}>
       <p>
-        Revisão do histórico de {lab.name}. O runner e o SIEM não são consultados. Esta consulta não
-        verifica o diário, troca certificados ou autoriza uma execução.
+        {translate('revisionOfTheHistoryOf')} {lab.name}
+        {translate('theRunnerAndSiemAreNotConsulted')}
       </p>
       <button className="button" disabled={data.isFetching} onClick={() => void data.refetch()}>
-        Atualizar revisão
+        {translate('updateRevision')}
       </button>
       {data.isFetching ? (
         <Loading />
@@ -97,58 +112,55 @@ export function BindingReview({ lab, onClose }: { lab: Lab; onClose: () => void 
         <>
           <div className={`notice${state.status === 'blocked' ? ' warning' : ''}`} role="status">
             {state.status === 'blocked'
-              ? 'Revisão do vínculo bloqueada.'
-              : 'Pré-requisitos persistidos atendidos. A ativação continua sem autorização.'}
+              ? translate('revisionOfTheBlockedBond')
+              : translate('prerequisitesContinuedActivationContinuesWithoutAuthorization')}
           </div>
           <dl>
-            <dt>Versão do ambiente / consulta</dt>
+            <dt>{translate('environmentVersionQuery')}</dt>
             <dd>
               v{state.environment_version} · {date(state.reviewed_at)}
             </dd>
-            <dt>Solicitações ou execuções pendentes / testes pendentes</dt>
+            <dt>{translate('requestsOrPendingExecutionsPendingTests')}</dt>
             <dd>
               {state.nonterminal_runs} / {state.nonterminal_tests}
             </dd>
-            <dt>Dispatches examinados / cleanup não confirmado entre os examinados</dt>
+            <dt>{translate('dispatchesExaminedUnconfirmedCleanupAmongTheExamined')}</dt>
             <dd>
               {state.dispatches_examined} / {state.unconfirmed_cleanup_count}
             </dd>
-            <dt>Histórico de dispatches</dt>
+            <dt>{translate('historyOfDispatches')}</dt>
             <dd>
               {state.dispatch_history_complete
-                ? 'Completo nesta consulta'
-                : 'Incompleto; nenhuma liberação permitida'}
+                ? translate('completeInThisQuery')
+                : translate('incompleteNoReleaseAllowed')}
             </dd>
           </dl>
           {state.blockers.length > 0 && (
             <ul>
               {state.blockers.map((reason) => (
-                <li key={reason}>
-                  {reasons[reason] ?? 'Bloqueio desconhecido: revisão manual necessária.'}
-                </li>
+                <li key={reason}>{reasons[reason] ?? translate('unknownBlocker')}</li>
               ))}
             </ul>
           )}
           {state.unconfirmed_execution_ids.length > 0 && (
             <details>
-              <summary>Identificadores dos testes sem cleanup confirmado</summary>
+              <summary>{translate('testIdentifiersWithoutCleanupConfirmed')}</summary>
               <ul className="mono">
                 {state.unconfirmed_execution_ids.map((id) => (
                   <li key={id}>{id}</li>
                 ))}
               </ul>
               {state.unconfirmed_sample_truncated && (
-                <p>Amostra limitada a25 testes; existem outras pendências.</p>
+                <p>{translate('sampleLimitedToTestsThereAreOtherTo')}</p>
               )}
             </details>
           )}
           <p>
-            Cancele solicitações pendentes em{' '}
+            {translate('cancelPendingRequestsOn')}{' '}
             <a className="text-link" href="#executions">
-              Execuções
+              {translate('executions')}
             </a>
-            . Cleanup exige confirmação do job original. Preserve reservas, identidades e diário; a
-            troca de certificados exige revisão própria.
+            {translate('cleanupRequiresConfirmationOfTheOriginalJobPreserve')}
           </p>
         </>
       ) : null}

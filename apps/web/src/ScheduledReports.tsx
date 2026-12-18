@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useState } from 'react'
 import {
   Badge,
@@ -14,11 +15,18 @@ import {
 import type { Page, ScheduledReport } from './types'
 
 const errors: Record<string, string> = {
-  CONTEXT_MISMATCH: 'Contexto de origem não confirmado. Consulte a execução e a autorização.',
-  SOURCE_LIMIT:
-    'Documento excedeu o limite de armazenamento. Exporte as execuções individualmente.',
-  GENERATION_FAILED: 'Falha ao gerar o documento. As tentativas automáticas são limitadas.',
-  RECOVERY_RECONCILED: 'Pedido restaurado encerrado durante a recuperação. Histórico preservado.',
+  get CONTEXT_MISMATCH() {
+    return translate('unconfirmedSourceContextPleaseReferToExecutionAnd')
+  },
+  get SOURCE_LIMIT() {
+    return translate('documentExceededStorageLimitExportExecutionsIndividually')
+  },
+  get GENERATION_FAILED() {
+    return translate('failedToGenerateDocumentAutomaticAttemptsAreLimited')
+  },
+  get RECOVERY_RECONCILED() {
+    return translate('requestRestoredTerminatedDuringRecoveryHistoryPreserved')
+  },
 }
 
 export function ScheduledReports({
@@ -41,12 +49,14 @@ export function ScheduledReports({
       data.items.some((item) => item.schedule_id !== scheduleId || item.synthetic !== synthetic))
   return (
     <Panel
-      title="Relatórios automáticos"
-      subtitle={`${synthetic ? 'Snapshots sintéticos' : 'Snapshots Linux reais'} por autorização. Documento pronto confirma geração; não confirma detecção ou melhora.`}
+      title={translate('automaticReports')}
+      subtitle={translate(
+        'perAuthorizationReadyDocumentConfirmsGenerationDoesNot',
+        synthetic ? translate('syntheticSnapshots') : translate('linuxSnapshots'),
+      )}
     >
       <p className="muted-text scheduled-report-intro">
-        A primeira execução de cada autorização produz um relatório inicial. As seguintes comparam
-        com a ocorrência executada anterior da mesma autorização, preservando falhas e limitações.
+        {translate('theFirstExecutionOfEachAuthorizationProducesAn')}
       </p>
       {query.isLoading ? (
         <Loading />
@@ -62,41 +72,49 @@ export function ScheduledReports({
             <table>
               <thead>
                 <tr>
-                  <th>Documento</th>
-                  <th>Estado da geração</th>
-                  <th>Execuções de origem</th>
-                  <th>Exportar snapshot</th>
+                  <th>{translate('document')}</th>
+                  <th>{translate('statusOfGeneration')}</th>
+                  <th>{translate('executionsOfOrigin')}</th>
+                  <th>{translate('exportSnapshot')}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.items.map((item) => (
                   <tr key={item.id} data-auto-report-id={item.id}>
                     <td>
-                      {item.kind === 'BASELINE' ? 'Relatório inicial' : 'Comparação automática'}
+                      {item.kind === 'BASELINE'
+                        ? translate('initialReport')
+                        : translate('automaticComparison')}
                       <small>{date(item.generated_at)}</small>
-                      <small>Autorização {item.authorization_id.slice(0, 8)}</small>
+                      <small>
+                        {translate('authorisation')} {item.authorization_id.slice(0, 8)}
+                      </small>
                     </td>
                     <td>
                       <Badge value={item.state} />
-                      <small>Tentativas: {item.attempts}/3</small>
+                      <small>
+                        {translate('attempts')} {item.attempts}/3
+                      </small>
                       {item.error_code && (
                         <p role={item.state === 'FAILED' ? 'alert' : undefined}>
-                          {errors[item.error_code] ?? 'Falha de geração registrada.'}
+                          {errors[item.error_code] ?? translate('generationFailure')}
                         </p>
                       )}
                       {item.state === 'PENDING' && (
                         <small>
                           {item.attempts
-                            ? `Nova tentativa a partir de ${date(item.next_attempt_at)}.`
-                            : 'Aguarda o término da execução e o processamento pelo worker.'}
+                            ? translate('newAttemptFrom', date(item.next_attempt_at))
+                            : translate('waitsForExecutionAndProcessingByTheWorker')}
                         </small>
                       )}
                     </td>
                     <td>
                       <div className="scheduled-report-links">
-                        <Go to={`executions/${item.run_id}`}>Execução atual</Go>
+                        <Go to={`executions/${item.run_id}`}>{translate('currentExecution')}</Go>
                         {item.previous_run_id && (
-                          <Go to={`executions/${item.previous_run_id}`}>Execução anterior</Go>
+                          <Go to={`executions/${item.previous_run_id}`}>
+                            {translate('previousExecution')}
+                          </Go>
                         )}
                       </div>
                     </td>
@@ -111,7 +129,11 @@ export function ScheduledReports({
                                 key={format}
                                 className="button"
                                 disabled={busy}
-                                aria-label={`Baixar ${format.toUpperCase()} do relatório automático ${item.id.slice(0, 8)}`}
+                                aria-label={translate(
+                                  'downloadFromAutomaticReport',
+                                  format.toUpperCase(),
+                                  item.id.slice(0, 8),
+                                )}
                                 onClick={() =>
                                   void run(
                                     () =>
@@ -119,7 +141,7 @@ export function ScheduledReports({
                                         `/schedules/${scheduleId}/reports/${item.id}?format=${format}&expected_sha256=${item.document_sha256}`,
                                         `aegis-auto-${item.document_sha256?.slice(0, 16)}.${format}`,
                                       ),
-                                    'Snapshot automático exportado.',
+                                    translate('automaticSnapshotExported'),
                                   )
                                 }
                               >
@@ -128,12 +150,12 @@ export function ScheduledReports({
                             ))}
                           </div>
                           <details>
-                            <summary>Hash do documento</summary>
+                            <summary>{translate('documentHash')}</summary>
                             <code className="scheduled-report-hash">{item.document_sha256}</code>
                           </details>
                         </>
                       ) : (
-                        'Sem arquivo disponível'
+                        translate('noFileAvailable')
                       )}
                     </td>
                   </tr>
@@ -147,22 +169,21 @@ export function ScheduledReports({
               disabled={!offset}
               onClick={() => setOffset(Math.max(0, offset - 25))}
             >
-              Anterior
+              {translate('previous')}
             </button>
-            <span>{data.total} documentos</span>
+            <span>{countMessage('documents', data.total)}</span>
             <button
               className="button"
               disabled={offset + 25 >= data.total}
               onClick={() => setOffset(offset + 25)}
             >
-              Próxima
+              {translate('next')}
             </button>
           </div>
         </>
       ) : (
-        <Empty title="Nenhum relatório automático solicitado">
-          Somente ocorrências emitidas após a atualização solicitam documentos. Horários descartados
-          não geram relatórios.
+        <Empty title={translate('noAutomaticReportRequested')}>
+          {translate('onlyOccurrencesIssuedAfterTheUpdateRequestDocuments')}
         </Empty>
       )}
     </Panel>

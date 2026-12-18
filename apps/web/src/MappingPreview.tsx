@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { useState } from 'react'
 import { Failure, Loading, useData } from './lib'
 import type { ConversionProfile, RuleVersion, SigmaMappingPreview } from './types'
@@ -8,13 +9,10 @@ export function MappingPreview(props: Props) {
   const [visible, setVisible] = useState(false)
   return (
     <section>
-      <h3>Prévia de transformação de campos</h3>
-      <p className="muted-text">
-        Aplica uma renomeação revisada em memória. Não gera consulta, não verifica o índice e não
-        implanta regras.
-      </p>
+      <h3>{translate('fieldTransformationPreview')}</h3>
+      <p className="muted-text">{translate('applyARevisedMemoryRenameItDoesNot')}</p>
       <button className="button secondary" onClick={() => setVisible(!visible)}>
-        {visible ? 'Ocultar prévia de campos' : 'Gerar prévia de campos'}
+        {visible ? translate('hideFieldsPreview') : translate('generateFieldsPreview')}
       </button>
       {visible && (
         <PreviewResult
@@ -69,8 +67,8 @@ function PreviewResult({ ruleId, saved, profile }: Props) {
     <div>
       <h4>
         {data.status === 'previewed'
-          ? 'Prévia de campos gerada'
-          : 'Regra fora do subconjunto da prévia'}
+          ? translate('previaOfGeneratedFields')
+          : translate('ruleOutsideThePreSetSubset')}
       </h4>
       {data.blockers.length > 0 && (
         <ul>
@@ -81,23 +79,21 @@ function PreviewResult({ ruleId, saved, profile }: Props) {
       )}
       {data.status === 'previewed' && (
         <>
-          <p className="notice">
-            Somente campos transformados. A consulta usa um perfil de conversão separado.
-          </p>
-          <h4>Antes · detection normalizada</h4>
+          <p className="notice">{translate('onlyTransformedFieldsTheQueryUsesASeparate')}</p>
+          <h4>{translate('beforeNormalizedDetection')}</h4>
           <pre>{JSON.stringify(data.before_detection, null, 2)}</pre>
-          <h4>Depois · detection normalizada</h4>
+          <h4>{translate('thenNormalizedDetection')}</h4>
           <pre>{JSON.stringify(data.after_detection, null, 2)}</pre>
         </>
       )}
       <details>
-        <summary>Integridade e limites da prévia</summary>
+        <summary>{translate('integrityAndLimitsOfPrior')}</summary>
         <p className="mono muted-text">
-          {data.preview_version} · pySigma {data.pipeline.pysigma_version}
+          {data.preview_version} {translate('pysigma')} {data.pipeline.pysigma_version}
           <br />
-          Pipeline SHA-256: {data.pipeline.sha256}
+          {translate('pipelineSha')} {data.pipeline.sha256}
           <br />
-          Documento SHA-256: {data.document_sha256}
+          {translate('documentSha')} {data.document_sha256}
         </p>
         <ul>
           {data.limitations.map((limit) => (

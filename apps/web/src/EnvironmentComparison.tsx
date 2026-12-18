@@ -1,3 +1,4 @@
+import { countMessage, translate } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { localTimestamp, releases } from './CoverageFilters'
@@ -44,23 +45,57 @@ export interface EnvironmentReport {
 }
 const initial: Cut = { laboratory_id: '', catalog_release: 'all', from: '', before: '' }
 const reasons: Record<string, string> = {
-  unknown_context: 'Configuração histórica incompleta',
-  unknown_catalog_context: 'Release ATT&CK desconhecida',
-  unknown_test_context: 'Definição ou versão de teste desconhecida',
-  unknown_defensive_source_or_runner: 'Fonte defensiva ou runner desconhecido',
-  incomplete_runs: 'Há execuções não concluídas',
-  incomplete_test_executions: 'Há testes não concluídos',
-  execution_manifest_mismatch: 'Testes não correspondem ao manifesto',
-  missing_validation_results: 'Faltam resultados de validação',
-  origin_mismatch: 'Origem sintética/real ou identidade contraditória; taxa suprimida',
-  validation_logic_mismatch: 'Versão da lógica divergente',
-  partial_or_excluded_results: 'Há resultados excluídos ou coleta incompleta',
-  heterogeneous_contexts: 'Há configurações diferentes no mesmo lado',
-  empty_denominator: 'Sem testes válidos',
-  scope_integrity_mismatch: 'Hash do scope diverge do conteúdo',
-  different_modes: 'Demo e real têm origens distintas; taxas não são combinadas',
-  different_recorded_contexts: 'Configurações históricas diferentes',
-  different_test_frequencies: 'Testes ou frequências diferentes entre os lados',
+  get unknown_context() {
+    return translate('incompleteHistoricalConfiguration')
+  },
+  get unknown_catalog_context() {
+    return translate('releaseAttCkNotKnown')
+  },
+  get unknown_test_context() {
+    return translate('definitionOrVersionOfTheUnknownTest')
+  },
+  get unknown_defensive_source_or_runner() {
+    return translate('unknownDefensiveSourceOrRunner')
+  },
+  get incomplete_runs() {
+    return translate('thereAreUncompletedExecutions')
+  },
+  get incomplete_test_executions() {
+    return translate('thereAreUncompletedTests')
+  },
+  get execution_manifest_mismatch() {
+    return translate('testsDoNotMatchTheManifesto')
+  },
+  get missing_validation_results() {
+    return translate('missingValidationResults')
+  },
+  get origin_mismatch() {
+    return translate('syntheticRealOriginOrContradictoryIdentityDeletedRate')
+  },
+  get validation_logic_mismatch() {
+    return translate('versionOfDivergentLogic')
+  },
+  get partial_or_excluded_results() {
+    return translate('thereAreExcludedResultsOrIncompleteCollection')
+  },
+  get heterogeneous_contexts() {
+    return translate('thereAreDifferentSettingsOnTheSameSide')
+  },
+  get empty_denominator() {
+    return translate('noValidTests')
+  },
+  get scope_integrity_mismatch() {
+    return translate('scopeHashDiffersFromContent')
+  },
+  get different_modes() {
+    return translate('demoAndRealHaveDifferentOriginsRatesAre')
+  },
+  get different_recorded_contexts() {
+    return translate('differentHistoricalSettings')
+  },
+  get different_test_frequencies() {
+    return translate('differentTestsOrFrequenciesBetweenSides')
+  },
 }
 function reason(value: string) {
   const parts = value.split(':'),
@@ -73,19 +108,19 @@ function parameters(cuts: Cut[], labs: Lab[]) {
     const side = i === 0 ? 'before' : 'after',
       lab = labs.find((l) => l.id === cut.laboratory_id)
     if (!lab || !['demo', 'linux'].includes(lab.kind))
-      throw new Error('Selecione um laboratório disponível por lado.')
+      throw new Error(translate('selectALaboratoryAvailableOnTheSide'))
     params.set(`${side}_laboratory_id`, lab.id)
     params.set(`${side}_mode`, lab.kind)
     params.set(`${side}_catalog_release`, cut.catalog_release)
     const from = localTimestamp(cut.from),
       before = localTimestamp(cut.before)
     if (from && before && from >= before)
-      throw new Error('O início deve ser anterior ao fim exclusivo.')
+      throw new Error(translate('theBeginningMustBePriorToTheExclusive'))
     if (from) params.set(`${side}_requested_from`, from)
     if (before) params.set(`${side}_requested_before`, before)
   })
   if (cuts[0].laboratory_id === cuts[1].laboratory_id)
-    throw new Error('Selecione laboratórios distintos.')
+    throw new Error(translate('selectDistinctLaboratories'))
   return params
 }
 export function matchingReport(report: EnvironmentReport, params: URLSearchParams) {
@@ -124,11 +159,11 @@ export function EnvironmentComparison() {
   const [open, setOpen] = useState(false)
   return (
     <Panel
-      title="Comparação entre laboratórios"
-      subtitle="Dois recortes históricos explícitos; somente leitura, sem iniciar testes ou consultar sensores."
+      title={translate('comparisonBetweenLaboratories')}
+      subtitle={translate('twoExplicitHistoricalClippingsReadOnlyWithoutStarting')}
     >
       <button className="button" onClick={() => setOpen(!open)}>
-        {open ? 'Fechar comparação de laboratórios' : 'Escolher dois laboratórios'}
+        {open ? translate('closeLaboratoryComparison') : translate('chooseTwoLaboratories')}
       </button>
       {open && <EnvironmentForm />}
     </Panel>
@@ -174,14 +209,14 @@ function EnvironmentForm() {
         signal: pending.current.signal,
       })
       if (!matchingReport(value, params))
-        throw new Error('Resposta incompatível com os dois recortes; consulte novamente.')
+        throw new Error(translate('responseIncompatibleWithBothClippingsReferAgain'))
       if (ticket === revision.current) {
         setReport(value)
         setApplied(params.toString())
       }
     } catch (e) {
       if (ticket === revision.current)
-        setError(e instanceof Error ? e : new Error('Falha na comparação.'))
+        setError(e instanceof Error ? e : new Error(translate('comparisonFailed')))
     } finally {
       setBusy(false)
     }
@@ -205,7 +240,7 @@ function EnvironmentForm() {
     } catch (e) {
       if (ticket === revision.current) {
         setReport(null)
-        setError(e instanceof Error ? e : new Error('Falha na exportação.'))
+        setError(e instanceof Error ? e : new Error(translate('exportFailed')))
       }
     } finally {
       setBusy(false)
@@ -224,47 +259,51 @@ function EnvironmentForm() {
       >
         <div className="gap-grid">
           {cuts.map((cut, i) => (
-            <fieldset key={i} aria-label={`Recorte ${i === 0 ? 'A' : 'B'}`}>
-              <legend>Recorte {i === 0 ? 'A' : 'B'}</legend>
+            <fieldset key={i} aria-label={translate('cut2', i === 0 ? 'A' : 'B')}>
+              <legend>
+                {translate('cut')} {i === 0 ? 'A' : 'B'}
+              </legend>
               <label>
-                Laboratório
+                {translate('laboratory')}
                 <select
-                  aria-label={`Laboratório ${i === 0 ? 'A' : 'B'}`}
+                  aria-label={translate('laboratory2', i === 0 ? 'A' : 'B')}
                   required
                   value={cut.laboratory_id}
                   onChange={(e) => change(i, 'laboratory_id', e.target.value)}
                 >
-                  <option value="">Selecione um laboratório</option>
+                  <option value="">{translate('selectALaboratory')}</option>
                   {labs.data?.items
                     .filter((l) => ['demo', 'linux'].includes(l.kind))
                     .map((l) => (
                       <option key={l.id} value={l.id}>
-                        {l.name} · {l.kind === 'demo' ? 'Demo sintético' : 'Linux real'}
+                        {l.name} ·{' '}
+                        {l.kind === 'demo' ? translate('syntheticDemo') : translate('realLinux')}
                       </option>
                     ))}
                 </select>
               </label>
               <label>
-                Catálogo
+                {translate('catalog')}
                 <select
-                  aria-label={`Release ${i === 0 ? 'A' : 'B'}`}
+                  aria-label={translate('release', i === 0 ? 'A' : 'B')}
                   value={cut.catalog_release}
                   onChange={(e) => change(i, 'catalog_release', e.target.value)}
                 >
-                  <option value="all">Todas · inclui legado</option>
-                  <option value="current">Somente atual</option>
-                  <option value="legacy">Legado · desconhecido</option>
+                  <option value="all">{translate('allIncludesLegacy')}</option>
+                  <option value="current">{translate('currentOnly')}</option>
+                  <option value="legacy">{translate('legacyUnknown')}</option>
                   {catalog.data?.map((r) => (
                     <option key={r.id} value={r.id}>
-                      Enterprise v{r.dataset_version} · {r.id.slice(0, 12)}
+                      {translate('enterpriseV')}
+                      {r.dataset_version} · {r.id.slice(0, 12)}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                Solicitadas a partir de
+                {translate('requestedFrom')}
                 <input
-                  aria-label={`Início ${i === 0 ? 'A' : 'B'}`}
+                  aria-label={translate('start2', i === 0 ? 'A' : 'B')}
                   type="datetime-local"
                   step="1"
                   value={cut.from}
@@ -272,9 +311,9 @@ function EnvironmentForm() {
                 />
               </label>
               <label>
-                Antes de · exclusivo
+                {translate('beforeExclusive')}
                 <input
-                  aria-label={`Fim ${i === 0 ? 'A' : 'B'}`}
+                  aria-label={translate('end', i === 0 ? 'A' : 'B')}
                   type="datetime-local"
                   step="1"
                   value={cut.before}
@@ -285,9 +324,9 @@ function EnvironmentForm() {
           ))}
         </div>
         <p className="muted-text">
-          Data da solicitação · fuso do navegador:{' '}
-          {Intl.DateTimeFormat().resolvedOptions().timeZone}. Alterar qualquer filtro descarta a
-          comparação e os exports anteriores.
+          {translate('requestDateBrowserTimeZone')}{' '}
+          {Intl.DateTimeFormat().resolvedOptions().timeZone}
+          {translate('changeAnyFilterDiscardsTheComparisonAndPrevious')}
         </p>
         <button
           className="button primary"
@@ -297,7 +336,7 @@ function EnvironmentForm() {
             cuts[0].laboratory_id === cuts[1].laboratory_id
           }
         >
-          Consultar laboratórios
+          {translate('consultLaboratories')}
         </button>
       </form>
       {error && <Failure error={error} />}
@@ -309,10 +348,10 @@ function EnvironmentForm() {
             <div>
               <strong>
                 {report.comparison.classification === 'equivalent'
-                  ? 'Equivalência limitada aos registros'
+                  ? translate('recordLimitedEquivalence')
                   : report.comparison.classification === 'descriptive'
-                    ? 'Comparação descritiva · sem delta'
-                    : 'Recortes incomparáveis · sem delta'}
+                    ? translate('descriptiveComparisonWithoutDelta')
+                    : translate('incomparableCutoutsWithoutDelta')}
               </strong>
               <p>{report.comparison.limitation}</p>
               {!!report.comparison.reasons.length && (
@@ -328,9 +367,9 @@ function EnvironmentForm() {
             <table>
               <thead>
                 <tr>
-                  <th>Medida</th>
-                  <th>Recorte A</th>
-                  <th>Recorte B</th>
+                  <th>{translate('measure')}</th>
+                  <th>{translate('cutA')}</th>
+                  <th>{translate('cutB')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -348,17 +387,17 @@ function EnvironmentForm() {
                     <td>
                       {
                         [
-                          'Laboratório (ID)',
-                          'Execuções',
-                          'Detectados',
-                          'Testes válidos',
-                          'Excluídos da taxa',
-                          'Taxa neste recorte (%)',
+                          translate('laboratoryId'),
+                          translate('executions'),
+                          translate('detected'),
+                          translate('validTests'),
+                          translate('excludedFromTheFee'),
+                          translate('rateInScopeout'),
                         ][i]
                       }
                     </td>
                     {[report.before, report.after].map((c, n) => (
-                      <td key={n}>{c[key] ?? 'Não calculada'}</td>
+                      <td key={n}>{c[key] ?? translate('notCalculated')}</td>
                     ))}
                   </tr>
                 ))}
@@ -366,30 +405,29 @@ function EnvironmentForm() {
             </table>
           </div>
           <p>
-            Delta em pontos percentuais:{' '}
-            {report.comparison.detected_rate_delta_percentage_points ?? 'não calculado'}. Diferença
-            não demonstra melhoria causal.
+            {translate('deltaInPercentagePoints')}{' '}
+            {report.comparison.detected_rate_delta_percentage_points ??
+              translate('notCalculatedDelta')}
+            {translate('differenceDoesNotShowCausalImprovement')}
           </p>
           <p>
-            Snapshot consultado: {date(report.snapshot_at)} · {report.before.denominator}
+            {translate('snapshotConsulted')} {date(report.snapshot_at)} ·{' '}
+            {report.before.denominator}
           </p>
           <details className="scope-details">
-            <summary>Diferenças de configuração registradas</summary>
+            <summary>{translate('registeredConfigurationDifferences')}</summary>
             {report.comparison.context_differences === null ? (
-              <p>Há contextos vazios ou múltiplos. Inspecione cada configuração por lado abaixo.</p>
+              <p>{translate('thereAreEmptyOrMultipleContextsInspectEach')}</p>
             ) : report.comparison.context_differences.length === 0 ? (
-              <p>
-                Nenhuma diferença nas configurações registradas. Identidades de laboratório/ativo
-                estão nos membros; igualdade física não atestada.
-              </p>
+              <p>{translate('noDifferencesInTheSettingsRecordedLaboratoryActive')}</p>
             ) : (
               <div className="table-scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th>Campo</th>
-                      <th>Recorte A</th>
-                      <th>Recorte B</th>
+                      <th>{translate('field')}</th>
+                      <th>{translate('cutA')}</th>
+                      <th>{translate('cutB')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -397,10 +435,10 @@ function EnvironmentForm() {
                       <tr key={d.field}>
                         <td>{d.field}</td>
                         <td>
-                          <pre>{JSON.stringify(d.before, null, 2) ?? 'Desconhecido'}</pre>
+                          <pre>{JSON.stringify(d.before, null, 2) ?? translate('unknown')}</pre>
                         </td>
                         <td>
-                          <pre>{JSON.stringify(d.after, null, 2) ?? 'Desconhecido'}</pre>
+                          <pre>{JSON.stringify(d.after, null, 2) ?? translate('unknown')}</pre>
                         </td>
                       </tr>
                     ))}
@@ -413,22 +451,26 @@ function EnvironmentForm() {
             {[report.before, report.after].map((c, i) => (
               <div key={i}>
                 <h3>
-                  Contexto {i === 0 ? 'A' : 'B'} · {c.synthetic ? 'Demo sintético' : 'Linux real'}
+                  {translate('background')} {i === 0 ? 'A' : 'B'} ·{' '}
+                  {c.synthetic ? translate('syntheticDemo') : translate('realLinux')}
                 </h3>
                 <p>
-                  {c.cohorts.length} configurações históricas. Fonte conectada não é inferida deste
-                  relatório.
+                  {c.cohorts.length}{' '}
+                  {translate('historicalSettingsConnectedSourceIsNotInferredFrom')}
                 </p>
                 {c.cohorts.map((group) => (
                   <details className="scope-details" key={group.context_sha256}>
                     <summary>
-                      Testes, versões, ATT&CK, regras e fonte · {group.run_ids.length} execuções
+                      {translate('testsVersionsAttCkRulesAndSource')}{' '}
+                      {countMessage('executions', group.run_ids.length)}
                     </summary>
                     <pre>{JSON.stringify(group, null, 2)}</pre>
                   </details>
                 ))}
                 <details className="scope-details">
-                  <summary>Inspecionar seleção, membros e origem {i === 0 ? 'A' : 'B'}</summary>
+                  <summary>
+                    {translate('inspectSelectionMembersAndOrigin')} {i === 0 ? 'A' : 'B'}
+                  </summary>
                   <pre>{JSON.stringify(c, null, 2)}</pre>
                 </details>
               </div>
@@ -442,7 +484,7 @@ function EnvironmentForm() {
                 disabled={!ready}
                 onClick={() => void exportReport(format)}
               >
-                Exportar laboratórios {format.toUpperCase()}
+                {translate('exportLaboratories')} {format.toUpperCase()}
               </button>
             ))}
           </div>

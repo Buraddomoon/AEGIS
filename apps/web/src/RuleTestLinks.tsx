@@ -1,3 +1,4 @@
+import { countMessage, number, translate } from './i18n'
 import { useState } from 'react'
 import { api, date, Empty, Failure, Loading, Modal, useAction, useData } from './lib'
 import type { Page, Rule, RuleTestLink, RuleVersion, Test, User } from './types'
@@ -43,11 +44,8 @@ export function RuleTestLinks({
     confirmed = confirmedScope !== null && confirmedScope === fingerprint,
     refreshing = versions.isFetching || tests.isFetching || active.isFetching
   return (
-    <Modal title={`Testes e revisões · ${rule.title}`} onClose={onClose}>
-      <div className="notice warning">
-        Vínculo de planejamento. Não implanta a regra, não confirma compatibilidade com o SIEM e não
-        comprova detecção. Alterar vínculos exige nova solicitação/aprovação dos escopos afetados.
-      </div>
+    <Modal title={translate('testsAndReviews', rule.title)} onClose={onClose}>
+      <div className="notice warning">{translate('planningLinkItDoesNotImplementTheRule')}</div>
       <div className="toolbar">
         <label className="checkbox-label">
           <input
@@ -58,7 +56,7 @@ export function RuleTestLinks({
               setPage(0)
             }}
           />{' '}
-          Incluir histórico de revisões
+          {translate('includeRevisionHistory')}
         </label>
         <button
           className="button"
@@ -72,10 +70,10 @@ export function RuleTestLinks({
                 active.refetch(),
               ])
               setConfirmedScope(null)
-            }, 'Dados atualizados; revise as versões antes de confirmar.')
+            }, translate('updatedDataReviewTheVersionsBeforeConfirming'))
           }
         >
-          Atualizar dados
+          {translate('updateData')}
         </button>
       </div>
       {error ? (
@@ -88,10 +86,10 @@ export function RuleTestLinks({
             <table>
               <thead>
                 <tr>
-                  <th>Teste e versão</th>
-                  <th>Regra</th>
-                  <th>Revisão</th>
-                  <th>Histórico</th>
+                  <th>{translate('testAndVersion')}</th>
+                  <th>{translate('rule')}</th>
+                  <th>{translate('review')}</th>
+                  <th>{translate('history')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -100,28 +98,36 @@ export function RuleTestLinks({
                     <td>
                       {link.test_name}
                       <small>
-                        {link.test_id} · teste v{link.test_version}
+                        {link.test_id} {translate('testV2')}
+                        {link.test_version}
                       </small>
                     </td>
-                    <td>Sigma v{link.rule_version}</td>
+                    <td>
+                      {translate('sigmaV')}
+                      {link.rule_version}
+                    </td>
                     <td>
                       {link.retired_at
-                        ? 'Retirado'
+                        ? translate('withdrawn')
                         : link.review_required
-                          ? 'Revisão necessária'
-                          : 'Revisado para planejamento'}
+                          ? translate('reviewRequired')
+                          : translate('reviewedForPlanning')}
                     </td>
                     <td>
                       <details>
-                        <summary>Inspecionar vínculo</summary>
+                        <summary>{translate('inspectBond')}</summary>
                         <p>{link.rationale}</p>
                         <p>
-                          Responsável: <code>{link.created_by}</code> · {date(link.created_at)}
+                          {translate('responsible2')} <code>{link.created_by}</code> ·{' '}
+                          {date(link.created_at)}
                         </p>
-                        <p className="mono">SHA-256: {link.rule_sha256}</p>
+                        <p className="mono">
+                          {translate('sha2')} {link.rule_sha256}
+                        </p>
                         {link.retired_at && (
                           <p>
-                            Retirado em {date(link.retired_at)} por {link.retired_by}
+                            {translate('withdrawalAt')} {date(link.retired_at)} {translate('by')}{' '}
+                            {link.retired_by}
                           </p>
                         )}
                       </details>
@@ -131,7 +137,7 @@ export function RuleTestLinks({
                           disabled={busy}
                           onClick={() => setRetiring(link.id)}
                         >
-                          Retirar vínculo
+                          {translate('retrieveLink')}
                         </button>
                       )}
                     </td>
@@ -142,28 +148,28 @@ export function RuleTestLinks({
           </div>
           <div className="pagination">
             <button className="button" disabled={!page || busy} onClick={() => setPage(page - 1)}>
-              Anterior
+              {translate('previous')}
             </button>
             <span>
-              Página {page + 1} · {data.data.total} vínculos
+              {translate('page2')} {number(page + 1)} · {countMessage('links', data.data.total)}
             </span>
             <button
               className="button"
               disabled={busy || (page + 1) * 10 >= data.data.total}
               onClick={() => setPage(page + 1)}
             >
-              Próxima
+              {translate('next')}
             </button>
           </div>
         </>
       ) : (
-        <Empty title="Nenhum vínculo registrado">
-          Selecione um teste e documente a relação esperada com esta regra.
+        <Empty title={translate('noLinkRegistered')}>
+          {translate('selectATestAndDocumentTheExpectedRelationship')}
         </Empty>
       )}
       {retiring && (
         <div className="notice warning" role="alert">
-          Retirar este vínculo dos próximos escopos? O histórico e as evidências serão preservados.
+          {translate('removeThisBondFromTheNextScopeHistory')}
           <button
             className="button"
             disabled={busy}
@@ -173,13 +179,13 @@ export function RuleTestLinks({
                 setRetiring(null)
                 setConfirmedScope(null)
                 setPage(0)
-              }, 'Vínculo retirado; histórico preservado.')
+              }, translate('retiredLinkPreservedHistory'))
             }
           >
-            Confirmar retirada
+            {translate('confirmWithdrawal')}
           </button>
           <button className="button" disabled={busy} onClick={() => setRetiring(null)}>
-            Cancelar retirada
+            {translate('cancelWithdrawal')}
           </button>
         </div>
       )}
@@ -196,12 +202,12 @@ export function RuleTestLinks({
               setRationale('')
               setConfirmedScope(null)
               setPage(0)
-            }, 'Revisão registrada. Nenhuma regra foi implantada e nenhum teste foi executado.')
+            }, translate('reviewRegisteredNoRulesWereImplementedAndNo'))
           }}
         >
-          <h3>Registrar revisão de planejamento</h3>
+          <h3>{translate('registerPlanningReview')}</h3>
           <label>
-            Teste associado
+            {translate('associatedTest')}
             <select
               required
               value={testId}
@@ -211,36 +217,41 @@ export function RuleTestLinks({
                 setConfirmedScope(null)
               }}
             >
-              <option value="">Selecione um teste</option>
+              <option value="">{translate('selectATest')}</option>
               {tests.data?.items.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} · {t.execution_kind === 'demo' ? 'Demo sintético' : 'Linux real'} · v
-                  {t.version}
+                  {t.name} ·{' '}
+                  {t.execution_kind === 'demo'
+                    ? translate('syntheticDemo')
+                    : translate('realLinux')}{' '}
+                  · v{t.version}
                 </option>
               ))}
             </select>
           </label>
           {newest && test && (
             <p className="muted-text">
-              Revisando Sigma v{newest.version} / teste v{test.version}.{' '}
-              {current ? 'A revisão anterior será preservada no histórico.' : 'Novo vínculo.'}
+              {translate('reviewingSigmaV')}
+              {newest.version} {translate('testV')}
+              {test.version}.{' '}
+              {current ? translate('thePreviousReviewWillBePreservedInThe') : translate('newBond')}
               <br />
-              SHA-256: <code>{newest.sha256}</code>
+              {translate('sha2')} <code>{newest.sha256}</code>
             </p>
           )}
           {newest && (
             <details className="scope-details">
-              <summary>Inspecionar YAML da versão atual</summary>
+              <summary>{translate('inspectYamlOfTheCurrentVersion')}</summary>
               <pre>{newest.content}</pre>
             </details>
           )}
           {test && (
             <p className="muted-text">
-              Comportamento esperado: {test.behavior}. {test.description}
+              {translate('expectedBehaviour')} {test.behavior}. {test.description}
             </p>
           )}
           <label>
-            Justificativa da associação
+            {translate('justificationOfTheAssociation')}
             <textarea
               required
               minLength={20}
@@ -262,8 +273,7 @@ export function RuleTestLinks({
               disabled={busy || !test || !newest || !!error || !active.data || refreshing}
               onChange={(e) => setConfirmedScope(e.target.checked ? fingerprint : null)}
             />{' '}
-            Revisei as versões e a relação entre comportamento, logsource e regra. Este vínculo não
-            comprova detecção.
+            {translate('iVeReviewedTheVersionsAndTheRelationship')}
           </label>
           <div className="form-actions">
             <button
@@ -271,7 +281,7 @@ export function RuleTestLinks({
               className="button primary"
               disabled={busy || !confirmed || !test || !newest || !!error || refreshing}
             >
-              Registrar revisão
+              {translate('registerRevision')}
             </button>
           </div>
         </form>

@@ -25,6 +25,9 @@
   --border: color-mix(in srgb, var(--steel) 72%, var(--graphite));
   --muted: color-mix(in srgb, var(--silver) 74%, var(--obsidian));
   --accent: var(--frost);
+  --sidebar-space: 248px;
+  --shell-inset: 14px;
+  --content-gutter: 36px;
   --control-border: color-mix(in srgb, var(--frost) 75%, var(--graphite));
   --accent-dim: color-mix(in srgb, var(--frost) 12%, var(--graphite));
   font-family: var(--font-sans);
@@ -36,6 +39,9 @@
 }
 * {
   box-sizing: border-box;
+}
+html {
+  scroll-padding-top: calc(var(--shell-inset) + 72px);
 }
 body {
   margin: 0;
@@ -260,64 +266,12 @@ summary {
   color: var(--muted);
   margin-top: 4px;
 }
-.workspace {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 12px 10px;
-  border: 1px solid var(--steel);
-  border-radius: 8px;
-  margin: 0 1px 24px;
-  font-size: 11px;
-  font-weight: 550;
-}
-.workspace small {
-  display: block;
-  font-size: 11px;
-  margin-top: 4px;
-}
-.workspace-choice {
-  flex: 1;
-  min-width: 0;
-}
-.workspace-picker {
-  display: grid;
-  gap: 5px;
-}
-.workspace-picker select {
-  min-width: 0;
-  width: 100%;
-  padding: 5px 7px;
-}
-.workspace-access {
+.console-access {
   display: flex;
   flex-direction: column;
   gap: 14px;
   text-align: center;
   padding: 24px;
-}
-.workspace-member-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.workspace-avatar {
-  height: 28px;
-  width: 28px;
-  display: grid;
-  place-items: center;
-  background: var(--steel);
-  color: var(--frost);
-  border: 1px solid var(--steel);
-  border-radius: 6px;
-  font-weight: 700;
-}
-.workspace-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--muted);
-  margin-left: auto;
 }
 .nav-group {
   margin-bottom: 22px;
@@ -362,43 +316,6 @@ summary {
   border-radius: 50%;
   margin-left: auto;
 }
-.sidebar-note {
-  margin-top: auto;
-  padding: 20px 12px;
-  border-bottom: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 11px;
-}
-.sidebar-note > svg {
-  color: var(--muted);
-  margin-bottom: 10px;
-}
-.sidebar-note strong {
-  display: block;
-  font-size: 12px;
-  color: var(--silver);
-}
-.sidebar-note p {
-  font-size: 11px;
-  margin-top: 4px;
-}
-.sidebar-note > span {
-  display: block;
-  border-top: 1px solid var(--steel);
-  margin-top: 18px;
-  padding-top: 13px;
-  color: var(--silver);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 1px;
-}
-.version {
-  font-size: 11px;
-  margin-left: 50px;
-  letter-spacing: 0;
-  font-weight: 400;
-  color: var(--muted);
-}
 .profile {
   display: flex;
   align-items: center;
@@ -442,8 +359,8 @@ summary {
   color: var(--silver);
 }
 .main-shell {
-  margin-left: 248px;
-  width: calc(100% - 248px);
+  margin-left: var(--sidebar-space);
+  width: calc(100% - var(--sidebar-space));
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -478,12 +395,6 @@ summary {
 .breadcrumb > svg:first-of-type {
   color: var(--muted);
 }
-.workspace-breadcrumb {
-  min-width: 0;
-}
-.workspace-mobile-name {
-  display: none;
-}
 .demo-pill {
   display: flex;
   align-items: center;
@@ -501,7 +412,7 @@ summary {
   color: var(--warning);
 }
 main {
-  padding: 36px;
+  padding: 32px var(--content-gutter);
   max-width: 1640px;
   width: 100%;
   margin: 0 auto;
@@ -1148,7 +1059,6 @@ tbody tr:hover {
 }
 .technique-cell:hover {
   background: var(--steel);
-  border-color: var(--muted);
 }
 .technique-cell code {
   font-size: 11px;
@@ -1677,7 +1587,7 @@ dd {
   place-items: center;
 }
 .login-layout {
-  min-height: calc(100dvh - 168px);
+  min-height: calc(100dvh - var(--login-header-height));
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr);
   align-items: center;
@@ -1686,15 +1596,6 @@ dd {
   margin: auto;
   padding: 40px 36px;
   background: none;
-}
-.login-brand > .brand {
-  padding: 0;
-  margin-bottom: 80px;
-  font-size: 34px;
-}
-.login-brand .eyebrow {
-  display: block;
-  color: var(--frost);
 }
 .login-brand h1 {
   font-size: clamp(36px, 3.5vw, 48px);
@@ -1707,27 +1608,6 @@ dd {
   font-size: 14px;
   max-width: 470px;
   line-height: 1.9;
-}
-.login-flow {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin: 43px 0;
-  color: var(--muted);
-}
-.login-flow > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--silver);
-}
-.login-flow svg {
-  width: 18px;
-}
-.login-brand .notice {
-  max-width: 430px;
-  font-size: 12px;
 }
 .login-card {
   padding: 34px;
@@ -1772,8 +1652,11 @@ dd {
   :root {
     font-size: 14px;
   }
+  :root {
+    --content-gutter: 44px;
+  }
   main {
-    padding: 42px 44px;
+    padding-block: 42px;
   }
   .nav-item {
     font-size: 12px;
@@ -1792,14 +1675,12 @@ dd {
   }
 }
 @media (max-width: 1150px) {
-  .sidebar {
-    width: 210px;
-    padding-left: 11px;
-    padding-right: 11px;
+  :root {
+    --sidebar-space: 224px;
+    --content-gutter: 22px;
   }
-  .main-shell {
-    margin-left: 210px;
-    width: calc(100% - 210px);
+  .sidebar {
+    padding-inline: 11px;
   }
   main {
     padding: 28px 22px;
@@ -2009,9 +1890,6 @@ dd {
     max-width: 90px;
     white-space: normal;
     text-align: right;
-  }
-  .version-grid {
-    grid-template-columns: 1fr;
   }
   .scope-list li {
     flex-wrap: wrap;
@@ -2409,7 +2287,7 @@ td > small {
   color: var(--offensive);
 }
 
-/* Workspace navigation and keyboard access. */
+/* Console navigation and keyboard access. */
 .skip-link {
   position: fixed;
   left: 16px;
@@ -2423,10 +2301,6 @@ td > small {
 }
 .skip-link:focus {
   top: 16px;
-}
-.workspace-lock {
-  margin-left: auto;
-  color: var(--muted);
 }
 .sidebar-close,
 .mobile-backdrop {
@@ -2700,6 +2574,7 @@ td {
 
 /* Access screen. */
 .login-page {
+  --login-header-height: 96px;
   min-height: 100dvh;
   background:
     radial-gradient(
@@ -2710,32 +2585,13 @@ td {
     var(--obsidian);
 }
 .login-header {
-  height: 96px;
+  height: var(--login-header-height);
   max-width: 1440px;
   padding: 0 48px;
   margin: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-.login-header .brand {
-  padding: 0;
-}
-.login-header > span:not(.brand) {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 1.5px;
-}
-.login-brand .eyebrow {
-  color: var(--frost);
-  font-size: 9px;
-  letter-spacing: 1.8px;
-}
-.login-brand h1 > span {
-  color: var(--frost);
+  justify-content: flex-end;
 }
 .login-access {
   min-width: 0;
@@ -2778,130 +2634,6 @@ td {
   font-size: 10px;
   color: var(--muted);
 }
-.login-context {
-  display: flex;
-  gap: 14px;
-  margin: 24px 8px 0;
-  align-items: flex-start;
-  color: var(--frost);
-}
-.login-context strong {
-  display: block;
-  font-weight: 500;
-  color: var(--silver);
-  font-size: 12px;
-  margin-bottom: 5px;
-}
-.login-context p {
-  font-size: 11px;
-  line-height: 1.8;
-}
-.login-context > svg {
-  margin-top: 3px;
-}
-.login-context > svg:last-child {
-  color: var(--muted);
-}
-.login-footer {
-  padding: 24px 48px;
-  min-height: 72px;
-  border-top: 1px solid var(--border);
-  font-size: 10px;
-  color: var(--muted);
-}
-.defense-visual {
-  position: relative;
-  height: 290px;
-  width: 400px;
-  max-width: 100%;
-  margin: 20px 0 0;
-}
-.defense-orbit {
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-}
-.orbit-outer {
-  width: 270px;
-  height: 270px;
-  border-style: dashed;
-}
-.orbit-inner {
-  width: 180px;
-  height: 180px;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--frost) 6%, transparent),
-    transparent
-  );
-}
-.defense-core {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: 100px;
-  height: 100px;
-  color: var(--frost);
-}
-.defense-core > span {
-  position: absolute;
-  top: 33px;
-  font-size: 20px;
-  font-weight: 500;
-  color: var(--silver);
-}
-.orbit-node {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  position: absolute;
-  background: var(--graphite);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 10px 13px;
-  font-size: 11px;
-  color: var(--silver);
-}
-.node-offensive {
-  left: 6%;
-  top: 24%;
-}
-.node-offensive svg {
-  color: var(--offensive);
-}
-.node-defensive {
-  right: 0;
-  top: 42%;
-}
-.node-defensive svg {
-  color: var(--defensive);
-}
-.node-validation {
-  left: 30%;
-  bottom: 13%;
-}
-.node-validation svg {
-  color: var(--purple);
-}
-.defense-caption {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font:
-    8px ui-monospace,
-    monospace;
-  letter-spacing: 1.5px;
-  color: var(--muted);
-}
-
 @media (min-width: 1550px) {
   :root {
     font-size: 14px;
@@ -2917,13 +2649,6 @@ td {
   }
 }
 @media (max-width: 1150px) {
-  .sidebar {
-    width: 224px;
-  }
-  .main-shell {
-    margin-left: 224px;
-    width: calc(100% - 224px);
-  }
   .topbar {
     padding: 0 24px;
   }
@@ -3001,22 +2726,17 @@ td {
     min-height: 64px;
     height: auto;
   }
-  .workspace-mobile-name {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .dashboard-grid {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
+  .login-page {
+    --login-header-height: 88px;
+  }
   .login-header {
-    height: 88px;
     padding: 0 24px;
   }
   .login-layout {
     display: block;
-    min-height: calc(100dvh - 160px);
     max-width: 460px;
     padding: 24px 20px 40px;
   }
@@ -3026,17 +2746,17 @@ td {
   .login-card {
     padding: 28px;
   }
-  .login-footer {
-    padding: 20px 24px;
-    gap: 10px;
-  }
   .profile {
     padding-bottom: 20px;
   }
 }
 @media (max-width: 600px) {
+  :root {
+    --shell-inset: 8px;
+    --content-gutter: 14px;
+  }
   main {
-    padding: 26px 16px;
+    padding: 26px var(--content-gutter);
   }
   .topbar {
     padding: 0 12px;
@@ -3135,10 +2855,6 @@ td {
   .step-number {
     grid-column: 3;
   }
-  .login-header > span:not(.brand) {
-    font-size: 8px;
-    letter-spacing: 1px;
-  }
   .login-card {
     padding: 26px 24px;
   }
@@ -3206,13 +2922,8 @@ td {
 }
 .sidebar > .brand,
 .sidebar > a,
-.workspace,
 .profile {
   flex-shrink: 0;
-}
-.sidebar-note {
-  margin-top: 16px;
-  padding: 16px 12px;
 }
 
 .subtle-tag {
@@ -3220,8 +2931,7 @@ td {
   color: var(--silver);
   border-color: var(--steel);
 }
-.tactic-column strong,
-.workspace-avatar {
+.tactic-column strong {
   color: var(--silver);
 }
 .legend-dot.muted {
