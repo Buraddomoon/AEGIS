@@ -1,16 +1,50 @@
 # Ambiente de desenvolvimento
 
-Use Python 3.13 e Node 24. Na máquina inicial, o interpretador está em `/home/IVPTER/.pyenv/versions/3.13.14/bin/python`; esse caminho não é requisito para outros desenvolvedores.
+Use Python 3.13, Node 24 e Docker com Compose. O Vite usa `127.0.0.1:18780`
+e encaminha `/api` para o FastAPI em `127.0.0.1:18781`. Se o Demo estiver
+no ar, `make dev-web` falha com `Port 18780 is already in use`.
 
-1. `make PYTHON=/caminho/python3.13 setup` cria venv, instala locks e gera `.env` privado.
-2. `make infra` inicia apenas os serviços ÆGIS PostgreSQL/Redis, com portas loopback 18782/18783. Não utiliza bancos de outros projetos.
-3. `make migrate` e `.venv/bin/python -m aegis.cli seed`.
-4. `.venv/bin/python -m aegis.cli bootstrap` cria seu administrador.
-5. Terminais separados: `make dev-api`, `make dev-worker`, `make dev-web`.
+## Iniciar com banco de desenvolvimento
 
-Vite atende 18780 e faz proxy `/api` para FastAPI 18781. Configure `PUBLIC_ORIGIN` com o endereço exato utilizado, incluindo esquema/porta. Não misture localhost e 127.0.0.1 no browser. `SECURE_COOKIES=false` se limita ao HTTP local. Não existe CORS permissivo.
+1. Rode `docker compose ls --all` para identificar o Demo, se houver. Pare-o com
+   `docker compose stop` no checkout original, usando os mesmos arquivos
+   Compose da listagem. Isso libera as portas publicadas e mantém o volume.
+2. Use um checkout separado, com `.env` próprio. Rode `make setup` ou
+   `make PYTHON=/caminho/python3.13 setup` se o Python 3.13 estiver fora do PATH.
+3. Inicie PostgreSQL e Redis no projeto `aegis-dev`. Com o nome padrão,
+   `make infra` pode reaproveitar o banco do Demo mesmo em outro checkout.
 
-O Compose completo e o Vite usam a mesma porta 18780; interrompa os serviços de aplicação antes de desenvolver com Vite. Banco/Redis podem continuar ativos. `make down` não remove volumes; o override de desenvolvimento continua associado ao projeto até os containers serem recriados sem ele.
+   ```bash
+   COMPOSE_PROJECT_NAME=aegis-dev make infra
+   docker compose -p aegis-dev -f docker-compose.yml -f infra/compose.dev.yml ps
+   ```
+
+   Confirme que os dois serviços estão saudáveis e que usam as portas
+   `18782` e `18783`. Só então rode a migração e o seed. Use o bootstrap na
+   primeira sessão para criar a conta administrativa.
+
+   ```bash
+   make migrate
+   .venv/bin/python -m aegis.cli seed
+   .venv/bin/python -m aegis.cli bootstrap
+   ```
+4. Rode `make dev-api`, `make dev-worker` e `make dev-web` em terminais
+   separados no checkout de desenvolvimento. Abra
+   **http://localhost:18780** e confira o proxy com
+   `curl -fsS http://localhost:18780/api/v1/health/ready`.
+
+Use o endereço exato de `PUBLIC_ORIGIN` no navegador, incluindo esquema, host
+e porta. O `.env` gerado usa `http://localhost:18780` e
+`SECURE_COOKIES=false` para HTTP local.
+
+Para voltar ao Demo, encerre os três processos de desenvolvimento e pare
+PostgreSQL e Redis de desenvolvimento.
+
+```bash
+docker compose -p aegis-dev -f docker-compose.yml -f infra/compose.dev.yml stop db redis
+```
+
+Depois, retome os contêineres do [Demo existente](../operations/deployment.md#demo-local-existente).
 
 Locks Python são específicos a CPython 3.13/Linux x86_64, com hashes de wheels. Para outra plataforma, revise `python scripts/lock_dependencies.py` e `--dev`, execute testes e atualize o ADR. Não remova verificação de hashes para contornar incompatibilidades sem uma resolução revisada. Node usa `npm ci` e lock de integridade.
 

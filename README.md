@@ -26,30 +26,50 @@ necessário; cada issue delimita a entrega, subissues, dependências e aceite.
 
 ## Executar localmente
 
-Ambiente validado: Linux x86_64, Docker Engine com Compose, Make, Git e Python 3.13.
-O host precisa de acesso ao repositório e internet para o primeiro build.
-Node/Python de desenvolvimento não são necessários dentro do host para executar
-as aplicações em containers; Python no host gera a configuração local.
+Use Linux x86_64, Docker Engine em execução com Compose, Make, Git e Python 3.13.
+O primeiro build precisa de internet. O Python do host gera a configuração
+local. O build do frontend usa Node dentro do Docker.
+
+Antes de subir o Demo, confira se já existe um servidor na porta `18780`.
 
 ```bash
-git clone git@github.com:Buraddomoon/AEGIS.git aegis
-cd aegis
-make up
-make bootstrap
+curl -fsS http://localhost:18780/api/v1/health/ready
 ```
 
-Abra **http://localhost:18780**. O bootstrap solicita seu usuário e senha; não há
-credenciais padrão. `make up` gera `.env` privado com segredos aleatórios,
-constrói a aplicação, aplica migrações, faz seed e inicia API/worker/PostgreSQL/Redis.
-O gerador preserva configurações válidas e recusa arquivos inseguros ou segredos
-vazios: **não copie `.env.example` para `.env`**.
+Se a resposta mostrar `"status":"ready"`, abra **http://localhost:18780** e use
+sua conta existente. Se a porta estiver ocupada ou você quiser atualizar essa
+instalação, siga o [guia do Demo local](docs/operations/deployment.md#demo-local-existente).
 
-Sem Make: `python3 scripts/init_env.py`, `docker compose up -d --build` e
+Em uma instalação nova, com a porta livre, execute o seguinte.
+
+```bash
+git clone https://github.com/Buraddomoon/AEGIS.git aegis
+cd aegis
+make up
+```
+
+`make up` gera o `.env` privado, constrói a aplicação, aplica migrações, faz
+seed e inicia API, worker, PostgreSQL e Redis. O gerador cria segredos próprios
+para a instalação e reaproveita uma configuração válida.
+
+```bash
+curl -fsS --retry 10 --retry-connrefused --retry-delay 2 --max-time 5 \
+  http://localhost:18780/api/v1/health/ready
+```
+
+Quando a API retornar `"status":"ready"`, rode `make bootstrap` para criar sua
+conta administrativa. Entre com essa conta em **http://localhost:18780**.
+Se a API continuar indisponível, [consulte o estado e os logs](docs/operations/deployment.md#demo-local-existente).
+
+Sem Make, use `python3 scripts/init_env.py` e `docker compose up -d --build`.
+Depois da checagem de prontidão, use
 `docker compose run --rm migrate python -m aegis.cli bootstrap`.
 
-Para parar: `make down`, preservando o volume do banco. A API publica somente
-127.0.0.1:18780; banco/Redis não publicam portas no Compose padrão. Não instale
-Wazuh para usar o Demo. [Instalação e solução de problemas](docs/operations/deployment.md).
+Para parar a instalação padrão, use `docker compose stop` no checkout que
+a iniciou. O comando preserva os contêineres e o volume para a próxima
+[partida do Demo](docs/operations/deployment.md#demo-local-existente).
+Para editar o frontend com recarga automática, siga o
+[guia de desenvolvimento](docs/development/setup.md).
 
 ## Demonstração em sete passos
 
@@ -190,13 +210,11 @@ Versões/hashes estão nos locks. [Licenças e dados de terceiros](THIRD_PARTY_N
 
 ## Desenvolvimento e verificações
 
-Requisitos adicionais: Python 3.13, Node 24/npm e Firefox para E2E. Locks Python
-específicos a CPython 3.13/Linuxx86_64; não remover hashes para contornar outra plataforma.
+Prepare o banco de desenvolvimento pelo [guia de desenvolvimento](docs/development/setup.md).
+Os checks usam Python 3.13 e Node 24/npm. O E2E usa Firefox. Os locks Python
+são específicos a CPython 3.13 em Linux x86_64.
 
 ```bash
-make setup                 # aceita PYTHON=/caminho/python3.13
-make infra                 # PostgreSQL/Redis próprios em 127.0.0.1:18782/18783
-make migrate
 make test                  # domínio, PostgreSQL e React
 make lint
 make build
@@ -205,10 +223,8 @@ make e2e                   # navegador/API/worker reais; schema descartável
 make release-check         # versões, links locais, cabeçalhos PNG e padrões de segredos
 ```
 
-Não execute suítes que compartilham Redis DB 15 simultaneamente. Testes não truncam
-as tabelas da aplicação. O E2E usa schema e credenciais temporários e produz as
-capturas Demo. O Compose completo e `make dev-web` disputam18780; siga a
-[configuração de desenvolvimento](docs/development/setup.md).
+Execute em sequência as suítes que compartilham o Redis DB 15. O E2E usa schema
+e credenciais temporários e produz as capturas do Demo.
 
 CI principal valida lint/tipos, PostgreSQL/React, build e auditoria, com cache e
 cancelamento de runs redundantes. Uma revisão de fonte separada confere mudanças
