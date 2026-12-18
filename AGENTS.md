@@ -1,31 +1,25 @@
 # ÆGIS — instruções para sessões independentes
 
-## Unidade de trabalho
+## Agent sessions
 
-O GitHub é a fonte de execução: [índice das sessões](https://github.com/Buraddomoon/AEGIS/issues/1).
-Trabalhe somente na issue escolhida pelo usuário e nas subissues dela; se ele
-escolher uma subissue, não implemente as irmãs. **Pare ao concluir esse escopo.**
-Não avance automaticamente para a próxima feature. Bloqueio externo deve ser
-registrado na issue, sem inventar evidência ou ampliar a autorização.
+[CONTRIBUTING.md](CONTRIBUTING.md) defines the contribution rules for everyone, including the [Git workflow](CONTRIBUTING.md#branches), [pull request process](CONTRIBUTING.md#opening-a-pull-request) and [evidence-only workflow](CONTRIBUTING.md#issues-that-close-without-a-pull-request). The pinned map issue gives the delivery context and shared scope boundaries.
 
-Leia o [guia curto](docs/development/session-workflow.md), a issue/dependências e
-somente os arquivos/ADRs pertinentes. Não carregar todo PROGRESS, todos os ADRs ou
-o chat antigo. O [histórico técnico](docs/development/agent-history-2026-11-10.md)
-preserva as instruções detalhadas anteriores para consulta por assunto.
+```text
+In the repository Buraddomoon/AEGIS, work only on issue #NUMBER.
+Read CONTRIBUTING.md, AGENTS.md, the pinned map issue and the documents
+and ADRs cited in the issue. Do not depend on earlier chat history.
+Check that every blocking issue is closed.
+Create the issue branch from origin/main, deliver only that scope, open the
+pull request to main following the template, record the evidence and stop.
+For an acceptance issue, record the SHA and the evidence index instead.
+```
 
-## Git obrigatório
-
-- Repositório privado Buraddomoon/AEGIS; somente main. Sem branches, PRs,
-  force push, rebase de histórico publicado ou mudança de visibilidade.
-- Commits Conventional Commits pequenos e coerentes; referência Refs #N ou
-  Closes #N na subissue pertinente. Não fechar pai com filhos pendentes.
-- Antes de cada commit: revisar staged e segredos, check rápido pertinente,
-  `git diff --cached --check`, `.venv/bin/python scripts/check_staged.py` e
-  `.venv/bin/python scripts/check_release.py`.
-- Tentar `git push origin main` após cada commit; já autorizado. Em conflito,
-  preservar trabalho e parar somente a sincronização, sem sobrescrever remoto.
-- Não adicionar .env, .local, chaves, dumps, logs, credenciais ou gerados.
-  Não incluir alterações locais de outra tarefa só para limpar a árvore.
+- Work only on the chosen issue and **stop when its scope is done**; never move on to the next issue automatically. Record an external blocker on the issue without inventing evidence or widening an authorization.
+- Read only the files and ADRs the issue needs. Do not load the whole PROGRESS, every ADR or old chats; the [technical history](docs/development/agent-history-2026-11-10.md) is searched by subject.
+- Never commit or push to `main`, never force push, never rewrite published history and never change the repository visibility. The owner merges and closes the issue.
+- Before each commit: review the staged diff for secrets and scope, run the relevant fast check, `git diff --cached --check`, `.venv/bin/python scripts/check_staged.py` and `.venv/bin/python scripts/check_release.py`.
+- Never add `.env`, `.local`, keys, dumps, logs, credentials or generated files, and never include local changes from another task to clean the tree.
+- Report in the session handoff the pull request or evidence record, the checks actually run, failures, limitations and pending validation. Do not fabricate metrics or evidence.
 
 ## Arquitetura e integridade
 
@@ -252,11 +246,6 @@ Não iniciar labs automaticamente com desenvolvimento/CI. Não resetar a fonte.
   Demo anterior preservado; sem implantação, migração de originais ou operação
   Linux/Wazuh/SIEM. Provas em docs/evidence/lab-registry-2026-11-25/README.md
   e checkpoint em docs/development/lab-registry-checkpoint.md. Parar neste escopo.
-
-Ao terminar: comentário na issue com comportamento entregue, arquivos relevantes,
-testes realmente executados, falhas/limitações, commits/último hash/mensagem e
-sincronização. Atualizar checkpoint curto quando necessário. Não fabricar /compact
-(não há ferramenta para isso), métricas ou evidência. Não iniciar outra entrega.
 
 - #26 com aceite offline em27/11: #111/#112/#113 atendidas. Catálogo host-only
   opt-in de perfis Wazuh, referências privadas, revisão/hash, diagnóstico de um

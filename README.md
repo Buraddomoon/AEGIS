@@ -17,10 +17,11 @@ privada registrada em AGENTS.md; esta entrega não alterou visibilidade.
 [Achado e limites da revisão](docs/evidence/release-2026-11-16/SECURITY.md).
 Não é SIEM, EDR ou shell remoto.
 
-Para desenvolver em sessões independentes, escolha uma entrega no
-[índice de issues](https://github.com/Buraddomoon/AEGIS/issues/1) e use o
-[guia de sessão](docs/development/session-workflow.md). O chat anterior não é
-necessário; cada issue delimita a entrega, subissues, dependências e aceite.
+Para contribuir, siga o [CONTRIBUTING.md](CONTRIBUTING.md): uma issue por entrega,
+uma branch saindo de `main` e um pull request revisado pelo dono. A issue fixada
+no topo da [lista de issues](https://github.com/Buraddomoon/AEGIS/issues) é o mapa
+do projeto; o [guia de sessão](docs/development/session-workflow.md) orienta sessões
+independentes.
 
 ![Dashboard real do Demo, com dados sintéticos identificados](docs/images/overview.png)
 

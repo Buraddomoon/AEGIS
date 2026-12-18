@@ -1,41 +1,38 @@
 # Trabalhar no ÆGIS em uma sessão nova
 
-O [índice no GitHub](https://github.com/Buraddomoon/AEGIS/issues/1) organiza as
-entregas e subissues. A conversa antiga não é requisito para desenvolver.
+A issue fixada no topo da [lista de issues](https://github.com/Buraddomoon/AEGIS/issues)
+é o mapa das entregas. As regras de issue, branch, commit e pull request estão em
+[CONTRIBUTING.md](../../CONTRIBUTING.md). A conversa antiga não é requisito para desenvolver.
 
 ## Prompt para iniciar
 
 ```text
-No repositório Buraddomoon/AEGIS, trabalhe somente na issue #NUMERO e nas
-subissues dela. Leia AGENTS.md e docs/development/session-workflow.md.
-Confira dependências, estado dos arquivos e critérios de aceite da issue.
-Implemente e valide somente esse escopo. Se faltar ambiente ou autorização,
-registre o bloqueio concreto. Ao concluir, informe testes/commits e pare.
+In the repository Buraddomoon/AEGIS, work only on issue #NUMBER.
+Read CONTRIBUTING.md, AGENTS.md, the pinned map issue and the documents
+and ADRs cited in the issue. Do not depend on earlier chat history.
+Check that every blocking issue is closed.
+Create the issue branch from origin/main, deliver only that scope, open the
+pull request to main following the template, record the evidence and stop.
+For an acceptance issue, record the SHA and the evidence index instead.
 ```
 
-Use o número de uma subissue para uma sessão ainda menor. O índice agrupa o
-produto inteiro; não deve ser solicitado como uma sessão de implementação.
+O mapa agrupa o produto inteiro; não deve ser solicitado como uma sessão de implementação.
 
 ## Contexto mínimo e leitura por assunto
 
-1. `git status --short --branch` e a issue escolhida, seu pai e bloqueadores.
-2. `AGENTS.md` e este guia. Os arquivos técnicos de entrada estão na issue.
+1. `git status --short --branch` e a issue escolhida com seus bloqueadores.
+2. `CONTRIBUTING.md`, `AGENTS.md` e este guia. Os arquivos técnicos de entrada estão na issue.
 3. Abra só os ADRs/runbooks pertinentes. Para detalhe antigo, busque o assunto em
    [histórico técnico](agent-history-2026-11-10.md) ou [PROGRESS](../PROGRESS.md),
    sem ler os arquivos inteiros por padrão.
 4. Confira o comportamento real: issue, roadmap e documentação são inventário,
    não substituem código/testes/artefatos atuais.
 
-Cada pai é uma capacidade percebida pelo usuário. Cada filho é uma unidade
-técnica com objetivo, contexto, escopo, dependências, aceite e testes. Relações
-pai/filho e dependências de entregas usam recursos nativos do GitHub. Comentários
-registram provas, bloqueios e handoff curto. Não duplicar status no Obsidian.
-
-O modelo de corpo/nomenclatura foi consultado em memory-os/00 - padrões/
-Padrao-Issue.md. Particularidades AEGIS prevalecem: privado, somente main,
-Conventional Commits frequentes e push direto, sem branch/PR/fluxo de promoção.
-Tipos nativos não estão disponíveis neste repositório pessoal; não simular
-Feature/Task com labels. As subissues recebem apenas a área técnica do título.
+Issues novas são planas, sem pai/filho, com dependências em links nativos
+*blocked by*. Cada issue leva uma branch própria saindo de `origin/main` e um
+pull request para `main`; somente o dono faz o merge e fecha a issue depois do
+SHA em `main`. Issues antigas mantêm a estrutura pai/filho com que foram criadas.
+Comentários registram provas, bloqueios e handoff curto.
 
 ## Planejamento não é uma lista de defeitos do MVP
 
@@ -95,11 +92,11 @@ Para retomar especificamente a issue4, o
 nova execução nem replay; não iniciar outra feature a partir desse checkpoint.
 
 Antes de commit, revisar somente os arquivos do escopo, testes pertinentes,
-staged/segredos e checks do AGENTS. Referenciar a subissue; não fechar pai antes
-de todos os filhos e do aceite conjunto. Push em origin/main após cada commit.
+staged/segredos e checks do AGENTS. Commits e pull request seguem
+[CONTRIBUTING.md](../../CONTRIBUTING.md#commits); nunca push direto em `main`.
 
-No comentário final, registrar resultado, comandos e contagens efetivos, arquivos,
-commits/último hash/mensagem, sincronização, limitações e bloqueios. Diferenciar
+No pull request (ou na issue, para entregas sem pull request), registrar resultado,
+comandos e contagens efetivos, arquivos, limitações e bloqueios. Diferenciar
 implementado, testado por fixture, validado em ensaio real e implantado. Sem
 aprovação/ambiente, não declarar concluída a parte dependente. Encerrar a sessão
 sem iniciar outra entrega.

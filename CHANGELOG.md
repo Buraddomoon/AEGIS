@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Contribution workflow: flat issues with a fixed body and labels, one branch per
+  issue and a reviewed pull request to `main`, documented in `CONTRIBUTING.md`
+  with issue and pull request templates.
+
 ## Continuidade 2026-11-09 — snapshots automáticos Demo
 
 - Solicitação transacional por nova ocorrência emitida, geração pelo worker e
