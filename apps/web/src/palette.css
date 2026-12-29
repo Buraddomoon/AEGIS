@@ -1,0 +1,54 @@
+/* ÆGIS palette. The five source colors live in style.css; here each one keeps a
+   single role in the console. Loaded after console.css, which stays unchanged:
+   removing the import in main.tsx restores the previous colors.
+
+   Obsidian    page background and fields
+   Graphite    surfaces
+   Steel Blue  borders and depth
+   Frost Blue  interaction and reflections
+   Silver      text */
+.app-shell {
+  --blue: var(--steel);
+  --page: var(--obsidian);
+  --surface: var(--graphite);
+  --surface-inset: color-mix(in srgb, var(--steel) 34%, var(--graphite));
+  --surface-hover: color-mix(in srgb, var(--steel) 54%, var(--graphite));
+  --hairline: var(--steel);
+  --fill: var(--steel);
+  --fill-hover: color-mix(in srgb, var(--steel) 76%, var(--frost));
+  --tag: var(--steel);
+  --action: var(--frost);
+  --action-hover: color-mix(in srgb, var(--frost) 72%, var(--silver));
+  --field: var(--obsidian);
+  --field-border: color-mix(in srgb, var(--frost) 62%, var(--steel));
+  --liquid-tint: var(--frost);
+}
+
+/* Steel Blue draws the edges that tone alone separated before. */
+.app-shell :is(.panel, .metric, .overview-banner) {
+  border: 1px solid var(--steel);
+}
+.app-shell :is(.panel, .metric, .overview-banner)::after {
+  inset: -1px;
+}
+
+/* Frost Blue marks what can be acted on, with Obsidian text for contrast. */
+.app-shell .button.primary,
+.app-shell .button.primary:hover:not(:disabled) {
+  color: var(--obsidian);
+}
+
+/* Reflections use Frost Blue instead of the brighter status blue. */
+.app-shell .nav-item.active {
+  box-shadow:
+    inset 0 1px color-mix(in srgb, var(--silver) 34%, transparent),
+    0 4px 20px color-mix(in srgb, var(--frost) 26%, transparent);
+}
+.app-shell :is(.panel, .metric, .overview-banner, .sidebar, .modal)::after {
+  background: radial-gradient(
+    260px circle at var(--glow-x, 50%) var(--glow-y, 0%),
+    color-mix(in srgb, var(--silver) 62%, var(--frost)),
+    color-mix(in srgb, var(--frost) 62%, transparent) 45%,
+    transparent 78%
+  );
+}

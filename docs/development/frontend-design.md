@@ -119,6 +119,7 @@ as superfícies de vidro ficam opacas.
 puxador é um atalho para ponteiro; o botão da topbar atende o teclado.
 
 [style.css](../../apps/web/src/style.css) define a paleta, o layout e os estados.
+[palette.css](../../apps/web/src/palette.css) aplica cada cor da paleta ao seu papel no console.
 [effects.css](../../apps/web/src/effects.css) concentra raios, densidades,
 reflexos e sombras. O volume resulta de luz radial junto à borda superior,
 degradê de preenchimento, bordas assimétricas e sombra interna. O contraste de

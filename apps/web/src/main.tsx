@@ -8,6 +8,7 @@ import { SurfaceEffects } from './SurfaceEffects'
 import './style.css'
 import './effects.css'
 import './console.css'
+import './palette.css'
 
 // A history restoration may otherwise show the previous DOM and query cache
 // before membership can be checked again.

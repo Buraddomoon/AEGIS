@@ -16,6 +16,8 @@
   application version 1.0.0 in the console and API metadata.
 - Clear blue glass for the toolbar, menu, dialogs, messages and chart tooltip, over
   flat, lighter blue cards with pointer light and hover states.
+- Console colors follow the ÆGIS palette by role: Obsidian background, Graphite
+  surfaces, Steel Blue borders, Frost Blue interaction and Silver text.
 - The console menu opens over the page, from its button or by pulling the left edge.
 - Lists, calendars, checkboxes and file choice drawn in the console's own style. Touch
   keeps the system pickers.
