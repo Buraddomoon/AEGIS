@@ -261,9 +261,17 @@ export function useAction() {
   }
   return { busy, run }
 }
-export function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
+export function Submit({
+  busy,
+  disabled,
+  children,
+}: {
+  busy: boolean
+  disabled?: boolean
+  children: ReactNode
+}) {
   return (
-    <button type="submit" className="button primary" disabled={busy}>
+    <button type="submit" className="button primary" disabled={busy || disabled}>
       {busy ? <LoaderCircle size={17} className="spin" /> : <Check size={17} />} {children}
     </button>
   )

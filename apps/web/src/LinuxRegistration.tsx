@@ -134,7 +134,8 @@ export function LinuxRegistration({ onClose }: { onClose: () => void }) {
             {translate('cancel')}
           </button>
           <Submit
-            busy={busy || connections.isLoading || !!connections.error || (registry && !entry)}
+            busy={busy || connections.isLoading}
+            disabled={!!connections.error || (registry && !entry)}
           >
             {translate('registerBinding')}
           </Submit>

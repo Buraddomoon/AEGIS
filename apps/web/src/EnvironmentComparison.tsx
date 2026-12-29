@@ -161,10 +161,12 @@ export function EnvironmentComparison() {
     <Panel
       title={translate('comparisonBetweenLaboratories')}
       subtitle={translate('twoExplicitHistoricalClippingsReadOnlyWithoutStarting')}
+      action={
+        <button className="button" onClick={() => setOpen(!open)}>
+          {open ? translate('closeLaboratoryComparison') : translate('chooseTwoLaboratories')}
+        </button>
+      }
     >
-      <button className="button" onClick={() => setOpen(!open)}>
-        {open ? translate('closeLaboratoryComparison') : translate('chooseTwoLaboratories')}
-      </button>
       {open && <EnvironmentForm />}
     </Panel>
   )

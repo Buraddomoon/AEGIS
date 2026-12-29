@@ -14,6 +14,11 @@
   with issue and pull request templates.
 - Liquid Glass console and translucent login card, updated ÆGIS favicon, and
   application version 1.0.0 in the console and API metadata.
+- Clear blue glass for the toolbar, menu, dialogs, messages and chart tooltip, over
+  flat, lighter blue cards with pointer light and hover states.
+- The console menu opens over the page, from its button or by pulling the left edge.
+- Lists, calendars, checkboxes and file choice drawn in the console's own style. Touch
+  keeps the system pickers.
 - The console selects the account's workspace automatically and keeps the
   existing workspace access controls.
 

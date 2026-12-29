@@ -70,7 +70,9 @@ try {
   }
 
   async function visit(route) {
-    await page.evaluate((target) => { location.hash = target }, route)
+    await page.evaluate((target) => {
+      location.hash = target
+    }, route)
     await page.waitForFunction(
       (target) =>
         document.querySelector('.nav-item[aria-current="page"]')?.getAttribute('href') ===
@@ -86,7 +88,10 @@ try {
   await page.waitForSelector('.login-card')
   assert.equal(await page.title(), 'ÆGIS')
   assert.equal(await page.$eval('html', (element) => element.lang), 'en')
-  assert.equal(await page.$eval('.login-card h2', (element) => element.textContent), labels.en.login)
+  assert.equal(
+    await page.$eval('.login-card h2', (element) => element.textContent),
+    labels.en.login,
+  )
   assert.equal(await page.$('.login-card [role="status"]'), null)
   assert.deepEqual(
     await page.$$eval(`${selector} option`, (items) => items.map((item) => item.label)),
@@ -104,7 +109,10 @@ try {
   }
   for (const locale of Object.keys(labels)) {
     await language(locale)
-    assert.equal(await page.$eval('.login-card h2', (element) => element.textContent), labels[locale].login)
+    assert.equal(
+      await page.$eval('.login-card h2', (element) => element.textContent),
+      labels[locale].login,
+    )
     for (const width of [1440, 768, 390]) {
       await setViewport(width)
       await assertViewport(page, `${locale} login at ${width}`)
@@ -140,10 +148,11 @@ try {
   await mobileNavigation(page, 'en')
   await setViewport(1440)
 
-  const identity = () => page.evaluate(async () => {
-    const response = await fetch('/api/v1/auth/me')
-    return response.ok ? (await response.json()).id : null
-  })
+  const identity = () =>
+    page.evaluate(async () => {
+      const response = await fetch('/api/v1/auth/me')
+      return response.ok ? (await response.json()).id : null
+    })
   const userId = await identity()
   assert(userId)
 
@@ -152,7 +161,10 @@ try {
     for (const locale of Object.keys(labels)) {
       await language(locale)
       await visit('overview')
-      assert.equal(await page.$eval('main h1', (element) => element.textContent), labels[locale].overview)
+      assert.equal(
+        await page.$eval('main h1', (element) => element.textContent),
+        labels[locale].overview,
+      )
       await page.click(`button[aria-label="${labels[locale].find}"]`)
       await page.waitForSelector('dialog[open]')
       if (width !== 768 && locale === 'en') await capture(`${locale}-quick-nav-${width}`)
@@ -163,11 +175,14 @@ try {
         await assertViewport(page, `${locale} ${route} at ${width}`)
         assert.equal(await page.title(), 'ÆGIS')
         assert.equal(await page.$eval('.version-dock', (element) => element.textContent), 'v1.0.0')
-        assert(await page.evaluate(() => {
-          const shell = document.querySelector('.main-shell').getBoundingClientRect()
-          const dock = document.querySelector('.version-dock').getBoundingClientRect()
-          return shell.bottom <= dock.top
-        }), 'The version strip must not overlap the scroll area')
+        assert(
+          await page.evaluate(() => {
+            const shell = document.querySelector('.main-shell').getBoundingClientRect()
+            const dock = document.querySelector('.version-dock').getBoundingClientRect()
+            return shell.bottom <= dock.top
+          }),
+          'The version strip must not overlap the scroll area',
+        )
         await page.$eval(selector, (element) => {
           const rect = element.getBoundingClientRect()
           if (rect.left < 0 || rect.right > innerWidth || rect.width === 0) {
@@ -176,7 +191,8 @@ try {
         })
         assert.equal(await page.$('.workspace-picker, .sidebar-note'), null)
         if (
-          (width !== 768 && ['overview', 'attack', 'coverage', 'executions', 'settings'].includes(route)) ||
+          (width !== 768 &&
+            ['overview', 'attack', 'coverage', 'executions', 'settings'].includes(route)) ||
           (width === 768 && locale === 'pt-BR' && route === 'overview')
         ) {
           await capture(`${locale}-${route}-${width}`)
@@ -194,9 +210,17 @@ try {
   assert.equal(await page.$eval('html', (element) => element.lang), 'pt-BR')
   assert.equal(await identity(), userId)
   await setViewport(1440)
+  await page.click('button[aria-label="Abrir menu"]')
+  await page.waitForFunction(
+    () => document.querySelector('.sidebar.mobile-open')?.getBoundingClientRect().left >= 0,
+    { polling: 100 },
+  )
   await page.click('button[aria-label="Sair"]')
   await page.waitForSelector('.login-card')
-  assert.equal(await page.$eval('.login-card h2', (element) => element.textContent), labels['pt-BR'].login)
+  assert.equal(
+    await page.$eval('.login-card h2', (element) => element.textContent),
+    labels['pt-BR'].login,
+  )
   await page.type('input[autocomplete="username"]', username)
   await page.type('input[autocomplete="current-password"]', password)
   await page.click('button[type="submit"]')
@@ -205,8 +229,12 @@ try {
   assert.deepEqual(errors, [])
 
   const result = {
-    browser: engine, locales: Object.keys(labels), widths: [1440, 768, 390],
-    routes: routes.length, screenshots, browserErrors: errors,
+    browser: engine,
+    locales: Object.keys(labels),
+    widths: [1440, 768, 390],
+    routes: routes.length,
+    screenshots,
+    browserErrors: errors,
   }
   await writeFile(join(output, `${engine}-result.json`), JSON.stringify(result, null, 2))
   console.log(JSON.stringify(result))

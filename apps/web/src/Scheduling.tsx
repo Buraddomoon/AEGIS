@@ -302,7 +302,7 @@ export function ScheduleForm({ onClose }: { onClose: () => void }) {
           <button type="button" className="button" onClick={onClose}>
             {translate('cancel')}
           </button>
-          <Submit busy={busy || !supported || (real && !confirmedReal)}>
+          <Submit busy={busy} disabled={!supported || (real && !confirmedReal)}>
             {translate('createPlan')}
           </Submit>
         </div>
@@ -593,7 +593,7 @@ function ScheduleView({ id, user }: { id: string; user: User }) {
               <button type="button" className="button" onClick={() => setIntent(null)}>
                 {translate('back')}
               </button>
-              <Submit busy={busy || (intent === 'approve' && !confirmed)}>
+              <Submit busy={busy} disabled={intent === 'approve' && !confirmed}>
                 {intent === 'approve'
                   ? real
                     ? translate('authorizeRealPlan')

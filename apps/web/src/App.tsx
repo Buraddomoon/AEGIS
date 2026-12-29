@@ -18,7 +18,6 @@ import {
   Menu,
   Radio,
   Settings2,
-  Shield,
   ShieldCheck,
   Workflow,
   X,
@@ -48,7 +47,9 @@ import Login from './Login'
 import { Brand } from './Brand'
 import { LanguageSelector } from './LanguageSelector'
 import { messages, translate, useLocale } from './i18n'
+import { FieldPopover } from './FieldPopover'
 import { QuickNavigation } from './QuickNavigation'
+import { useDrawerDrag } from './useDrawerDrag'
 
 const navigation = () => [
   {
@@ -88,10 +89,11 @@ const navigation = () => [
 export default function App() {
   useLocale()
   const [route, setRoute] = useState(location.hash.slice(1) || 'overview'),
-    [mobile, setMobile] = useState(false)
+    [menuOpen, setMenuOpen] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
+  const menuEdgeRef = useRef<HTMLDivElement>(null)
   const [quickNav, setQuickNav] = useState(false)
   const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null)
   const [sessionEnded, setSessionEnded] = useState(false)
@@ -143,7 +145,7 @@ export default function App() {
       // identity query attached so a subsequent successful login can update it.
       if (!cache.getQueryData(['/auth/me'])) return
       setSessionEnded(true)
-      setMobile(false)
+      setMenuOpen(false)
       setQuickNav(false)
       setNotice(null)
       void cache.cancelQueries()
@@ -156,7 +158,7 @@ export default function App() {
   useEffect(() => {
     const update = () => {
       setRoute(location.hash.slice(1) || 'overview')
-      setMobile(false)
+      setMenuOpen(false)
     }
     addEventListener('hashchange', update)
     return () => removeEventListener('hashchange', update)
@@ -167,7 +169,7 @@ export default function App() {
     return () => clearTimeout(timeout)
   }, [notice])
   useEffect(() => {
-    if (!workspaceReady || mobile) return
+    if (!workspaceReady || menuOpen) return
     const shortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -176,9 +178,10 @@ export default function App() {
     }
     addEventListener('keydown', shortcut)
     return () => removeEventListener('keydown', shortcut)
-  }, [workspaceReady, mobile])
+  }, [workspaceReady, menuOpen])
+  useDrawerDrag(sidebarRef, menuEdgeRef, menuOpen, setMenuOpen, workspaceReady)
   useEffect(() => {
-    if (!mobile) return
+    if (!menuOpen) return
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const focusable = () =>
@@ -189,7 +192,7 @@ export default function App() {
       )
     focusable()[0]?.focus()
     const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobile(false)
+      if (event.key === 'Escape') setMenuOpen(false)
       if (event.key !== 'Tab') return
       const items = focusable(),
         first = items[0],
@@ -202,19 +205,13 @@ export default function App() {
         first?.focus()
       }
     }
-    const desktop = window.matchMedia('(min-width: 851px)')
-    const resize = () => {
-      if (desktop.matches) setMobile(false)
-    }
-    desktop.addEventListener('change', resize)
     addEventListener('keydown', keydown)
     return () => {
       document.body.style.overflow = previousOverflow
       removeEventListener('keydown', keydown)
-      desktop.removeEventListener('change', resize)
       menuRef.current?.focus()
     }
-  }, [mobile])
+  }, [menuOpen])
   useEffect(() => {
     if (workspaceReady) {
       mainRef.current?.focus({ preventScroll: true })
@@ -300,7 +297,7 @@ export default function App() {
         <a
           className="skip-link"
           href="#main"
-          inert={mobile}
+          inert={menuOpen}
           onClick={(event) => {
             event.preventDefault()
             mainRef.current?.focus()
@@ -308,33 +305,39 @@ export default function App() {
         >
           {translate('skipToContent')}
         </a>
-        {mobile && (
+        {menuOpen && (
           <button
             className="mobile-backdrop"
             aria-label={translate('closeNavigation')}
             tabIndex={-1}
-            onClick={() => setMobile(false)}
+            onClick={() => setMenuOpen(false)}
           />
         )}
+        <div
+          ref={menuEdgeRef}
+          className="menu-edge"
+          aria-hidden="true"
+          onClick={() => setMenuOpen(true)}
+        />
         <aside
           ref={sidebarRef}
           id="console-navigation"
-          className={`sidebar ${mobile ? 'mobile-open' : ''}`}
-          role={mobile ? 'dialog' : undefined}
-          aria-modal={mobile || undefined}
+          className={`sidebar ${menuOpen ? 'mobile-open' : ''}`}
+          role={menuOpen ? 'dialog' : undefined}
+          aria-modal={menuOpen || undefined}
           aria-label={translate('consoleMenu')}
         >
           <button
             className="icon-button sidebar-close"
             aria-label={translate('closeMenu')}
-            onClick={() => setMobile(false)}
+            onClick={() => setMenuOpen(false)}
           >
             <X size={20} />
           </button>
           <a
             href="#overview"
             aria-label={translate('gisOverview')}
-            onClick={() => setMobile(false)}
+            onClick={() => setMenuOpen(false)}
           >
             <Brand subtitle />
           </a>
@@ -346,7 +349,7 @@ export default function App() {
                   <a
                     key={item.id}
                     href={`#${item.id}`}
-                    onClick={() => setMobile(false)}
+                    onClick={() => setMenuOpen(false)}
                     className={`nav-item ${page === item.id ? 'active' : ''}`}
                     aria-current={page === item.id ? 'page' : undefined}
                   >
@@ -375,25 +378,28 @@ export default function App() {
             </button>
           </div>
         </aside>
-        <div className="main-shell" inert={mobile} tabIndex={-1}>
+        <div className="main-shell" inert={menuOpen} tabIndex={-1}>
           <header className="topbar">
             <div className="breadcrumb">
               <button
                 ref={menuRef}
                 className="icon-button mobile-menu"
-                aria-label={mobile ? translate('closeMenu') : translate('openMenu')}
-                aria-expanded={mobile}
+                aria-label={menuOpen ? translate('closeMenu') : translate('openMenu')}
+                aria-expanded={menuOpen}
                 aria-controls="console-navigation"
-                onClick={() => setMobile(!mobile)}
+                onClick={() => setMenuOpen(!menuOpen)}
               >
                 <Menu size={20} />
               </button>
-              <Shield size={16} />
               <span>{translate('console')}</span>
               <ChevronRight size={14} />
               <strong>{title}</strong>
             </div>
             <div className="topbar-actions">
+              <span className="local-pill">
+                <Monitor size={14} />
+                <span>{translate('localEnvironment')}</span>
+              </span>
               <LanguageSelector />
               <button
                 className="quick-nav-trigger"
@@ -404,10 +410,6 @@ export default function App() {
                 <span>{translate('goToAPage')}</span>
                 <kbd>{translate('ctrlK')}</kbd>
               </button>
-              <span className="local-pill">
-                <Monitor size={14} />
-                <span>{translate('localEnvironment')}</span>
-              </span>
             </div>
           </header>
           <main id="main" ref={mainRef} tabIndex={-1}>
@@ -460,6 +462,7 @@ export default function App() {
         {quickNav && (
           <QuickNavigation groups={visibleNavigation} onClose={() => setQuickNav(false)} />
         )}
+        <FieldPopover />
         <div className="sr-only" role="status">
           {notice && !notice.error ? notice.message : ''}
         </div>

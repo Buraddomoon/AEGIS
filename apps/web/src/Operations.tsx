@@ -529,7 +529,7 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
           {translate('exportHtml')}
         </button>
         <button
-          className="button quiet"
+          className="button"
           disabled={busy}
           onClick={() => void run(() => downloadReport(id, 'pdf'), translate('reportPdfExported'))}
         >
@@ -537,7 +537,7 @@ export function ExecutionDetail({ id, user }: { id: string; user: User }) {
           {translate('exportPdf')}
         </button>
         <button
-          className="button quiet"
+          className="button"
           disabled={busy}
           onClick={() =>
             void run(() => downloadReport(id, 'json'), translate('reportJsonExported'))

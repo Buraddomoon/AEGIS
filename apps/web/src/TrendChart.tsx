@@ -51,8 +51,8 @@ export default function TrendChart({ trend }: { trend: Coverage['trend'] }) {
               isAnimationActive={false}
               cursor={{ stroke: 'var(--frost)', strokeOpacity: 0.58, strokeDasharray: '3 4' }}
               contentStyle={{
-                background: 'linear-gradient(150deg, var(--steel), var(--graphite))',
-                border: '1px solid var(--glass-rim)',
+                background: 'var(--float-fill)',
+                border: '1px solid var(--float-edge)',
                 padding: '10px 13px',
               }}
               labelStyle={{ color: 'var(--silver)' }}

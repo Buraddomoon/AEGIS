@@ -1,0 +1,1167 @@
+/* Console materials. Cards, tables and controls are flat, solid blues separated by
+   tone. Liquid Glass belongs to what floats over the page: toolbar, menu, dialogs,
+   messages and chart tooltip. The login page is outside this file. */
+.app-shell {
+  --sidebar-space: 0px;
+  --menu-width: 292px;
+  --blue: color-mix(in srgb, var(--defensive) 16%, var(--steel));
+  --page: color-mix(in srgb, var(--blue) 34%, var(--obsidian));
+  --surface: color-mix(in srgb, var(--blue) 68%, var(--graphite));
+  --surface-inset: color-mix(in srgb, var(--blue) 92%, var(--graphite));
+  --surface-hover: color-mix(in srgb, var(--blue) 86%, var(--graphite));
+  --fill: color-mix(in srgb, var(--blue) 78%, var(--frost));
+  --fill-hover: color-mix(in srgb, var(--blue) 60%, var(--frost));
+  --action: color-mix(in srgb, var(--defensive) 44%, var(--steel));
+  --action-hover: color-mix(in srgb, var(--defensive) 48%, var(--steel));
+  --tag: color-mix(in srgb, var(--blue) 86%, var(--frost));
+  --hairline: color-mix(in srgb, var(--silver) 13%, transparent);
+  --field: color-mix(in srgb, var(--blue) 44%, var(--obsidian));
+  --field-border: color-mix(in srgb, var(--frost) 76%, var(--steel));
+  --muted: color-mix(in srgb, var(--silver) 84%, var(--steel));
+  --radius-panel: 18px;
+  --radius-control: 14px;
+  --liquid-tint: color-mix(in srgb, var(--defensive) 30%, var(--frost));
+  --liquid-fill: var(--steel);
+  --liquid-edge: color-mix(in srgb, var(--silver) 58%, transparent);
+  --liquid-seam: color-mix(in srgb, var(--frost) 48%, transparent);
+  --liquid-bevel:
+    inset 0 1px 0 color-mix(in srgb, var(--silver) 42%, transparent),
+    inset 1px 0 0 color-mix(in srgb, var(--silver) 14%, transparent),
+    inset 0 0 26px color-mix(in srgb, var(--frost) 14%, transparent);
+  --liquid-shadow: 0 20px 60px color-mix(in srgb, var(--obsidian) 55%, transparent);
+  --float-fill: var(--liquid-fill);
+  --float-edge: var(--liquid-edge);
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-sans);
+  background: var(--page);
+}
+.app-shell:lang(zh-CN) {
+  --font-sans:
+    -apple-system, 'PingFang SC', system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* Type: larger, tighter titles and body text that reads at arm's length. */
+.app-shell .page-heading {
+  margin-bottom: 24px;
+}
+.app-shell .page-heading h1 {
+  font-size: clamp(27px, 2.4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+}
+.app-shell .page-heading p {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.app-shell .eyebrow {
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.app-shell :is(.panel-heading h2, .test-card h2, .campaign-card h2, .lab-title h2) {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.app-shell :is(small, .result-card > p, .result-title small, .result-flags, .modal > p, .modal dd) {
+  font-size: 12px;
+}
+.app-shell
+  :is(.notice, .notice p, .button, .text-link, .test-card > p, .campaign-card > p, dd, label) {
+  font-size: 13px;
+}
+.app-shell :is(.table-title, .result-title strong, .connector-list strong, .worker-info strong) {
+  font-size: 13px;
+  font-weight: 600;
+}
+.app-shell :is(.panel-heading p, .panel-footnote, .metric p, .metric span, .overview-banner p) {
+  font-size: 12px;
+}
+
+/* Content: one opaque plane, no reflections, bevels or shadows. */
+.app-shell :is(.panel, .metric, .overview-banner) {
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+.app-shell .panel-heading {
+  padding-bottom: 16px;
+}
+.app-shell .panel-footnote {
+  background: none;
+  border-color: var(--hairline);
+}
+.app-shell .metric {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+}
+.app-shell .metric > div {
+  align-items: flex-start;
+  flex: 1;
+}
+.app-shell .metric > div > span {
+  font-size: 13px;
+  font-weight: 550;
+}
+.app-shell .metric > strong {
+  margin-top: 16px;
+  font-size: clamp(30px, 2.9vw, 40px);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.app-shell .metric p {
+  margin-top: 6px;
+}
+.app-shell .overview-banner {
+  background: var(--surface-inset);
+  padding: 16px 20px;
+}
+.app-shell .overview-banner strong {
+  font-size: 15px;
+}
+.app-shell :is(.banner-icon, .connector-icon, .test-icon, .empty-icon) {
+  border: 0;
+  border-radius: 11px;
+  background: var(--fill);
+}
+.app-shell .empty h3 {
+  font-size: 15px;
+  color: var(--silver);
+}
+.app-shell .empty p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.app-shell .outcome-ring > div {
+  background: var(--surface);
+}
+.app-shell .chart-legend .legend-dot {
+  width: 8px;
+  height: 8px;
+}
+.app-shell .chart .recharts-default-tooltip {
+  border-radius: 12px;
+  box-shadow: var(--float-shadow);
+}
+.app-shell .chart .recharts-tooltip-item {
+  font-size: 12px;
+}
+.app-shell :is(.workflow-steps > a, .gap-grid > div, .operational-findings > li),
+.app-shell :is(.operational-summary, .operational-counts) > div {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-inset);
+}
+.app-shell .workflow-steps strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.app-shell .workflow-steps p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.app-shell :is(.scope-details, .schedule-detail details, .file-label) {
+  border-radius: 12px;
+}
+.app-shell .scope-details {
+  border: 0;
+  background: var(--surface-inset);
+}
+.app-shell main > .scope-details {
+  background: var(--surface);
+}
+.app-shell .run-meta {
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.app-shell .lab-details {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-inset);
+}
+.app-shell .result-card {
+  padding: 20px 0;
+  border-top: 1px solid var(--hairline);
+}
+.app-shell .notice {
+  border: 0;
+  border-radius: 12px;
+}
+.app-shell .badge,
+.app-shell .subtle-tag,
+.app-shell .technique-tag {
+  border-color: transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  font-weight: 550;
+}
+
+/* Lists and tables: hairlines between rows, no boxed headers. */
+.app-shell table {
+  background: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .table-scroll {
+  background: none;
+}
+.app-shell th {
+  padding-block: 10px;
+  background: none;
+  border-top: 0;
+  border-color: var(--hairline);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.app-shell td {
+  padding-block: 14px;
+  border-color: var(--hairline);
+  font-size: 13px;
+}
+.app-shell :is(.outcome-list, .connector-list) > div,
+.app-shell :is(.scope-list li, .detail-row, .integration-row, .pagination, footer),
+.app-shell :is(.test-footer, .campaign-actions, .catalog-history-row, .quick-nav-help) {
+  border-color: var(--hairline);
+}
+.app-shell pre {
+  border: 0;
+  border-radius: 12px;
+  background: var(--obsidian);
+}
+.app-shell .attack-matrix {
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.app-shell .tactic-column > header {
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+}
+.app-shell .technique-cell {
+  border-color: transparent;
+  border-left-width: 3px;
+  border-radius: 8px;
+}
+.app-shell .technique-cell:not([class*='coverage-']) {
+  background: var(--surface-inset);
+}
+
+/* Controls: flat fills. Fields keep a border that marks where to type. */
+.app-shell :is(.button, .icon-button, .quick-nav-trigger, .evidence-button) {
+  background: var(--fill);
+  border-color: transparent;
+  box-shadow: none;
+}
+.app-shell .button {
+  min-height: 38px;
+  padding: 8px 15px;
+  font-weight: 600;
+}
+.app-shell .button.small {
+  min-height: 32px;
+  padding: 5px 12px;
+}
+.app-shell .button.primary {
+  background: var(--frost);
+  color: var(--obsidian);
+}
+.app-shell .button.quiet {
+  background: transparent;
+  color: var(--frost);
+}
+.app-shell .evidence-button {
+  background: var(--surface-inset);
+}
+.app-shell .icon-button {
+  background: transparent;
+  border-radius: 50%;
+}
+.app-shell .modal-heading .icon-button {
+  background: var(--fill);
+}
+.app-shell :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  background-color: var(--field);
+  border-color: var(--field-border);
+  box-shadow: none;
+}
+.app-shell :is(.search, .quick-nav-search) {
+  background: var(--field);
+  border-color: var(--field-border);
+  box-shadow: none;
+}
+.app-shell :is(.search, .quick-nav-search) input {
+  background: transparent;
+  font-size: 14px;
+}
+.app-shell .quick-nav-search > svg,
+.app-shell .breadcrumb > svg:first-of-type {
+  color: var(--frost);
+}
+.app-shell .segmented {
+  padding: 2px;
+  border: 0;
+  background: var(--surface-inset);
+  box-shadow: none;
+}
+.app-shell .segmented > button {
+  padding: 6px 12px;
+}
+.app-shell .button[aria-pressed='false'] {
+  background: transparent;
+  color: var(--muted);
+}
+.app-shell :is(.segmented button.selected, .button[aria-pressed='true']) {
+  background: var(--steel);
+  border-color: transparent;
+  color: var(--silver);
+}
+.app-shell .segmented button.selected {
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--obsidian) 50%, transparent);
+}
+.app-shell .quick-nav-results > a {
+  border: 0;
+}
+.app-shell .quick-nav-results > a:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--frost) 24%, transparent);
+}
+.app-shell .quick-nav-results > a > span {
+  font-size: 14px;
+}
+.app-shell .toolbar:has(.search) {
+  flex-wrap: wrap;
+}
+.app-shell .toolbar .search {
+  flex: 1 1 min(240px, 100%);
+}
+.app-shell .coverage-filter-form label {
+  margin: 0;
+}
+.app-shell .coverage-filter-form .button {
+  min-height: 42px;
+}
+.app-shell .panel > label {
+  margin: 4px 24px 24px;
+}
+
+/* Flat surfaces for the parts the base styles paint with gradients. */
+.app-shell :is(.avatar, .brand-mark, .banner-icon, .connector-icon, .test-icon, .empty-icon) {
+  border: 0;
+  color: var(--silver);
+  background: var(--fill);
+  box-shadow: none;
+}
+.app-shell .panel-heading {
+  background: none;
+}
+.app-shell .result-card {
+  padding: 18px 20px;
+  background: var(--surface-inset);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.app-shell .result-card .evidence-button {
+  background: var(--surface);
+}
+.app-shell :is(.outcome-ring, .outcome-ring > div) {
+  box-shadow: none;
+}
+.app-shell .metric > div > svg {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.app-shell .notice:not(.danger, .warning) {
+  background: var(--surface);
+}
+.app-shell .panel .notice:not(.danger, .warning),
+.app-shell .technique-cell:not([class*='coverage-']) {
+  background: var(--surface-inset);
+}
+.app-shell .modal .notice:not(.danger, .warning) {
+  background: color-mix(in srgb, var(--obsidian) 34%, transparent);
+}
+.app-shell :is(.subtle-tag, .technique-tag) {
+  background: var(--tag);
+  border-color: transparent;
+  padding: 4px 10px;
+  font: 550 11px/1.5 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--silver);
+}
+.app-shell :is(.run-meta, .lab-details) :is(dd, strong, span),
+.app-shell .outcome-summary > p > span {
+  color: var(--silver);
+}
+.app-shell .badge {
+  color: color-mix(in srgb, var(--status) 24%, var(--silver));
+  padding: 4px 11px;
+  background: color-mix(in srgb, var(--status) 18%, transparent);
+  border-color: transparent;
+}
+.app-shell .outcome-list .badge {
+  padding-left: 0;
+  background: none;
+}
+.app-shell :is(.lab-asset, .registry-review) {
+  background: var(--surface-inset);
+}
+.app-shell .technique-cell[class*='coverage-'] {
+  --graphite: var(--field);
+}
+.app-shell :is(.text-link, dt, .overview-banner > a) {
+  color: color-mix(in srgb, var(--silver) 42%, var(--frost));
+}
+.app-shell .button.primary {
+  background: var(--action);
+  border-color: transparent;
+  color: var(--silver);
+  box-shadow: none;
+}
+.app-shell :is(.segmented button.selected, .button[aria-pressed='true']) {
+  background: var(--fill);
+}
+.app-shell .version-dock {
+  background: var(--page);
+}
+.app-shell .version-dock::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 28px;
+  background: linear-gradient(transparent, var(--page));
+}
+.app-shell :is(input, textarea, .search, .quick-nav-search) {
+  background-image: none;
+}
+.app-shell :is(.panel, .metric, .overview-banner)::before {
+  background: radial-gradient(
+    380px circle at var(--glow-x, 50%) var(--glow-y, 0%),
+    color-mix(in srgb, var(--frost) 20%, transparent),
+    transparent 74%
+  );
+}
+
+.app-shell
+  .technique-cell:not(.coverage-DETECTED, .coverage-OBSERVED_NOT_ALERTED, .coverage-NO_TELEMETRY) {
+  background: var(--surface-inset);
+}
+.app-shell :is(.tactic-column > header small, .evidence-button > span) {
+  color: var(--silver);
+}
+
+/* A drawn chevron keeps the same distance from the edge in every browser. */
+.app-shell select {
+  appearance: none;
+  padding-right: 34px;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 42%, var(--silver) 44% 58%, transparent 60%),
+    linear-gradient(-45deg, transparent 42%, var(--silver) 44% 58%, transparent 60%);
+  background-position:
+    right 19px center,
+    right 14px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+.app-shell .loading {
+  color: var(--silver);
+}
+.app-shell .analysis-export-body {
+  padding-inline: 24px;
+}
+.app-shell .analysis-export-body > .inline-actions {
+  margin-top: 16px;
+}
+.app-shell .chart-data summary {
+  font-size: 13px;
+}
+
+/* One shape for every control: capsules on one line, soft corners when taller. */
+.app-shell :is(.button, .search, .quick-nav-search, .segmented, .segmented > button, select),
+.app-shell input:not([type='checkbox'], [type='radio'], [type='file']) {
+  border-radius: 999px;
+}
+.app-shell textarea {
+  padding: 13px 16px;
+  border-radius: 18px;
+}
+.app-shell
+  :is(main, .modal)
+  :is(.search, .quick-nav-search, select, input:not([type='checkbox'], [type='radio'])) {
+  min-height: 42px;
+  padding-block: 0;
+  padding-inline: 16px;
+}
+/* The type list only matches the specificity of the shared field rule above. */
+.app-shell :is(main, .modal) :is(select, input:not([type='checkbox'], [type='radio'])):is(select) {
+  padding-right: 36px;
+}
+.app-shell :is(main, .modal) :is(.search, .quick-nav-search) input {
+  min-height: 0;
+  padding: 0;
+}
+.app-shell input[type='number'] {
+  appearance: textfield;
+}
+.app-shell input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+}
+.app-shell :is(select, input)[data-open] {
+  border-color: var(--silver);
+}
+.app-shell input:is([type='checkbox'], [type='radio']) {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--field-border);
+  border-radius: 7px;
+  background: var(--field);
+}
+.app-shell input[type='checkbox']::before {
+  content: '';
+  width: 10px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid var(--obsidian);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+  opacity: 0;
+}
+.app-shell input[type='checkbox']:checked {
+  background: var(--silver);
+  border-color: var(--silver);
+}
+.app-shell input[type='checkbox']:checked::before {
+  opacity: 1;
+}
+
+/* The whole box chooses the file; the browser's own button stays out of sight. */
+.app-shell .file-label {
+  position: relative;
+  border-color: var(--field-border);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--obsidian) 24%, transparent);
+}
+.app-shell .file-label input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.app-shell .file-label:focus-within {
+  outline: 2px solid var(--silver);
+  outline-offset: 2px;
+}
+.app-shell summary {
+  list-style: none;
+}
+.app-shell summary::-webkit-details-marker {
+  display: none;
+}
+.app-shell summary::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 10px 2px 2px;
+  border: solid var(--frost);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.app-shell details[open] > summary::before {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.app-shell .segmented {
+  width: fit-content;
+  padding: 3px;
+  background: var(--field);
+}
+.app-shell :is(.evidence-button, .notice, .scope-details, .file-label, .result-card),
+.app-shell :is(.lab-details, .lab-asset, .registry-review, .workflow-steps > a, .gap-grid > div),
+.app-shell :is(.operational-summary, .operational-counts) > div,
+.app-shell .operational-findings > li {
+  border-radius: 14px;
+}
+.app-shell :is(.run-meta, .lab-details) small {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.app-shell :is(.run-meta, .lab-details) strong {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.app-shell .result-card {
+  margin-bottom: 14px;
+}
+.app-shell .result-card .evidence-button {
+  color: var(--silver);
+}
+.app-shell :is(.eyebrow, .sidebar .nav-group > p) {
+  letter-spacing: 0.04em;
+}
+.app-shell .overview-banner .subtle-tag {
+  letter-spacing: 0;
+}
+.app-shell footer {
+  border: 0;
+}
+
+/* Liquid Glass: a light blue tint, a bright rim and a blur that keeps shapes visible. */
+.app-shell :is(.breadcrumb, .topbar-actions, .sidebar, .modal, .toast, .field-popover) {
+  background-color: var(--liquid-fill);
+  background-image: none;
+  border: 1px solid var(--liquid-seam);
+  border-top-color: var(--liquid-edge);
+  box-shadow: var(--liquid-bevel), var(--liquid-shadow);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-shell {
+    --liquid-fill: color-mix(in srgb, var(--liquid-tint) 22%, transparent);
+  }
+  .app-shell :is(.breadcrumb, .topbar-actions, .sidebar, .toast, .recharts-default-tooltip) {
+    -webkit-backdrop-filter: blur(10px) saturate(150%) brightness(1.12);
+    backdrop-filter: blur(10px) saturate(150%) brightness(1.12);
+  }
+  .app-shell .modal {
+    -webkit-backdrop-filter: blur(16px) saturate(150%) brightness(1.08);
+    backdrop-filter: blur(16px) saturate(150%) brightness(1.08);
+  }
+  .app-shell .field-popover {
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+  }
+  /* The page behind stays sharp, so the blur is seen only through the glass. */
+  .app-shell .modal::backdrop,
+  .app-shell .mobile-backdrop {
+    background: color-mix(in srgb, var(--obsidian) 30%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.app-shell .modal {
+  border-radius: 30px;
+}
+/* Lists and calendars opened by a field. The fill is denser because they often
+   sit over glass or over text. */
+.app-shell .field-popover {
+  --liquid-fill: color-mix(in srgb, var(--blue) 74%, transparent);
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 22px;
+  color: var(--silver);
+  font-size: 13px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--liquid-seam) transparent;
+}
+.app-shell .field-options {
+  display: grid;
+  gap: 2px;
+  outline: 0;
+}
+.app-shell .field-options > [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.app-shell .field-options svg {
+  flex-shrink: 0;
+}
+.app-shell .field-options > [aria-selected='true'] {
+  font-weight: 600;
+}
+.app-shell .field-options > [data-active] {
+  background: color-mix(in srgb, var(--silver) 16%, transparent);
+}
+.app-shell .field-options > [aria-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.app-shell .field-calendar {
+  padding: 8px;
+}
+.app-shell .field-calendar header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.app-shell .field-calendar header strong {
+  margin-right: auto;
+  padding-left: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.app-shell .field-calendar header strong::first-letter {
+  text-transform: uppercase;
+}
+.app-shell .field-calendar .icon-button {
+  width: 34px;
+  height: 34px;
+}
+.app-shell :is(.calendar-week, .calendar-days) {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.app-shell .calendar-week {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.app-shell .calendar-days > button {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--silver);
+  font: 500 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+.app-shell .calendar-days > [data-outside] {
+  color: color-mix(in srgb, var(--silver) 70%, var(--blue));
+}
+.app-shell .calendar-days > [aria-current] {
+  border-color: var(--frost);
+}
+.app-shell .calendar-days > button:hover {
+  background: color-mix(in srgb, var(--silver) 16%, transparent);
+}
+.app-shell .calendar-days > [aria-pressed='true'] {
+  background: var(--silver);
+  color: var(--obsidian);
+  font-weight: 700;
+}
+.app-shell .calendar-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 8px 0;
+  border-top: 1px solid var(--liquid-seam);
+}
+.app-shell .calendar-time > span {
+  margin-right: auto;
+}
+.app-shell .field-popover .calendar-time > input {
+  width: 48px;
+  min-height: 34px;
+  padding: 0;
+  text-align: center;
+}
+.app-shell .field-calendar footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.app-shell .toast {
+  border-radius: 20px;
+}
+.app-shell .modal-heading,
+.app-shell .quick-nav-help {
+  border-color: var(--liquid-seam);
+}
+.app-shell
+  :is(.breadcrumb, .topbar-actions, .sidebar, .modal, .toast)
+  :is(.icon-button, .quick-nav-trigger, .button:not(.primary)) {
+  background: color-mix(in srgb, var(--silver) 9%, transparent);
+  border-color: color-mix(in srgb, var(--silver) 20%, transparent);
+  color: var(--silver);
+}
+.app-shell .toast .icon-button {
+  border-radius: 999px;
+}
+
+/* The toolbar has no body: two glass capsules float and the page scrolls behind. */
+.app-shell .topbar {
+  min-height: 48px;
+  padding: 0;
+  gap: 12px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.app-shell .topbar::before {
+  inset: calc(-1 * var(--shell-inset)) calc(-1 * var(--content-gutter)) -14px;
+  border-radius: 0;
+  background: linear-gradient(color-mix(in srgb, var(--page) 88%, transparent) 30%, transparent);
+  opacity: 1;
+}
+.app-shell .topbar > :is(.breadcrumb, .topbar-actions) {
+  height: 48px;
+  box-shadow:
+    var(--liquid-bevel),
+    0 6px 20px color-mix(in srgb, var(--obsidian) 34%, transparent);
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  pointer-events: auto;
+}
+.app-shell .topbar > .breadcrumb {
+  gap: 8px;
+  padding-right: 20px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--silver) 80%, var(--steel));
+}
+.app-shell .breadcrumb strong {
+  font-weight: 600;
+}
+.app-shell .topbar-actions > * {
+  height: 38px;
+}
+.app-shell .topbar-actions :is(select, .quick-nav-trigger, .local-pill) {
+  font-size: 13px;
+  color: var(--silver);
+}
+.app-shell .local-pill {
+  padding: 0 14px 0 16px;
+  opacity: 0.86;
+}
+.app-shell .topbar :is(.breadcrumb, .topbar-actions) :is(.icon-button, .quick-nav-trigger, select) {
+  height: 38px;
+  min-height: 38px;
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 999px;
+  box-shadow: none;
+}
+.app-shell .topbar .icon-button {
+  width: 38px;
+}
+.app-shell .topbar .language-selector select {
+  width: auto;
+  padding: 0 32px 0 36px;
+}
+.app-shell .language-selector svg {
+  inset-inline-start: 13px;
+}
+.app-shell .quick-nav-trigger {
+  padding: 0 8px 0 14px;
+}
+.app-shell .quick-nav-trigger kbd {
+  margin-left: 10px;
+}
+.app-shell kbd {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--silver) 13%, transparent);
+  color: var(--silver);
+  font-family: inherit;
+  font-size: 11px;
+}
+.app-shell .modal :is(input:not([type='checkbox'], [type='radio']), select, textarea),
+.app-shell .quick-nav-search {
+  background-color: color-mix(in srgb, var(--obsidian) 36%, transparent);
+  border-color: var(--control-border);
+}
+.app-shell .modal .quick-nav-search input[type='search'] {
+  background: none;
+}
+.app-shell .modal :is(p, dd, dt, small, label, .muted-text),
+.app-shell .sidebar :is(small, .nav-group > p) {
+  color: var(--silver);
+}
+.app-shell .quick-nav-results > a {
+  border-radius: 14px;
+}
+.app-shell .quick-nav-results > a > svg {
+  color: var(--silver);
+}
+.app-shell .modal pre {
+  background: color-mix(in srgb, var(--obsidian) 72%, transparent);
+}
+
+/* The menu opens over the page, from its button or by pulling the left edge. */
+.app-shell .sidebar {
+  inset: var(--shell-inset) auto var(--shell-inset) var(--shell-inset);
+  width: min(var(--menu-width), calc(100% - 2 * var(--shell-inset)));
+  padding: 24px 16px 14px;
+  border-radius: 30px;
+  z-index: 60;
+  touch-action: pan-y;
+  user-select: none;
+  visibility: hidden;
+  transform: translateX(calc(-100% - 2 * var(--shell-inset)));
+  transition:
+    transform 420ms var(--ease-out),
+    visibility 0s 420ms;
+}
+.app-shell .sidebar.mobile-open {
+  visibility: visible;
+  transform: none;
+  box-shadow: var(--liquid-bevel), var(--liquid-shadow);
+  transition:
+    transform 420ms var(--ease-out),
+    visibility 0s;
+}
+.app-shell .sidebar[data-dragging] {
+  visibility: visible;
+  transform: translateX(var(--drawer-offset, 0));
+  transition: none;
+}
+.app-shell .sidebar .brand {
+  padding-top: 0;
+}
+.app-shell .sidebar-close {
+  position: absolute;
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  top: 18px;
+  right: 16px;
+  border-radius: 50%;
+  z-index: 1;
+}
+.app-shell .mobile-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  border: 0;
+  animation: menu-dim 260ms var(--ease-out);
+}
+@keyframes menu-dim {
+  from {
+    opacity: 0;
+  }
+}
+.app-shell .mobile-menu {
+  display: inline-flex;
+}
+.menu-edge {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 18px;
+  z-index: 30;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.menu-edge::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 4px;
+  height: 48px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: color-mix(in srgb, var(--frost) 46%, transparent);
+  transition:
+    height 260ms var(--ease-out),
+    background-color 200ms;
+}
+.app-shell .nav-item {
+  min-height: 40px;
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--silver);
+}
+.app-shell .nav-item svg {
+  color: color-mix(in srgb, var(--silver) 62%, var(--frost));
+}
+.app-shell .nav-item.active {
+  background: color-mix(in srgb, var(--frost) 46%, transparent);
+  border-color: color-mix(in srgb, var(--silver) 42%, transparent) var(--liquid-seam)
+    var(--liquid-seam);
+  box-shadow:
+    inset 0 1px color-mix(in srgb, var(--silver) 34%, transparent),
+    0 4px 20px color-mix(in srgb, var(--defensive) 34%, transparent);
+  font-weight: 600;
+}
+.app-shell .nav-active-dot {
+  background: var(--silver);
+}
+.app-shell .profile {
+  background: color-mix(in srgb, var(--obsidian) 28%, transparent);
+  border-color: color-mix(in srgb, var(--silver) 16%, transparent);
+  border-radius: 18px;
+}
+
+/* The rim lights up on the side closest to the pointer. */
+.app-shell :is(.panel, .metric, .overview-banner, .sidebar, .modal)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    260px circle at var(--glow-x, 50%) var(--glow-y, 0%),
+    color-mix(in srgb, var(--silver) 62%, var(--frost)),
+    color-mix(in srgb, var(--defensive) 62%, transparent) 45%,
+    transparent 78%
+  );
+  -webkit-mask:
+    linear-gradient(var(--silver) 0 0) content-box exclude,
+    linear-gradient(var(--silver) 0 0);
+  mask:
+    linear-gradient(var(--silver) 0 0) content-box exclude,
+    linear-gradient(var(--silver) 0 0);
+  opacity: 0;
+  transition: opacity 260ms var(--ease-out);
+}
+.app-shell [data-glow-active]::after {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .menu-edge:hover::before {
+    height: 88px;
+    background: var(--silver);
+  }
+  .app-shell :is(.metric, .test-card, .campaign-card, .workflow-steps > a) {
+    transition:
+      transform 280ms var(--ease-out),
+      background-color 180ms,
+      box-shadow 280ms var(--ease-out);
+  }
+  .app-shell :is(.metric, .test-card, .campaign-card):hover {
+    transform: translateY(-3px);
+    background: var(--surface-hover);
+    box-shadow: 0 16px 34px color-mix(in srgb, var(--obsidian) 42%, transparent);
+  }
+  .app-shell .workflow-steps > a:hover {
+    transform: translateY(-2px);
+    background: var(--fill);
+  }
+  .app-shell .evidence-button:hover,
+  .app-shell .attack-matrix .technique-cell:hover {
+    background: var(--fill);
+    color: var(--silver);
+  }
+  .app-shell .panel tbody tr {
+    transition: background-color 160ms;
+  }
+  .app-shell .panel tbody tr:hover {
+    background: color-mix(in srgb, var(--frost) 15%, transparent);
+  }
+  .app-shell :is(.nav-item:not(.active), .quick-nav-results > a):hover {
+    background: color-mix(in srgb, var(--silver) 16%, transparent);
+    border-color: transparent;
+    color: var(--silver);
+  }
+  .app-shell main .button:hover:not(:disabled, .primary),
+  .app-shell main .icon-button:hover:not(:disabled) {
+    background: var(--fill-hover);
+    border-color: transparent;
+    color: var(--silver);
+  }
+  .app-shell .button.primary:hover:not(:disabled) {
+    background: var(--action-hover);
+    color: var(--silver);
+  }
+  .app-shell .topbar .language-selector select:hover {
+    background-color: color-mix(in srgb, var(--silver) 16%, transparent);
+  }
+  .app-shell
+    :is(.breadcrumb, .topbar-actions, .sidebar, .modal, .toast)
+    :is(.icon-button, .quick-nav-trigger, .button:not(.primary)):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--silver) 24%, transparent);
+    border-color: color-mix(in srgb, var(--silver) 48%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell :is(.metric, .test-card, .campaign-card, .workflow-steps > a):hover {
+    transform: none;
+  }
+}
+@media (max-width: 600px) {
+  .app-shell .topbar > .breadcrumb {
+    padding-right: 16px;
+  }
+  .app-shell .quick-nav-trigger {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
+  }
+  .app-shell .metric {
+    padding: 14px 15px;
+  }
+  .app-shell .modal {
+    border-radius: 26px;
+  }
+  .menu-edge {
+    width: 12px;
+  }
+  .menu-edge::before {
+    left: 3px;
+    width: 4px;
+  }
+}
+
+/* Solid surfaces for people who ask for less transparency or more contrast. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app-shell {
+    --liquid-fill: var(--steel);
+  }
+  .app-shell
+    :is(
+      .breadcrumb,
+      .topbar-actions,
+      .sidebar,
+      .modal,
+      .toast,
+      .field-popover,
+      .recharts-default-tooltip
+    ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not (color: color-mix(in srgb, currentColor, transparent)) {
+  .app-shell {
+    --page: var(--obsidian);
+    --surface: var(--graphite);
+    --surface-inset: var(--steel);
+    --surface-hover: var(--steel);
+    --fill: var(--steel);
+    --fill-hover: var(--steel);
+    --hairline: var(--steel);
+    --field: var(--obsidian);
+    --muted: var(--silver);
+    --liquid-fill: var(--steel);
+  }
+}

@@ -49,7 +49,7 @@ certificação de acessibilidade de todas as superfícies históricas.
   local. Controles HTML nativos, modais `dialog` e ícones Lucide permanecem.
 - A busca de páginas abre pelo botão ou `Ctrl K` / `Cmd K`, aceita termos sem
   acentos e abre o primeiro resultado com Enter. Escape fecha o modal.
-- Em telas pequenas, o menu tem backdrop, fechamento explícito/Escape,
+- Em todas as larguras, o menu tem backdrop, fechamento explícito/Escape,
   contenção de foco e conteúdo de fundo inerte. Fecha também ao selecionar a
   página atual. O perfil permanece visível, com navegação rolável separadamente.
 - "Pular para o conteúdo" e foco no conteúdo após navegação atendem teclado.
@@ -106,10 +106,17 @@ continuam sendo as cores de origem para fundos, estados, iluminação e sombras.
 
 | Superfície | Material |
 | --- | --- |
-| Navegação | Sidebar e topbar suspensas sobre a luz ambiente, com desfoque seletivo, borda superior mais clara e cápsula iluminada na rota ativa. O perfil tem preenchimento mais escuro. A navegação reserva uma faixa para a versão no canto inferior direito. |
-| Conteúdo | Painéis e cards transmitem a luz do fundo de forma discreta. Métricas e banners recebem um reflexo estático mais evidente. Tabelas e a matriz ATT&CK têm fundos opacos e mantêm o estado textual e as cores operacionais. |
-| Controle | Botões combinam borda iluminada e sombra interna no pressionamento. Campos têm interior rebaixado e foco visível. Selects e checkboxes mantêm os controles nativos. |
-| Sobreposição | Diálogos e busca rápida usam o plano com maior profundidade, apoiado pela sombra e pelo desfoque do fundo. O diálogo nativo mantém a contenção de foco e o comportamento de Escape. |
+| Navegação | A topbar são duas cápsulas de vidro soltas, uma com menu e página atual, outra com ambiente, idioma e busca, sem fundo próprio. O conteúdo rola por trás e esmaece no topo. O menu fica fechado em todas as larguras e abre por cima da página, pelo botão ou puxando a borda esquerda. Escape, clique fora ou empurrar de volta fecham. |
+| Conteúdo | Fundo e cards têm azul liso, sem degradê, separados por tom e linhas finas. No hover, a luz acompanha o ponteiro e a borda acende no lado próximo. Cards de métricas, testes e campanhas se elevam. |
+| Controle | Botões e campos de uma linha são cápsulas; áreas de texto e cards têm raio de 18px, e blocos internos, de 14px. A ação principal usa azul saturado e as demais, azul neutro. Campos são mais escuros que os cards, com borda e foco visíveis. Selects, datas e checkboxes continuam nativos no HTML. `FieldPopover` desenha a lista e o calendário em vidro, com o mesmo teclado, e o toque mantém o seletor do sistema. |
+| Sobreposição | Menu, diálogos, busca rápida, mensagens e a dica do gráfico usam vidro transparente azulado. A página atrás só escurece, para o desfoque aparecer através do vidro. O diálogo nativo mantém a contenção de foco e o comportamento de Escape. |
+
+O vidro fica reservado ao que flutua sobre a página. A tela de login mantém seu
+próprio material. Com transparência reduzida ou contraste aumentado no sistema,
+as superfícies de vidro ficam opacas.
+[console.css](../../apps/web/src/console.css) define os materiais do console e
+[useDrawerDrag](../../apps/web/src/useDrawerDrag.ts) trata o arrasto do menu. O
+puxador é um atalho para ponteiro; o botão da topbar atende o teclado.
 
 [style.css](../../apps/web/src/style.css) define a paleta, o layout e os estados.
 [effects.css](../../apps/web/src/effects.css) concentra raios, densidades,

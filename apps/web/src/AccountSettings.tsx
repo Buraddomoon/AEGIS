@@ -135,7 +135,7 @@ function PasswordForm({
             <p role="alert">{translate('passwordsShouldBeTheSame')}</p>
           )}
           <p>{translate('allSessionsOfThisAccountWillBeTerminated')}</p>
-          <Submit busy={busy || password !== confirmation}>
+          <Submit busy={busy} disabled={password !== confirmation}>
             {translate('confirmPasswordExchange')}
           </Submit>
         </fieldset>
@@ -432,7 +432,10 @@ export function UserMaintenance({
             />
             {translate('iConfirmTheChangeIn')} {target.username}
           </label>
-          <Submit busy={busy || !confirmed || (role === target.role && active === target.active)}>
+          <Submit
+            busy={busy}
+            disabled={!confirmed || (role === target.role && active === target.active)}
+          >
             {translate('saveAccount')}
           </Submit>
         </fieldset>
