@@ -52,3 +52,56 @@
     transparent 78%
   );
 }
+
+/* Dark glass: Steel Blue sunk into Obsidian, with a quieter rim. The page still
+   shows through, except when the system asks for less transparency. */
+.app-shell {
+  --glass-dark: color-mix(in srgb, var(--steel) 58%, var(--obsidian));
+  --liquid-edge: color-mix(in srgb, var(--silver) 50%, transparent);
+  --liquid-seam: color-mix(in srgb, var(--frost) 34%, transparent);
+  --liquid-bevel:
+    inset 0 1px 0 color-mix(in srgb, var(--silver) 26%, transparent),
+    inset 1px 0 0 color-mix(in srgb, var(--silver) 9%, transparent),
+    inset 0 0 24px color-mix(in srgb, var(--frost) 9%, transparent);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-shell {
+    --liquid-fill: color-mix(in srgb, var(--glass-dark) 34%, transparent);
+  }
+  .app-shell .field-popover {
+    --liquid-fill: color-mix(in srgb, var(--glass-dark) 66%, transparent);
+  }
+  .app-shell :is(.breadcrumb, .topbar-actions, .sidebar, .toast, .recharts-default-tooltip) {
+    -webkit-backdrop-filter: blur(7px) saturate(170%);
+    backdrop-filter: blur(7px) saturate(170%);
+  }
+  .app-shell :is(.modal, .field-popover) {
+    -webkit-backdrop-filter: blur(10px) saturate(170%);
+    backdrop-filter: blur(10px) saturate(170%);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app-shell,
+  .app-shell .field-popover {
+    --liquid-fill: var(--glass-dark);
+  }
+  .app-shell
+    :is(
+      .breadcrumb,
+      .topbar-actions,
+      .sidebar,
+      .modal,
+      .toast,
+      .field-popover,
+      .recharts-default-tooltip
+    ) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.app-shell .nav-item.active {
+  background: color-mix(in srgb, var(--frost) 24%, transparent);
+  border-color: color-mix(in srgb, var(--frost) 48%, transparent) var(--liquid-seam)
+    var(--liquid-seam);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--silver) 18%, transparent);
+}
